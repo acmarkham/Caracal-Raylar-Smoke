@@ -1,0 +1,123 @@
+# Common Aardwolf application
+
+Develop shared application behavior here. `apps/aardwolf` and `apps/aardwolf_l4`
+remain unchanged regression/reference apps until both boards have been qualified.
+The common app has no source imports or dependencies on either legacy app.
+
+Build **both** firmware variants:
+
+```powershell
+rtk proxy python scripts/build_aardwolf.py
+```
+
+The existing firmware entry point also builds both, and the default VS Code
+build task is **Build Aardwolf common (U5 + L4)**:
+
+```powershell
+rtk proxy powershell -ExecutionPolicy Bypass -File scripts/firmware.ps1 aardwolf_common -BuildOnly
+```
+
+Use `--offline` (PowerShell `-Offline`) when dependencies are already cached.
+The builder invokes Cargo separately for each board with exactly one HAL chip
+feature and the matching Rust target. It saves `aardwolf-u5.elf/.bin` and
+`aardwolf-l4.elf/.bin` under a unique directory in
+`target/aardwolf-common/firmware/`. `latest.json` identifies both artifacts,
+their features, GPS mode, chips, source Git identity and SHA-256 hashes. It is
+updated only after all requested images build successfully. Cargo executable
+paths come from that invocation's artifact messages, not a guessed stale path.
+
+`cargo build` alone cannot compile one chip-selected HAL for two architectures
+in one resolution. Use the dual builder for ordinary firmware builds. Advanced
+single-target commands are:
+
+```powershell
+rtk cargo build -p aardwolf-common --release --target thumbv8m.main-none-eabihf --features board-u5
+rtk cargo build -p aardwolf-common --release --target thumbv7em-none-eabihf --features board-l4
+```
+
+Install the two Rust targets and `cargo-binutils`/LLVM tools first. The Python
+builder works independently of PowerShell. Never enable both board features or
+build the mixed-board workspace as a single firmware invocation.
+
+The editor checks the common U5 profile as the upstream development view;
+the default build task checks both physical targets. To inspect active L4-only
+code in rust-analyzer, select the L4 target and `board-l4` feature together.
+
+## Agreed feature merge
+
+| Behavior | U5 Raylar | L4 Evo |
+| --- | --- | --- |
+| Capture | MIC1–MIC6 at 16 kHz | Four DFSDM lanes at 16 kHz |
+| Reference | MIC1 lossless signed-32-bit mono FLAC | Same; the ADC's 24 significant bits remain right-justified in the signed word |
+| Companions | Five channels, cheap CRCL v2 | Three channels, same codec policy |
+| CRCL policy | Independent rounded shift, temporal Rice, 10 retained bits, minimum shift 6 | Same |
+| FLAC/CRCL blocks | 2048 samples / 1024 frames | 256 / 256, explicitly retained for RAM |
+| File rotation | Paired minute-long files plus concurrent syslog | Same |
+| Known forward audio loss | Aligned silence in all channels; gap ranges logged | Same |
+| Hard write/capture failures | Existing error/supervision path | Existing latched red LED/error buzzer |
+| Radio, inertial sensors, battery management | Existing U5 composition | Compiled out of the composition |
+| GPS | Existing U5 transport/PPS/power wiring | Existing u-blox autodetection, chained capture and software standby |
+| Clock default | Real GPS/PPS and shared calibration | Same |
+
+Silence recovery is enabled by default on both. `strict-audio` exists for explicit
+regression comparison. An unquantified hardware epoch change still closes the
+current prefix; known missing packet times and reader retention losses are
+filled. Hardware DMA/filter errors do not become successful SD writes.
+The U5 acquisition driver still decides when its hardware requires a restart;
+the common publisher repairs known forward packet gaps without hiding those
+driver diagnostics.
+
+Synthetic time is an explicit laboratory feature, with unknown UTC quality:
+
+```powershell
+rtk proxy python scripts/build_aardwolf.py --local-time
+```
+
+U5 still applies its battery/energy policy in this mode. Use the explicit
+`--u5-features bench-external-power` only for the existing bench bypass. Normal
+images always retain real GPS and battery gating. The L4 fixture bench is:
+
+```powershell
+rtk proxy python scripts/build_aardwolf.py --l4-features bench-glitches
+rtk proxy python apps/aardwolf_common/tools/capture_l4.py glitches --mode bench --timeout-seconds 500
+rtk proxy python apps/aardwolf_common/tools/verify_l4_fixture.py apps/aardwolf_common/evidence/glitches.log --flac target/flac-tools/flac-1.5.0-win/Win64/flac.exe
+```
+
+It injects a DMA-consumer pause and a long audio append, verifies two full pairs
+and syslog after a fresh mount, and exports a codec fixture. Production U5 is
+still built normally by that command; only L4 receives the bench flags.
+
+The PowerShell firmware runner requires `-Board l4` or `-Board u5` to flash the
+selected common image after building both. `-NoBuild` verifies the saved ELF hash
+and rejects a GPS mode mismatch. For L4 monitoring, the dedicated capture tool
+uses graceful probe shutdown and freezes the exact ELF before opening USB.
+
+## Where changes belong
+
+- `settings.rs`: shared codec, failure, rotation, reserve and GPS quality policy.
+- `profile.rs`: physical capabilities and RAM-dependent block sizes.
+- `recording.rs`: shared paired-session setup, silence accounting and gap ranges.
+- `capture.rs`: shared timed-packet publication and measured-gap insertion.
+- `cpu.rs`: one executor-union CPU measurement and trace-hook implementation.
+- `policy.rs`: common upstream Aardwolf minute, storage, UI and energy rules.
+- `boards/u5/`, `boards/l4/`: owned clocks, pins, DMA transport, GPS transport,
+  storage backends, hardware supervision and diagnostic sinks. These are
+  compiled inside the same app, not dependencies on the legacy apps.
+
+The U5 radio/energy supervisor and L4's smaller fault-latched supervisor retain
+their hardware-specific task composition. New common recording behavior belongs
+in the shared modules above, rather than another copy inside both adapters.
+The service crates continue to own codecs, containers, time estimation, GPS
+management, logging and filesystem services.
+
+Portable checks use profiles without enabling a chip HAL:
+
+```powershell
+rtk cargo test -p aardwolf-common --lib --target x86_64-pc-windows-msvc --locked --offline
+rtk cargo test -p aardwolf-common --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline
+rtk cargo test -p aardwolf-common --lib --features strict-audio --target x86_64-pc-windows-msvc --locked --offline
+```
+
+The old mono/WAV reference modes remain in the legacy apps. Common firmware
+uses the agreed paired profile. See [validation](VALIDATION-20261127.md) and
+the [common-app ADR](../../SpecAndDesign/Platform/ADR-AARDWOLF-COMMON-001.md).

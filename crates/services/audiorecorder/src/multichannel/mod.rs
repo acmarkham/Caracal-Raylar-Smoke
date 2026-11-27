@@ -206,6 +206,10 @@ impl<
     pub fn storage(&self) -> &S {
         &self.storage
     }
+    /// Absolute next frame on the output timeline, including substituted PCM.
+    pub fn next_source_frame(&self) -> Option<u64> {
+        self.expected_position.map(|p| p / N as u64)
+    }
     pub fn storage_mut(&mut self) -> &mut S {
         &mut self.storage
     }

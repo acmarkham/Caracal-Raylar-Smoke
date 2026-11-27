@@ -1,12 +1,18 @@
 {
     "rust-analyzer.cargo.target": "thumbv8m.main-none-eabihf",
+    "rust-analyzer.cargo.features": ["aardwolf-common/board-u5"],
     "rust-analyzer.cargo.allTargets": false,
     "rust-analyzer.check.allTargets": false,
     "rust-analyzer.check.overrideCommand": [
+        "rtk",
+        "proxy",
         "cargo",
         "check",
         "--release",
-        "--workspace",
+        "--package",
+        "aardwolf-common",
+        "--features",
+        "board-u5",
         "--target",
         "thumbv8m.main-none-eabihf",
         "--message-format=json-diagnostic-rendered-ansi"

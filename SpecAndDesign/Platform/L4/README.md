@@ -1,5 +1,9 @@
 # Caracal Evo L4 migration ADRs
 
+New shared application development uses
+[Aardwolf common](../ADR-AARDWOLF-COMMON-001.md). The original U5 and L4 apps
+remain regression references until the common image is qualified on both boards.
+
 Migration design baseline: 2026-11-23. The migration ADRs remain proposed;
 [L4-006](ADR-L4-006-first-led-bring-up.md) defines the first implemented LED
 smoke target added on 2026-11-24, with its own validation record.

@@ -34,6 +34,14 @@ param(
     [switch]$DryRun,
     [switch]$QuietTargetOutput,
 
+    [ValidateSet("u5", "l4")]
+    [string]$Board,
+    [switch]$LocalTime,
+    [switch]$Offline,
+    [string]$Features = "",
+    [string]$L4Features = "",
+    [string]$U5Features = "",
+
     [string[]]$CargoArgs = @(),
     [string[]]$ProbeArgs = @()
 )
@@ -45,6 +53,39 @@ $logRoot = Join-Path $workspaceRoot ".probe-rs-logs"
 $metadataConfigPath = Join-Path $workspaceRoot "firmware-metadata.json"
 $buildRecordRoot = Join-Path $workspaceRoot "firmware-builds"
 . (Join-Path $PSScriptRoot 'firmware-artifacts.ps1')
+
+# Common application builds always produce both targets. Flashing remains an
+# explicit board choice; never guess a chip from which USB probe is attached.
+$commonArtifactPath = $null
+if ($Package -in @('aardwolf-common', 'aardwolf_common')) {
+    $Package = 'aardwolf-common'
+    if ($CargoArgs.Count -gt 0) { throw 'Use -Features/-L4Features/-U5Features for aardwolf_common.' }
+    if ($BuildOnly -and $NoBuild) { throw '-BuildOnly and -NoBuild cannot be combined.' }
+    if (-not $BuildOnly -and -not $Board) { throw 'Select -Board l4 or -Board u5 to flash aardwolf_common, or use -BuildOnly to build both.' }
+    if (-not $NoBuild) {
+        $commonBuildArgs = @((Join-Path $PSScriptRoot 'build_aardwolf.py'), '--profile', $Profile)
+        if ($LocalTime) { $commonBuildArgs += '--local-time' }
+        if ($Offline) { $commonBuildArgs += '--offline' }
+        if ($Features) { $commonBuildArgs += @('--features', $Features) }
+        if ($L4Features) { $commonBuildArgs += @('--l4-features', $L4Features) }
+        if ($U5Features) { $commonBuildArgs += @('--u5-features', $U5Features) }
+        & rtk proxy python @commonBuildArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Common Aardwolf build failed; no image was flashed.' }
+    }
+    if ($BuildOnly) { return }
+    $commonManifest = Get-Content -LiteralPath (Join-Path $workspaceRoot 'target/aardwolf-common/firmware/latest.json') -Raw | ConvertFrom-Json
+    if ($commonManifest.profile -ne $Profile) { throw 'The saved common build profile does not match -Profile.' }
+    $image = @($commonManifest.images | Where-Object { $_.board -eq $Board })
+    if ($image.Count -ne 1) { throw "The saved common build has no unique $Board image." }
+    $expectedLocalTime = $LocalTime -or ($Features -match '(^|,)local-time(,|$)') -or
+        ($Board -eq 'l4' -and $L4Features -match '(^|,)(bench-local-time|bench-glitches)(,|$)')
+    if ([bool]$image[0].local_time -ne [bool]$expectedLocalTime) { throw 'The saved common image uses a different GPS mode. Rebuild or explicitly select -LocalTime for a laboratory image.' }
+    $commonArtifactPath = $image[0].elf
+    if ((Get-FileHash -LiteralPath $commonArtifactPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $image[0].elf_sha256) { throw 'Common ELF hash mismatch.' }
+    $targetTriple = $image[0].target
+    $Chip = $image[0].chip
+    $NoBuild = $true
+}
 
 function Require-Command {
     param([Parameter(Mandatory = $true)][string]$Name)
@@ -210,6 +251,7 @@ try {
     $safePackage = $Package -replace '[^A-Za-z0-9_.-]', '_'
     $profileDirectory = if ($Profile -eq "release") { "release" } else { "debug" }
     $artifactPath = Join-Path $metadata.target_directory "$targetTriple\$profileDirectory\$binaryName"
+    if ($commonArtifactPath) { $artifactPath = $commonArtifactPath }
 
     if (-not $NoBuild) {
         if (-not (Test-Path -LiteralPath $metadataConfigPath -PathType Leaf)) {

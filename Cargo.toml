@@ -18,6 +18,7 @@ default-members = [
 members = [
     "apps/aardwolf",
     "apps/aardwolf_l4",
+    "apps/aardwolf_common",
     "crates/board/caracal_evo",
     "crates/drivers",
     "crates/profiling",

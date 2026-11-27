@@ -2,6 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Build Aardwolf common (U5 + L4)",
+      "type": "process",
+      "command": "rtk",
+      "args": ["proxy", "python", "${workspaceFolder}/scripts/build_aardwolf.py"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$rustc"]
+    },
+    {
       "label": "cargo build unit smoke 01 helloworld",
       "type": "shell",
       "command": "${workspaceFolder}\\.vscode\\cargo-with-firmware-metadata.cmd",
@@ -15,7 +23,7 @@
       ],
       "group": {
         "kind": "build",
-        "isDefault": true
+        "isDefault": false
       },
       "problemMatcher": [
         "$rustc"
