@@ -44,6 +44,8 @@ wav = ["mono"]
 trustzone-secure = ["board-u5", "embassy-stm32/trustzone-secure", "raylar-drivers/trustzone-secure", "raylar-versioning-service/trustzone-secure"]
 
 [dependencies]
+raylar-rpc-service = { path = "../../crates/services/rpc" }
+raylar-audio-service = { path = "../../crates/services/audio" }
 embassy-stm32 = { version = "0.6.0", features = ["defmt", "memory-x", "time-driver-tim5", "unstable-pac"], optional = true }
 embassy-executor = { workspace = true, features = ["trace"], optional = true }
 embassy-time.workspace = true

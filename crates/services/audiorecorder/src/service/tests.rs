@@ -10,6 +10,150 @@ use crate::RecordingMetadata;
 
 struct FixedMetadata;
 
+struct RecorderContext<'a>(&'a mut dyn crate::rpc::RecordingControl);
+
+impl crate::rpc::Context for RecorderContext<'_> {
+    fn recording(&mut self) -> Option<&mut (dyn crate::rpc::RecordingControl + '_)> {
+        Some(self.0)
+    }
+}
+
+fn rpc_set_format(
+    recorder: &mut dyn crate::rpc::RecordingControl,
+    format: crate::rpc::RecordingFormat,
+) -> raylar_rpc_service::Result {
+    use raylar_rpc_service::RpcType;
+    crate::rpc::Commands::<RecorderContext<'_>>::COMMANDS[0]
+        .invoke(&[format.into_value()], &mut RecorderContext(recorder))
+}
+
+#[test]
+fn rpc_switches_container_between_sessions_and_preserves_flac_configuration() {
+    use crate::rpc::RecordingFormat;
+    use raylar_rpc_service::Value;
+    let source = AudioSource::<4096, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
+    let config = FlacConfig {
+        bits_per_sample: 24,
+        block_samples: 1024,
+        prediction: crate::FlacPrediction::Fixed(1),
+        ..FlacConfig::default()
+    };
+    let mut recorder = AudioRecorder::<_, _, 4096, 1, 4128, 1024>::new_flac(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+        config,
+    )
+    .unwrap();
+    for (index, format) in [RecordingFormat::Wav, RecordingFormat::Flac]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(rpc_set_format(&mut recorder, format), Ok(Value::Unit));
+        block_on(recorder.start()).unwrap();
+        source.write(&[7; 1032], index as u64 * 64_500).unwrap();
+        block_on(recorder.record_next()).unwrap();
+        if format == RecordingFormat::Flac {
+            block_on(recorder.record_next()).unwrap();
+        }
+        block_on(recorder.stop()).unwrap();
+    }
+    assert_eq!(recorder.storage().suffixes, ["wav", "flac"]);
+    assert_eq!(&recorder.storage().files[0][..4], b"RIFF");
+    assert_eq!(&recorder.storage().files[1][..4], b"fLaC");
+    assert_eq!(flac_count(&recorder.storage().files[1]), 1032);
+    assert_eq!(recorder.flac_config, Some(config));
+}
+
+#[test]
+fn rpc_format_change_is_rejected_during_pending_and_open_recordings() {
+    use crate::rpc::RecordingFormat;
+    use raylar_rpc_service::Error;
+    let source = AudioSource::<4096, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
+    let mut recorder = AudioRecorder::<_, _, 4096, 1, 4128, 1024>::new_flac(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+        FlacConfig {
+            block_samples: 1024,
+            ..FlacConfig::default()
+        },
+    )
+    .unwrap();
+    block_on(recorder.start()).unwrap();
+    assert_eq!(
+        rpc_set_format(&mut recorder, RecordingFormat::Wav),
+        Err(Error::ServiceUnavailable {
+            service: "recording"
+        })
+    );
+    source.write(&[1; 16], 0).unwrap();
+    block_on(recorder.record_next()).unwrap();
+    assert_eq!(
+        rpc_set_format(&mut recorder, RecordingFormat::Wav),
+        Err(Error::ServiceUnavailable {
+            service: "recording"
+        })
+    );
+    block_on(recorder.stop()).unwrap();
+    assert_eq!(recorder.storage().suffixes, ["flac"]);
+    assert_eq!(flac_count(&recorder.storage().files[0]), 16);
+    assert!(rpc_set_format(&mut recorder, RecordingFormat::Wav).is_ok());
+}
+
+#[test]
+fn rpc_format_change_checks_codec_buffers_and_channel_support_atomically() {
+    use crate::rpc::RecordingFormat;
+    use raylar_rpc_service::{Error, Value};
+    let source = AudioSource::<24, 1>::new(AudioFormat::new(16_000, 6, 1_000_000));
+    let mut recorder = AudioRecorder::<_, _, 24, 1, 24>::new(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        rpc_set_format(&mut recorder, RecordingFormat::Flac),
+        Err(Error::UnsupportedValue { index: 0 })
+    );
+    assert!(matches!(recorder.container, Container::Wav(_)));
+    let source = AudioSource::<4096, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
+    let mut small = AudioRecorder::<_, _, 4096, 1, 16>::new(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        rpc_set_format(&mut small, RecordingFormat::Flac),
+        Err(Error::UnsupportedValue { index: 0 })
+    );
+    assert!(matches!(small.container, Container::Wav(_)));
+    drop(small);
+    let mut capable = AudioRecorder::<_, _, 4096, 1, 4128, 1024>::new(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        rpc_set_format(&mut capable, RecordingFormat::Flac),
+        Ok(Value::Unit)
+    );
+    assert_eq!(capable.flac_config.unwrap().block_samples, 1024);
+    block_on(capable.start()).unwrap();
+    source.write(&[1; 16], 0).unwrap();
+    block_on(capable.record_next()).unwrap();
+    block_on(capable.stop()).unwrap();
+    assert_eq!(capable.storage().suffixes, ["flac"]);
+    assert_eq!(flac_count(&capable.storage().files[0]), 16);
+}
+
 impl MetadataSource for FixedMetadata {
     fn snapshot(&self) -> Option<RecordingMetadata> {
         Some(RecordingMetadata::new(

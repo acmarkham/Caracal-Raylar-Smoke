@@ -58,6 +58,7 @@ dependencies = [
  "heapless 0.8.0",
  "panic-probe",
  "raylar-audio-recorder-service",
+ "raylar-audio-service",
  "raylar-audiosource",
  "raylar-board-v1p0",
  "raylar-crcl-encoder-service",
@@ -67,6 +68,7 @@ dependencies = [
  "raylar-logging-service",
  "raylar-power-management-service",
  "raylar-radio-service",
+ "raylar-rpc-service",
  "raylar-storage-service",
  "raylar-time-service",
  "raylar-versioning-service",
@@ -1492,9 +1494,19 @@ dependencies = [
  "raylar-crcl-encoder-service",
  "raylar-drivers",
  "raylar-flac-encoder-service",
+ "raylar-rpc-service",
  "raylar-stage-profiling",
  "raylar-storage-service",
  "raylar-time-service",
+]
+
+[[package]]
+name = "raylar-audio-service"
+version = "0.1.0"
+dependencies = [
+ "critical-section",
+ "raylar-audiosource",
+ "raylar-rpc-service",
 ]
 
 [[package]]
@@ -1599,6 +1611,10 @@ dependencies = [
  "raylar-location-service",
  "raylar-time-service",
 ]
+
+[[package]]
+name = "raylar-rpc-service"
+version = "0.1.0"
 
 [[package]]
 name = "raylar-sensor-service"
@@ -1898,6 +1914,25 @@ dependencies = [
  "raylar-board-v1p0",
  "raylar-drivers",
  "raylar-power-management-service",
+]
+
+[[package]]
+name = "service-test-rpc"
+version = "0.1.0"
+dependencies = [
+ "aardwolf-common",
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt 1.1.0",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-stm32",
+ "embassy-time",
+ "panic-probe",
+ "raylar-audio-recorder-service",
+ "raylar-audio-service",
+ "raylar-audiosource",
+ "raylar-rpc-service",
 ]
 
 [[package]]

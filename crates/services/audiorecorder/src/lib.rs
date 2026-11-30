@@ -9,6 +9,7 @@ mod buffers;
 mod container;
 mod metadata;
 mod multichannel;
+pub mod rpc;
 mod service;
 mod storage;
 mod wav;

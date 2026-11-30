@@ -1,16 +1,16 @@
 mod flac;
 
-use embassy_time::{Duration, with_timeout};
+use embassy_time::{with_timeout, Duration};
 use raylar_audiosource::{AudioSource, Error as AudioSourceError, Reader, ReaderStart};
 use raylar_storage_service::StorageLayout;
 use raylar_time_service::UtcTimestamp;
 
-use crate::container::{Container, flac_comment};
+use crate::container::{flac_comment, Container};
 use crate::wav::WavError;
 use crate::{BorrowedBuffers, OwnedBuffers, RecorderBuffers};
 use crate::{MetadataSource, RecordingStorage, WavContainer};
 use raylar_flac_encoder_service::{
-    Config as FlacConfig, Encoder, Error as FlacError, frame_capacity,
+    frame_capacity, Config as FlacConfig, Encoder, Error as FlacError,
 };
 
 /// Amortises SD/filesystem call latency while reserving only 256 ms of mono
@@ -79,6 +79,7 @@ pub struct AudioRecorder<
     storage: S,
     metadata: M,
     container: Container,
+    flac_config: Option<FlacConfig>,
     recording_seconds: u32,
     storage_layout: StorageLayout,
     stream: Option<S::Handle>,
@@ -99,14 +100,87 @@ pub struct AudioRecorder<
 }
 
 impl<
-    'a,
-    S,
-    M,
-    const AUDIO_CAPACITY: usize,
-    const READERS: usize,
-    const ENCODE_BYTES: usize,
-    const PCM_SAMPLES: usize,
-> AudioRecorder<'a, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES>
+        S: RecordingStorage,
+        M,
+        const AUDIO_CAPACITY: usize,
+        const READERS: usize,
+        const ENCODE_BYTES: usize,
+        const PCM_SAMPLES: usize,
+        W,
+    > crate::rpc::RecordingControl
+    for AudioRecorder<'_, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES, W>
+{
+    fn set_format(
+        &mut self,
+        format: crate::rpc::RecordingFormat,
+    ) -> raylar_rpc_service::ControlResult {
+        use crate::rpc::RecordingFormat;
+        use raylar_rpc_service::ControlError;
+
+        if self.started || self.stream.is_some() || self.pending_start.is_some() {
+            return Err(ControlError::Unavailable);
+        }
+        if matches!(
+            (&self.container, format),
+            (Container::Wav(_), RecordingFormat::Wav) | (Container::Flac(_), RecordingFormat::Flac)
+        ) {
+            return Ok(());
+        }
+        // Build and validate the replacement before mutating the recorder.
+        let container = match format {
+            RecordingFormat::Wav => {
+                if !ENCODE_BYTES.is_multiple_of(self.frame_samples * 4) {
+                    return Err(ControlError::UnsupportedValue);
+                }
+                let format = raylar_audiosource::AudioFormat::new(
+                    self.sample_rate_hz,
+                    self.frame_samples as u8,
+                    self.timestamp_hz,
+                );
+                Container::Wav(
+                    WavContainer::new(format, self.recording_seconds)
+                        .map_err(|_| ControlError::UnsupportedValue)?,
+                )
+            }
+            RecordingFormat::Flac => {
+                if self.frame_samples != 1 {
+                    return Err(ControlError::UnsupportedValue);
+                }
+                let config = if let Some(config) = self.flac_config {
+                    config
+                } else {
+                    let block_samples = [2048, 1024, 512, 256]
+                        .into_iter()
+                        .find(|&block| {
+                            PCM_SAMPLES >= block && ENCODE_BYTES >= frame_capacity(block)
+                        })
+                        .ok_or(ControlError::UnsupportedValue)?;
+                    FlacConfig {
+                        sample_rate_hz: self.sample_rate_hz,
+                        block_samples,
+                        ..FlacConfig::default()
+                    }
+                };
+                let encoder = Encoder::new(config).map_err(|_| ControlError::UnsupportedValue)?;
+                self.flac_config = Some(config);
+                Container::Flac(encoder)
+            }
+        };
+        self.container = container;
+        self.pcm_len = 0;
+        Ok(())
+    }
+}
+
+impl<
+        'a,
+        S,
+        M,
+        const AUDIO_CAPACITY: usize,
+        const READERS: usize,
+        const ENCODE_BYTES: usize,
+        const PCM_SAMPLES: usize,
+    > AudioRecorder<'a, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES>
 where
     S: RecordingStorage,
     M: MetadataSource,
@@ -172,15 +246,15 @@ where
 }
 
 impl<
-    'a,
-    S,
-    M,
-    const AUDIO_CAPACITY: usize,
-    const READERS: usize,
-    const ENCODE_BYTES: usize,
-    const PCM_SAMPLES: usize,
-    W,
-> AudioRecorder<'a, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES, W>
+        'a,
+        S,
+        M,
+        const AUDIO_CAPACITY: usize,
+        const READERS: usize,
+        const ENCODE_BYTES: usize,
+        const PCM_SAMPLES: usize,
+        W,
+    > AudioRecorder<'a, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES, W>
 where
     S: RecordingStorage,
     M: MetadataSource,
@@ -240,6 +314,7 @@ where
             storage,
             metadata,
             container,
+            flac_config: flac,
             recording_seconds: config.recording_seconds,
             storage_layout: config.storage_layout,
             stream: None,
