@@ -1506,6 +1506,7 @@ version = "0.1.0"
 dependencies = [
  "critical-section",
  "raylar-audiosource",
+ "raylar-drivers",
  "raylar-rpc-service",
 ]
 
@@ -1927,12 +1928,20 @@ dependencies = [
  "defmt-rtt",
  "embassy-executor",
  "embassy-stm32",
+ "embassy-sync 0.7.2",
  "embassy-time",
+ "embedded-alloc",
+ "heapless 0.8.0",
  "panic-probe",
  "raylar-audio-recorder-service",
  "raylar-audio-service",
  "raylar-audiosource",
+ "raylar-board-v1p0",
+ "raylar-drivers",
  "raylar-rpc-service",
+ "raylar-storage-service",
+ "raylar-time-service",
+ "static_cell",
 ]
 
 [[package]]

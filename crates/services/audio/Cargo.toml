@@ -5,8 +5,13 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+raylar-drivers = { path = "../../drivers", default-features = false }
 raylar-rpc-service = { path = "../rpc" }
 raylar-audiosource = { path = "../../metadrivers/audiosource" }
 
 [dev-dependencies]
 critical-section = { version = "1.2.0", features = ["std"] }
+
+[features]
+default = []
+stm32 = ["raylar-drivers/stm32"]

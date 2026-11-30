@@ -36,7 +36,7 @@ from interrupts. Handler success means the synchronous service operation complet
 | Command | Argument | Return |
 | --- | --- | --- |
 | `audio.set_enabled` | `Bool` | `Unit` |
-| `audio.set_sampling_rate` | `U32`, Hz: 2000, 4000, 8000, 16000, 32000, 48000 | `Unit` |
+| `audio.set_sampling_rate` | `U32`, Hz: 2000, 4000, 8000, 16000, 32000, 48000, 96000 | `Unit` |
 | `audio.set_channel_count` | `U8`: 1, 4, 6 | `Unit` |
 | `recording.set_format` | `Enum("recording.Format")`: WAV = 0, FLAC = 1 | `Unit` |
 
@@ -46,13 +46,20 @@ values are rejected before entering the backend. Service errors distinguish
 unavailable, invalid/unsupported values, and execution failures. Failure codes are
 service-owned `u32` values preserved alongside the service name.
 
-`FixedFormatAudio` adapts the existing immutable PCM capture pipeline. Enable
+`Stm32AudioControl` supports stopped U5 sampling-rate changes using quality-first
+SINC5/reshape profiles and filtered software decimation. Capture must acknowledge
+a stop and all AudioSource readers must be dropped before changing rate. The
+caller restarts capture and constructs a recorder with the new format; see the
+[Audio ADR](../../../SpecAndDesign/ADR/services/audio/Service%20Audio.md) for the
+profiles and lifecycle. The seven-rate FLAC test is `rpc-audio-rates`, run with
+`scripts/test_rpc_audio.ps1` and checked by `scripts/verify_rpc_audio.py`.
+
+`FixedFormatAudio` remains available for immutable PCM capture pipelines. Enable
 changes use an application callback, which must apply its capture and power
 policy. Current rate/channel values succeed; changes return `UnsupportedValue`.
-The existing DMA/ring/encoder pipeline does not support live rate or channel
-changes. A backend that coordinates such reconfiguration implements `AudioControl`
-and can use the same commands. The RPC service does not pretend a hardware change
-occurred or mutate the PCM ring's format independently of its consumers.
+This adapter intentionally rejects live rate or channel changes. The configurable
+adapter coordinates a new capture epoch instead of changing a live recorder's
+PCM rate independently of its metadata.
 
 `AudioRecorder` implements `RecordingControl`. A stopped mono recorder can switch
 between WAV and FLAC if its buffers can support the target codec. FLAC settings

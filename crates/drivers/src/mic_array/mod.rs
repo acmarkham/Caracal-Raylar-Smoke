@@ -6,6 +6,8 @@
 
 use core::cell::UnsafeCell;
 
+pub mod quality;
+
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::watch::{Receiver, Watch};
 
@@ -16,6 +18,24 @@ mod stm32_config;
 
 pub const MAX_MICROPHONES: usize = 6;
 pub const DEFAULT_WATCHERS: usize = 4;
+
+/// Factor the MDF kernel/PDM ratio into its real register widths. CCKDIV is
+/// only four bits (/1..16); PROCDIV is seven bits (/1..128). Prefer a fast
+/// processing clock and a microphone duty cycle inside 45..55 percent.
+pub const fn mdf_clock_dividers(total: u16) -> Option<(u8, u8)> {
+    let mut output = 16u16;
+    while output >= 2 {
+        if total % output == 0 {
+            let processing = total / output;
+            let duty_ok = output % 2 == 0 || output >= 11;
+            if processing >= 1 && processing <= 128 && duty_ok {
+                return Some((processing as u8, output as u8));
+            }
+        }
+        output -= 1;
+    }
+    None
+}
 
 pub type FrameReceiver<'a, const WATCHERS: usize> =
     Receiver<'a, CriticalSectionRawMutex, CaptureState, WATCHERS>;
@@ -39,20 +59,26 @@ impl MicrophoneMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SampleRate {
+    Hz2000,
+    Hz4000,
     Hz8000,
     Hz16000,
     Hz32000,
     Hz44100,
+    Hz48000,
     Hz96000,
 }
 
 impl SampleRate {
     pub const fn hz(self) -> u32 {
         match self {
+            Self::Hz2000 => 2_000,
+            Self::Hz4000 => 4_000,
             Self::Hz8000 => 8_000,
             Self::Hz16000 => 16_000,
             Self::Hz32000 => 32_000,
             Self::Hz44100 => 44_100,
+            Self::Hz48000 => 48_000,
             Self::Hz96000 => 96_000,
         }
     }
@@ -393,6 +419,8 @@ impl Default for MicrophoneConfig {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum Error {
+    UnsupportedSampleRate,
+    Busy,
     InvalidBufferSize,
     InvalidDecimation,
     CicOutputTooWide,
@@ -452,6 +480,8 @@ pub struct MicrophoneResources<const BUFFER: usize, const WATCHERS: usize = DEFA
     state: Watch<CriticalSectionRawMutex, CaptureState, WATCHERS>,
     enabled: Watch<CriticalSectionRawMutex, bool, 1>,
     fault: Watch<CriticalSectionRawMutex, CaptureFault, 1>,
+    #[cfg(feature = "stm32")]
+    configuration: Watch<CriticalSectionRawMutex, Option<MicrophoneConfig>, 1>,
 }
 
 // DMA and consumers intentionally share this storage. Volatile reads and the
@@ -465,6 +495,8 @@ unsafe impl<const BUFFER: usize, const WATCHERS: usize> Sync
 impl<const BUFFER: usize, const WATCHERS: usize> MicrophoneResources<BUFFER, WATCHERS> {
     pub const fn new() -> Self {
         Self {
+            #[cfg(feature = "stm32")]
+            configuration: Watch::new_with(None),
             buffers: UnsafeCell::new([[0; BUFFER]; MAX_MICROPHONES]),
             state: Watch::new_with(CaptureState {
                 running: false,
@@ -513,6 +545,11 @@ impl<const BUFFER: usize, const WATCHERS: usize> MicrophoneResources<BUFFER, WAT
         if self.enabled.try_get() != Some(enabled) {
             self.enabled.sender().send(enabled);
         }
+    }
+
+    /// Reconfiguration is admitted only after capture has acknowledged a stop.
+    pub fn is_stopped(&self) -> bool {
+        self.enabled.try_get() == Some(false) && !self.state().running
     }
 
     /// Returns channel-major views of the half described by `state`.

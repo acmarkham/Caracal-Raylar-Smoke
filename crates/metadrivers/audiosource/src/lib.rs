@@ -59,6 +59,7 @@ pub enum Error {
     NoReaderSlots,
     NotificationSlotsExhausted,
     InvalidMinimum,
+    ReadersActive,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,7 +146,7 @@ struct State<const CAPACITY: usize, const READERS: usize> {
 
 /// Static PCM ring and reader registry.
 pub struct AudioSource<const CAPACITY: usize, const READERS: usize = DEFAULT_READERS> {
-    format: AudioFormat,
+    format: Mutex<SourceMutex, RefCell<AudioFormat>>,
     state: Mutex<SourceMutex, RefCell<State<CAPACITY, READERS>>>,
     changed: Watch<NotificationMutex, u64, READERS>,
 }
@@ -153,7 +154,7 @@ pub struct AudioSource<const CAPACITY: usize, const READERS: usize = DEFAULT_REA
 impl<const CAPACITY: usize, const READERS: usize> AudioSource<CAPACITY, READERS> {
     pub const fn new(format: AudioFormat) -> Self {
         Self {
-            format,
+            format: Mutex::new(RefCell::new(format)),
             state: Mutex::new(RefCell::new(State {
                 samples: [0; CAPACITY],
                 write_position: 0,
@@ -166,8 +167,33 @@ impl<const CAPACITY: usize, const READERS: usize> AudioSource<CAPACITY, READERS>
         }
     }
 
-    pub const fn format(&self) -> AudioFormat {
-        self.format
+    pub fn format(&self) -> AudioFormat {
+        self.format.lock(|format| *format.borrow())
+    }
+
+    /// Start a new format/timeline epoch. The producer must be stopped, and all
+    /// readers (including recorders) must be dropped before calling this method.
+    /// An active reader rejects the change without altering samples or metadata.
+    pub fn reconfigure_stopped(&self, format: AudioFormat) -> Result<(), Error> {
+        let channels = usize::from(format.channels);
+        if format.sample_rate_hz == 0 || channels == 0 || format.timestamp_hz == 0 {
+            return Err(Error::InvalidFormat);
+        }
+        if CAPACITY == 0 || !CAPACITY.is_multiple_of(channels) {
+            return Err(Error::InvalidCapacity);
+        }
+        self.state.lock(|cell| {
+            let mut state = cell.borrow_mut();
+            if state.readers.iter().any(|reader| reader.active) {
+                return Err(Error::ReadersActive);
+            }
+            self.format.lock(|value| *value.borrow_mut() = format);
+            state.write_position = 0;
+            state.first_position = None;
+            state.first_timestamp_ticks = None;
+            state.timestamp_error_ticks = 0;
+            Ok(())
+        })
     }
 
     pub const fn capacity(&self) -> usize {
@@ -191,8 +217,9 @@ impl<const CAPACITY: usize, const READERS: usize> AudioSource<CAPACITY, READERS>
     }
 
     fn validate(&self) -> Result<usize, Error> {
-        let channels = usize::from(self.format.channels);
-        if self.format.sample_rate_hz == 0 || channels == 0 || self.format.timestamp_hz == 0 {
+        let format = self.format();
+        let channels = usize::from(format.channels);
+        if format.sample_rate_hz == 0 || channels == 0 || format.timestamp_hz == 0 {
             return Err(Error::InvalidFormat);
         }
         if CAPACITY == 0 || !CAPACITY.is_multiple_of(channels) {
@@ -359,11 +386,12 @@ impl<const CAPACITY: usize, const READERS: usize> AudioSource<CAPACITY, READERS>
     fn timestamp_at(&self, state: &State<CAPACITY, READERS>, position: u64) -> Option<u64> {
         let origin_position = state.first_position?;
         let origin_ticks = state.first_timestamp_ticks?;
-        let channels = u64::from(self.format.channels);
+        let format = self.format();
+        let channels = u64::from(format.channels);
         let frames = position.saturating_sub(origin_position) / channels;
         Some(origin_ticks.saturating_add(
-            frames.saturating_mul(u64::from(self.format.timestamp_hz))
-                / u64::from(self.format.sample_rate_hz),
+            frames.saturating_mul(u64::from(format.timestamp_hz))
+                / u64::from(format.sample_rate_hz),
         ))
     }
 }
@@ -433,7 +461,7 @@ impl<const CAPACITY: usize, const READERS: usize> Reader<'_, CAPACITY, READERS> 
                 second: &state.samples[..length - first_len],
                 position: reader.cursor,
                 timestamp_ticks,
-                format: self.source.format,
+                format: self.source.format(),
             })
             .min(length);
 
@@ -483,6 +511,59 @@ impl<const CAPACITY: usize, const READERS: usize> Drop for Reader<'_, CAPACITY, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rate_change_requires_no_readers_and_starts_a_clean_timeline() {
+        let source = AudioSource::<16, 2>::new(AudioFormat::new(16_000, 1, 1_000_000));
+        source.write(&[10, 11], 100).unwrap();
+        let mut reader = source.register(ReaderStart::Oldest).unwrap();
+        let new = AudioFormat::new(96_000, 1, 1_000_000);
+        assert_eq!(source.reconfigure_stopped(new), Err(Error::ReadersActive));
+        assert_eq!(source.format().sample_rate_hz, 16_000);
+        reader
+            .read(2, |chunk| {
+                assert_eq!(chunk.first, &[10, 11]);
+                2
+            })
+            .unwrap();
+        drop(reader);
+        source.reconfigure_stopped(new).unwrap();
+        assert_eq!(source.format(), new);
+        let mut reader = source.register(ReaderStart::Oldest).unwrap();
+        assert_eq!(reader.stats().available_samples, 0);
+        source.write(&[20, 21], 9_000).unwrap();
+        reader
+            .read(2, |chunk| {
+                assert_eq!(chunk.position, 0);
+                assert_eq!(chunk.timestamp_ticks, Some(9_000));
+                assert_eq!(chunk.format, new);
+                assert_eq!(chunk.first, &[20, 21]);
+                2
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn invalid_reconfiguration_is_atomic() {
+        let original = AudioFormat::new(16_000, 1, 1_000_000);
+        let source = AudioSource::<16, 2>::new(original);
+        for format in [
+            AudioFormat::new(0, 1, 1),
+            AudioFormat::new(16_000, 0, 1),
+            AudioFormat::new(16_000, 1, 0),
+        ] {
+            assert_eq!(
+                source.reconfigure_stopped(format),
+                Err(Error::InvalidFormat)
+            );
+            assert_eq!(source.format(), original);
+        }
+        assert_eq!(
+            source.reconfigure_stopped(AudioFormat::new(16_000, 6, 1)),
+            Err(Error::InvalidCapacity)
+        );
+        assert_eq!(source.format(), original);
+    }
 
     const FORMAT: AudioFormat = AudioFormat::new(16_000, 2, 1_000_000);
 

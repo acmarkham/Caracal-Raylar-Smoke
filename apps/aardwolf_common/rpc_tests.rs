@@ -74,7 +74,7 @@ fn global_registry_dispatches_every_service_command_with_borrowed_controls() {
             invoke("audio.set_enabled", &[Value::Bool(true)], &mut context),
             Ok(Value::Unit)
         );
-        for rate in [2_000, 4_000, 8_000, 16_000, 32_000, 48_000] {
+        for rate in [2_000, 4_000, 8_000, 16_000, 32_000, 48_000, 96_000] {
             assert_eq!(
                 invoke("audio.set_sampling_rate", &[Value::U32(rate)], &mut context),
                 Ok(Value::Unit)
@@ -98,7 +98,7 @@ fn global_registry_dispatches_every_service_command_with_borrowed_controls() {
         }
     }
     assert!(audio.enabled);
-    assert_eq!((audio.rate, audio.channels, audio.calls), (48_000, 6, 10));
+    assert_eq!((audio.rate, audio.channels, audio.calls), (96_000, 6, 11));
     assert_eq!(recording.format, Some(RecordingFormat::Flac));
 }
 

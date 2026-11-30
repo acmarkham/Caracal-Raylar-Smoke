@@ -448,6 +448,124 @@ pub const fn make_wavfile_header() -> &'static [u8] {
 }
 ```
 
+# Runtime sampling rates and quality profiles (2026-11-30)
+
+The Audio Service exposes `audio.set_sampling_rate(uint32_t frequency_hz)` through
+the [static RPC service](../rpc/Service%20RPC.md). Supported output rates are
+**2, 4, 8, 16, 32, 48 and 96 kHz**. Rate changes are supported between recording
+sessions. The Audio Service owns capture configuration and PCM conversion; the
+Audio Recorder continues to own containers and recording boundaries.
+
+## Definition of the quality preference
+
+For the U5 board's existing **96 MHz PLL3-Q MDF kernel**, choose profiles in this
+order: exact requested rate; full-scale-safe CIC arithmetic; SINC5 with the
+reshape filter enabled; microphone high-performance mode; then the largest exact
+CIC decimation satisfying those constraints. Keep that kernel clock stable so a
+sampling-rate RPC does not disturb other clock consumers.
+
+ST's [AN5795 hardware-filter discussion](https://www.st.com/content/st_com/en/technical-documents/an5795-how-to-use-multifunction-digital-filter-mdf-to-capture-sound-on-stm32-mcus-stmicroelectronics_asset/chunk-003-topic-an5795-full-hardware-configuration.html)
+documents the full-scale SINC5 limit of 32 and the reshape filter's useful-band
+and rejection benefits. Do not reuse the legacy SINC5/R50 exception for these
+profiles: attenuation after the CIC cannot recover a wrapped CIC result.
+The [IM69D129FV01 datasheet](https://www.infineon.com/assets/row/public/documents/30/49/infineon-im69d129f-datasheet-en.pdf)
+specifies separate high-performance clock bands of 1.9–2.6 and 2.9–3.4 MHz;
+the gap between them must not be treated as a valid operating range.
+
+At the lower output rates, keeping the microphones in high-performance mode
+requires a higher hardware PCM rate followed by an antialias filter. Merely
+discarding PCM samples would alias microphone noise and out-of-band signals.
+Keeping high-performance PDM capture at the lower rates consumes more power
+than the legacy low-power microphone presets; this profile explicitly prioritises
+audio quality.
+
+| Output kHz | Hardware PCM kHz | PDM MHz | SINC5 decimation | Reshape | Software FIR decimation | CIC scale dB |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 32 | 3.2 | 25 | /4 | /16 | −18.1 |
+| 4 | 32 | 3.2 | 25 | /4 | /8 | −18.1 |
+| 8 | 32 | 3.2 | 25 | /4 | /4 | −18.1 |
+| 16 | 32 | 3.2 | 25 | /4 | /2 | −18.1 |
+| 32 | 32 | 3.2 | 25 | /4 | /1 | −18.1 |
+| 48 | 48 | 1.92 | 10 | /4 | /1 | +21.6 |
+| 96 | 96 | 1.92 | 5 | /4 | /1 | +51.7 |
+
+The 32 kHz capture family uses PROCDIV=/2 and CCKDIV=/15. The 48/96 kHz
+profiles use PROCDIV=/5 and CCKDIV=/10. CCKDIV has only four bits (/1–16), so
+the effective total divider of 50 must be factored across both fields; writing
+25 into CCKDIV would truncate it and run the microphones at the wrong rate.
+
+The different SCALE settings approximately compensate the `R^5` CIC gains while
+retaining approximately 7 dB of signed-24-bit output headroom, rather than adding
+rate-dependent recording gain. Both PDM clock choices are high-performance modes.
+The 48/96 kHz profiles use 1.92 MHz because the fixed 96 MHz kernel and integer
+dividers cannot generate an exact 3.072 MHz PDM clock. These are quality choices
+under the stated clock constraints, not a claim that every possible clock tree
+or filter design has been acoustically optimized.
+
+Software decimation consists of up to four cascaded /2 stages. Each uses a
+symmetric 95-tap Kaiser halfband FIR, unity DC gain and Q30 coefficients with
+64-bit accumulation. The checked-in coefficients are generated and verified by
+`scripts/audio_rate_filter.py`: each stage has less than 0.002 dB ripple through
+0.20 cycles/input and more than 85 dB rejection from 0.30 cycles/input. Stages
+retain their state across DMA blocks. The retained low-rate passband extends
+through 0.4 times the output rate; the transition band is centred on the new
+Nyquist limit. This filtering precedes FLAC encoding and is the defined PCM conversion;
+FLAC preserves the resulting integer samples exactly.
+
+Bypass the hardware HPF for these profiles. Its lowest corner is proportional to
+hardware PCM rate and would rise to 60 Hz at 96 kHz. Instead apply a fixed 5 Hz,
+integer one-pole DC blocker after PCM decimation. Keep at least one second of
+preroll out of the recorded files so microphone startup, FIR history and DC
+estimation can settle. SATF/CKABF status is acknowledged after publication so a
+startup flag does not remain latched through every subsequent frame; fresh
+saturation and DMA/reshape overruns during a recording fail validation.
+
+## Changing rate without mixing formats
+
+1. Finish and close the active recording, then drop its AudioSource reader and
+   any other readers.
+2. Invoke `audio.set_enabled(false)` and await the microphone driver's stopped
+   acknowledgement. This is an asynchronous hardware stop following a synchronous
+   control request.
+3. Invoke `audio.set_sampling_rate(rate)`. The synchronous RPC validates the
+   profile, rejects active capture/readers, resets the PCM timeline, and installs
+   the validated configuration for the next capture epoch. Rejected changes
+   preserve the current configuration.
+4. Invoke `audio.set_enabled(true)`. The DMA owner applies the configuration before
+   starting filters. The PCM producer resets its per-channel FIR/DC state for
+   the new epoch and publishes timestamps at the new **output** rate.
+5. After preroll, create a new recorder whose codec rate matches AudioSource and
+   invoke `recording.set_format(RecordingFormat::Flac)` before starting it.
+
+`AudioSource::reconfigure_stopped` rejects a format change while any reader is
+registered. Thus an existing recorder cannot silently observe a different rate
+under an old FLAC header. The U5 adapter is `Stm32AudioControl`; fixed-format
+applications can continue to use `FixedFormatAudio`. Channel-count changes and
+automatic interruption/restart of active recording sessions are separate work.
+L4 uses a different capture backend and does not acquire U5 MDF support from
+these profiles.
+
+## RPC recording acceptance test
+
+`servicetests/rpc/audio_rates.rs` uses the shared firmware RPC registry and real
+U5 microphone, AudioSource, FLAC recorder, Storage Service and SD card. In one
+boot it changes rate through RPC and records one minute of mono, 24-bit FLAC at
+each of the seven rates. It uses a host-provided laboratory timestamp, explicitly
+identified in metadata, so this bench test does not depend on GNSS reception.
+
+The test checks exact sample counts, roughly 60 seconds of real capture time,
+continuous DMA/PCM delivery and absence of post-preroll saturation. It closes and
+reads back each SD file and exports it through RTT with offsets and checksums.
+`scripts/verify_rpc_audio.py` reconstructs the files, validates STREAMINFO, strictly
+decodes all audio with FFmpeg, and compares every decoded PCM sample's rolling
+checksum with an independent AudioSource reader. Actual rates, sample counts,
+file hashes and measured levels are saved in a machine-readable report. A
+calibrated acoustic stimulus remains necessary for microphone SNR/THD qualification.
+
+Run `scripts/test_rpc_audio.ps1`, then run the verifier against the printed
+session's `target.log`. The test creates new audio files and preserves existing
+card contents; names that already exist are rejected rather than overwritten.
+
 # Testing
 
 Make a small testsuite under:

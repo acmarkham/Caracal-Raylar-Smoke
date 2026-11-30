@@ -6,7 +6,11 @@
 use raylar_audiosource::AudioFormat;
 use raylar_rpc_service::{ControlError, ControlResult};
 
+pub mod decimation;
 pub mod rpc;
+#[cfg(feature = "stm32")]
+pub mod stm32;
+pub use raylar_drivers::mic_array::quality::{QualityProfile, RATES};
 
 pub trait AudioControl {
     fn set_enabled(&mut self, enabled: bool) -> ControlResult;

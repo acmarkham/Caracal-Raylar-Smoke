@@ -172,6 +172,11 @@ pub struct PoweredStorage<B> {
     _power: Output<'static>,
 }
 
+impl<B> PoweredStorage<B> {
+    /// Bench diagnostics after all storage-service streams have been closed.
+    pub fn inner_mut(&mut self) -> &mut B { &mut self.inner }
+}
+
 pub type BoardStorageBackend =
     PoweredStorage<StorageDriver<PartitionedBlockDevice<Stm32SdBlockDevice<'static, 'static>>>>;
 

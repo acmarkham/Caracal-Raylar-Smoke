@@ -2,25 +2,25 @@
 
 use core::future::Future;
 use core::marker::PhantomPinned;
-use core::pin::{Pin, pin};
+use core::pin::{pin, Pin};
 use core::ptr;
-use core::sync::atomic::{AtomicU32, Ordering, fence};
+use core::sync::atomic::{fence, AtomicU32, Ordering};
 
-use embassy_futures::select::{Either, select};
-use embassy_stm32::Peri;
+use embassy_futures::select::{select, Either};
 use embassy_stm32::dma::linked_list::{RunMode, Table};
 use embassy_stm32::dma::{Channel, Dir, ReadableRingBuffer, TransferOptions};
 use embassy_stm32::gpio::{AfType, AnyPin, Flex, OutputType, Pull, Speed};
 use embassy_stm32::pac::{self, rcc::vals::Mdfsel};
 use embassy_stm32::peripherals::{PB8, PC2, PD3, PD6, PE4, PE7};
+use embassy_stm32::Peri;
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::signal::Signal;
-use embassy_time::{Duration, Instant, TICK_HZ, Timer};
+use embassy_time::{Duration, Instant, Timer, TICK_HZ};
 
 use super::stm32_config::*;
 use super::{
-    BitDepth, CaptureState, Decimation, Error, MdfKernelClock, MicrophoneConfig, MicrophoneMode,
-    MicrophoneResources, ReshapeFilter, SamplePacking, SincFilter, cic_output_bits,
+    cic_output_bits, BitDepth, CaptureState, Decimation, Error, MdfKernelClock, MicrophoneConfig,
+    MicrophoneMode, MicrophoneResources, ReshapeFilter, SamplePacking, SincFilter,
 };
 
 struct InterruptTimestamp {
@@ -283,6 +283,8 @@ pub struct ResolvedConfig {
     pub microphone_clock_hz: u32,
     pub actual_sample_rate_hz: u32,
     pub clock_divider: u16,
+    pub processing_divider: u8,
+    pub output_clock_divider: u8,
 }
 
 pub struct Stm32MicrophoneDriver<
@@ -307,6 +309,10 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
             return Err(Error::InvalidBufferSize);
         }
         let config = resolve_config(config)?;
+        resources
+            .configuration
+            .sender()
+            .send(Some(config.requested));
         Ok(Self {
             pins,
             dma,
@@ -394,7 +400,7 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
     }
 
     /// Captures one complete DMA half from every active microphone without sample copies.
-    pub async fn run(self) -> ! {
+    pub async fn run(mut self) -> ! {
         configure_pins(self.pins);
         let buffers = self.resources.buffers.get().cast::<[u32; BUFFER]>();
         // The array owns the six DMA descriptor tables in their final positions.
@@ -438,6 +444,10 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
                 continue;
             }
             if !running {
+                if let Some(requested) = self.resources.configuration.try_get().flatten() {
+                    self.config =
+                        resolve_config(requested).expect("validated microphone configuration");
+                }
                 configure_mdf(self.config);
                 for ring in &mut rings[..count] {
                     ring.start();
@@ -494,6 +504,9 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
                     valid = false;
                 }
                 let current = filter_status(index);
+                // SATF/CKABF are W1C. Publish this interval's evidence without
+                // keeping microphone-startup transients latched forever.
+                write(register(MDF_DFLTISR0, index), current & (SATF | CKABF));
                 status |= current;
                 // CKAB flags belong to the serial interfaces; only 0..3 are
                 // connected in the six-filter mapping. Keep them diagnostic.
@@ -575,6 +588,10 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize>
             return Err(Error::InvalidBufferSize);
         }
         let config = resolve_config(config)?;
+        resources
+            .configuration
+            .sender()
+            .send(Some(config.requested));
         Ok(Self {
             pins,
             dma,
@@ -592,7 +609,7 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize>
             pins,
             dma,
             resources,
-            config,
+            mut config,
         } = self;
         configure_mono_pins(pins);
         let mut enabled = resources.enabled.receiver().expect("sole microphone owner");
@@ -637,6 +654,9 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize>
                 continue;
             }
             if !running {
+                if let Some(requested) = resources.configuration.try_get().flatten() {
+                    config = resolve_config(requested).expect("validated microphone configuration");
+                }
                 configure_mdf(config);
                 let _ = DMA0_COMPLETION.try_take();
                 unsafe { transfer.as_mut().start() };
@@ -660,6 +680,7 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize>
             let interrupt_delta = dma_interrupt_count.wrapping_sub(previous_interrupt_count);
             previous_interrupt_count = dma_interrupt_count;
             let filter_status = filter_status(0);
+            write(register(MDF_DFLTISR0, 0), filter_status & (SATF | CKABF));
             match interrupt_delta {
                 1 => {
                     sequence = sequence.wrapping_add(1);
@@ -780,6 +801,8 @@ pub fn resolve_config(config: MicrophoneConfig) -> Result<ResolvedConfig, Error>
     let kernel_clock_hz = config.kernel_clock.hz();
     let divider = ((kernel_clock_hz + wanted_clock) / (wanted_clock * 2)).clamp(1, 256);
     let microphone_clock_hz = kernel_clock_hz / (2 * divider);
+    let (processing_divider, output_clock_divider) =
+        super::mdf_clock_dividers((2 * divider) as u16).ok_or(Error::MicrophoneClockOutOfRange)?;
     if !valid_operating_clock(microphone_clock_hz) {
         return Err(Error::MicrophoneClockOutOfRange);
     }
@@ -792,6 +815,8 @@ pub fn resolve_config(config: MicrophoneConfig) -> Result<ResolvedConfig, Error>
         microphone_clock_hz,
         actual_sample_rate_hz: microphone_clock_hz / u32::from(total_decimation),
         clock_divider: divider as u16,
+        processing_divider,
+        output_clock_divider,
     })
 }
 
@@ -812,7 +837,29 @@ fn auto_decimation(config: MicrophoneConfig) -> Result<u16, Error> {
 }
 
 fn valid_operating_clock(hz: u32) -> bool {
-    matches!(hz, 380_000..=1_020_000 | 1_170_000..=1_700_000 | 1_900_000..=3_400_000)
+    matches!(hz, 380_000..=640_000 | 730_000..=1_020_000 | 1_170_000..=1_700_000 |
+        1_900_000..=2_600_000 | 2_900_000..=3_400_000)
+}
+
+impl<const BUFFER: usize, const WATCHERS: usize> MicrophoneResources<BUFFER, WATCHERS> {
+    /// Queue an already validated format for the next capture epoch. The DMA
+    /// owner applies it before restarting filters; channel wiring cannot change.
+    pub fn configure_stopped(&self, config: MicrophoneConfig) -> Result<(), Error> {
+        resolve_config(config)?;
+        if !self.is_stopped() {
+            return Err(Error::Busy);
+        }
+        if self
+            .configuration
+            .try_get()
+            .flatten()
+            .is_some_and(|old| old.mode != config.mode)
+        {
+            return Err(Error::InvalidSamplePacking);
+        }
+        self.configuration.sender().send(Some(config));
+        Ok(())
+    }
 }
 
 fn configure_pins(pins: Pins<'_>) {
@@ -881,7 +928,8 @@ fn configure_mdf(config: ResolvedConfig) {
         write(register(MDF_SITFCR0, filter), 0);
     }
 
-    let divider = u32::from(config.clock_divider - 1);
+    let divider = u32::from(config.output_clock_divider - 1);
+    let processing_divider = u32::from(config.processing_divider - 1);
     // CCK1 and its divider are only needed by the five additional filters.
     // Keeping them disabled in mono avoids starting an unused microphone
     // clock domain and mirrors the single-filter reference recorder.
@@ -889,7 +937,7 @@ fn configure_mdf(config: ResolvedConfig) {
         | (1 << 1)
         | (1 << 5)
         | (divider << 16)
-        | (1 << 24)
+        | (processing_divider << 24)
         | if config.requested.mode == MicrophoneMode::Hexaphonic {
             (1 << 2) | (1 << 6)
         } else {

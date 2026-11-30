@@ -28,10 +28,7 @@ fn set_enabled<C: Context + ?Sized>(context: &mut C, enabled: bool) -> Result<()
 }
 
 fn set_sampling_rate<C: Context + ?Sized>(context: &mut C, frequency_hz: u32) -> Result<()> {
-    if !matches!(
-        frequency_hz,
-        2_000 | 4_000 | 8_000 | 16_000 | 32_000 | 48_000
-    ) {
+    if !crate::RATES.contains(&frequency_hz) {
         return Err(Error::InvalidArgumentValue { index: 0 });
     }
     context

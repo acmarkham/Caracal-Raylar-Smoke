@@ -1,5 +1,6 @@
 [package]
 name = "service-test-rpc"
+default-run = "service-test-rpc"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
@@ -11,12 +12,18 @@ path = "main.rs"
 test = false
 bench = false
 
+[[bin]]
+name = "rpc-audio-rates"
+path = "audio_rates.rs"
+test = false
+bench = false
+
 [dependencies]
 aardwolf-common = { path = "../../apps/aardwolf_common" }
 raylar-rpc-service = { path = "../../crates/services/rpc" }
-raylar-audio-service = { path = "../../crates/services/audio" }
-raylar-audiosource = { path = "../../crates/metadrivers/audiosource" }
-raylar-audio-recorder-service = { path = "../../crates/services/audiorecorder" }
+raylar-audio-service = { path = "../../crates/services/audio", features = ["stm32"] }
+raylar-audiosource = { path = "../../crates/metadrivers/audiosource", features = ["defmt"] }
+raylar-audio-recorder-service = { path = "../../crates/services/audiorecorder", features = ["defmt"] }
 embassy-executor.workspace = true
 embassy-time.workspace = true
 embassy-stm32.workspace = true
@@ -25,6 +32,14 @@ defmt-rtt.workspace = true
 panic-probe.workspace = true
 cortex-m.workspace = true
 cortex-m-rt.workspace = true
+raylar-board-v1p0 = { path = "../../crates/board/raylar_v1p0" }
+raylar-drivers = { path = "../../crates/drivers", features = ["stm32", "defmt"] }
+raylar-storage-service = { path = "../../crates/services/storage", features = ["defmt"] }
+raylar-time-service = { path = "../../crates/services/time", features = ["gps", "defmt"] }
+embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }
+static_cell.workspace = true
+heapless = "0.8.0"
+embassy-sync = "0.7.2"
 
 [features]
-trustzone-secure = ["embassy-stm32/trustzone-secure"]
+trustzone-secure = ["embassy-stm32/trustzone-secure", "raylar-drivers/trustzone-secure"]

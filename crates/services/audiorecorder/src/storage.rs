@@ -32,6 +32,40 @@ pub trait RecordingStorage {
     ) -> Result<(), Self::Error>;
 }
 
+impl<S: RecordingStorage + ?Sized> RecordingStorage for &mut S {
+    type Error = S::Error;
+    type Handle = S::Handle;
+    async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), Self::Error> {
+        (**self).admit_audio_bytes(bytes).await
+    }
+    async fn begin_audio_stream(
+        &mut self,
+        layout: StorageLayout,
+        utc: UtcTimestamp,
+        suffix: &str,
+    ) -> Result<Self::Handle, Self::Error> {
+        (**self).begin_audio_stream(layout, utc, suffix).await
+    }
+    async fn append_audio(
+        &mut self,
+        stream: Self::Handle,
+        bytes: &[u8],
+    ) -> Result<(), Self::Error> {
+        (**self).append_audio(stream, bytes).await
+    }
+    async fn finish_audio(&mut self, stream: Self::Handle) -> Result<(), Self::Error> {
+        (**self).finish_audio(stream).await
+    }
+    async fn rewrite_audio(
+        &mut self,
+        stream: Self::Handle,
+        offset: u64,
+        bytes: &[u8],
+    ) -> Result<(), Self::Error> {
+        (**self).rewrite_audio(stream, offset, bytes).await
+    }
+}
+
 impl<B, C, const BLOCK_SIZE: usize, const MAX_STREAMS: usize, const WRITE_BUFFER_BYTES: usize>
     RecordingStorage for StorageService<B, C, BLOCK_SIZE, MAX_STREAMS, WRITE_BUFFER_BYTES>
 where

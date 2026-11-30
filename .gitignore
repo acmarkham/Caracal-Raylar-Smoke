@@ -19,3 +19,4 @@ integrationtests/integration003_radiorange/radio_test_config.rs
 /integrationtestsL4/integration001_monoaudiolog/evidence
 /apps/aardwolf_l4/evidence
 /apps/aardwolf_common/evidence
+/docs/audio/rpc-rates/recordings
