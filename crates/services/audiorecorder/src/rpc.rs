@@ -2,8 +2,10 @@
 
 use core::marker::PhantomData;
 use raylar_rpc_service::{
-    rpc_command, Command, ControlResult, Error, Result, RpcType, Type, Value,
+    rpc_command, Command, Configuration, ControlResult, Error, Result, RpcType, Type, Value,
 };
+
+pub const FORMAT: &str = "recording.format";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RecordingFormat {
@@ -47,7 +49,8 @@ pub struct Commands<C: ?Sized>(PhantomData<fn(&mut C)>);
 
 impl<C: Context + ?Sized> Commands<C> {
     pub const COMMANDS: [Command<C>; 1] = [
-        rpc_command!("recording.set_format", "recording", C, set_format, (format: RecordingFormat) -> ()),
+        rpc_command!("recording.set_format", "recording", C, set_format, (format: RecordingFormat) -> ())
+            .with_configuration(Configuration { variants: &[("wav", 0), ("flac", 1)], ..Configuration::new(FORMAT, 30) }),
     ];
 }
 

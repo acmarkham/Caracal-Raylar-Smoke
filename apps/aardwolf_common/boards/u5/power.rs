@@ -21,9 +21,10 @@ use raylar_board_v1p0::{AdcVoltages, SensI2C, UsbCdc};
 use raylar_drivers::voltagemonitor::stm32::Stm32VoltageMonitor;
 use raylar_drivers::{
     batterycharger::{ChargerBus, ChargerConfig, ChargerDriver, ChargerResources},
-    gps::GpsCommand,
     voltagemonitor::{VoltageConfig, VoltageMonitorDriver, VoltageResources},
 };
+#[cfg(not(feature = "local-time"))]
+use raylar_drivers::gps::GpsCommand;
 use raylar_logging_service::{info as log_info, LoggerHandle};
 use raylar_power_management_service::{PowerConfig, PowerManagementService, PowerResources};
 use static_cell::StaticCell;
@@ -171,7 +172,7 @@ async fn battery_policy_task(log: LoggerHandle<'static, 384, 32>) -> ! {
     if state.active() {
         ACTIVITY.sender().send(state);
         RADIO.set_enabled(true);
-        MICROPHONES.set_enabled(true);
+            MICROPHONES.set_enabled(super::audio::capture_allowed());
         #[cfg(not(feature = "local-time"))]
         common::GPS_RESOURCES
             .command_sender()

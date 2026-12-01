@@ -143,11 +143,36 @@ impl RpcType for () {
     }
 }
 
+/// Opt-in metadata for replayable configuration setters. RPC itself does not
+/// parse files or persist state. Services own the property mapping and order.
+#[derive(Clone, Copy, Debug)]
+pub struct Configuration {
+    pub property: &'static str,
+    pub order: u16,
+    pub quiesce: Option<Value>,
+    pub variants: &'static [(&'static str, u32)],
+    /// Service-owned scalar validation without acquiring or mutating a service.
+    pub validate: Option<fn(Value) -> bool>,
+}
+
+impl Configuration {
+    pub const fn new(property: &'static str, order: u16) -> Self {
+        Self {
+            property,
+            order,
+            quiesce: None,
+            variants: &[],
+            validate: None,
+        }
+    }
+}
+
 pub struct Command<C: ?Sized> {
     pub name: &'static str,
     pub service: &'static str,
     pub arguments: &'static [Type],
     pub returns: Type,
+    pub configuration: Option<Configuration>,
     handler: fn(&mut C, &[Value]) -> Result,
 }
 
@@ -164,12 +189,18 @@ impl<C: ?Sized> Command<C> {
             service,
             arguments,
             returns,
+            configuration: None,
             handler,
         }
     }
 
-    /// Validate before entering service code, including typed result metadata.
-    pub fn invoke(&self, arguments: &[Value], context: &mut C) -> Result {
+    pub const fn with_configuration(mut self, configuration: Configuration) -> Self {
+        self.configuration = Some(configuration);
+        self
+    }
+
+    /// Validate the signature without entering service code.
+    pub fn validate_arguments(&self, arguments: &[Value]) -> Result<()> {
         if arguments.len() != self.arguments.len() {
             return Err(Error::InvalidArgumentCount {
                 expected: self.arguments.len(),
@@ -185,6 +216,12 @@ impl<C: ?Sized> Command<C> {
                 });
             }
         }
+        Ok(())
+    }
+
+    /// Validate before entering service code, including typed result metadata.
+    pub fn invoke(&self, arguments: &[Value], context: &mut C) -> Result {
+        self.validate_arguments(arguments)?;
         let value = (self.handler)(context, arguments)?;
         if value.kind() != self.returns {
             return Err(Error::InvalidReturnType {
@@ -219,6 +256,20 @@ impl<'r, C: ?Sized> Registry<'r, C> {
                 let command = &groups[group][entry];
                 assert!(!command.name.is_empty(), "empty RPC name");
                 assert!(!command.service.is_empty(), "empty RPC service");
+                if let Some(configuration) = command.configuration {
+                    assert!(
+                        !configuration.property.is_empty(),
+                        "empty configuration property"
+                    );
+                    assert!(
+                        command.arguments.len() == 1,
+                        "configuration setters take one argument"
+                    );
+                    assert!(
+                        matches!(command.returns, Type::Unit),
+                        "configuration setters return unit"
+                    );
+                }
                 let mut previous_group = 0;
                 while previous_group <= group {
                     let limit = if previous_group == group {
@@ -232,6 +283,15 @@ impl<'r, C: ?Sized> Registry<'r, C> {
                             !same_name(command.name, groups[previous_group][previous].name),
                             "duplicate RPC name"
                         );
+                        if let (Some(left), Some(right)) = (
+                            command.configuration,
+                            groups[previous_group][previous].configuration,
+                        ) {
+                            assert!(
+                                !same_name(left.property, right.property),
+                                "duplicate configuration property"
+                            );
+                        }
                         previous += 1;
                     }
                     previous_group += 1;

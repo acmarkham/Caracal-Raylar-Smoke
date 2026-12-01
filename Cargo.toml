@@ -26,6 +26,7 @@ members = [
     "crates/board/raylar_v1p0",
     "crates/services/time",
     "crates/services/rpc",
+    "crates/services/config",
     "crates/services/audio",
     "crates/services/storage",
     "crates/services/logging",
@@ -52,6 +53,7 @@ members = [
     "metadrivertests/audiosource",
     "servicetests/time",
     "servicetests/rpc",
+    "servicetests/config",
     "servicetests/storage",
     "servicetests/logging",
     "servicetests/audiorecorder",
@@ -133,6 +135,10 @@ debug = true
 opt-level = 3
 
 [profile.release.package.raylar-crcl-encoder-service]
+opt-level = 3
+
+# The multi-channel FIR runs once per captured scalar sample.
+[profile.release.package.raylar-audio-service]
 opt-level = 3
 
 [patch.crates-io]

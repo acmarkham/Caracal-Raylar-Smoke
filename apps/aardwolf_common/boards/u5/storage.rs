@@ -112,7 +112,8 @@ impl SharedStorage {
                 .space_info()
                 .await?
                 .ok_or(StorageServiceError::InvalidConfig)?;
-            if !policy::can_start_audio(free, cluster, service.pending_bytes()) {
+            if !policy::can_start_audio_bytes(free, cluster, service.pending_bytes(),
+                super::configuration::settings().audio_file_bytes()) {
                 STORAGE_FLAGS.fetch_or(
                     raylar_radio_service::heartbeat_v4::STORAGE_FULL,
                     Ordering::Relaxed,

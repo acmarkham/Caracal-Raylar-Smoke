@@ -1,0 +1,21 @@
+[package]
+name = "raylar-config-service"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+raylar-rpc-service = { path = "../rpc" }
+heapless = "0.8.0"
+embassy-stm32 = { version = "0.6.0", optional = true }
+
+[features]
+default = []
+u5 = ["dep:embassy-stm32", "embassy-stm32/stm32u595vj"]
+
+[dev-dependencies]
+raylar-audio-service = { path = "../audio" }
+raylar-audio-recorder-service = { path = "../audiorecorder" }
+critical-section = { version = "1.2.0", features = ["std"] }
+defmt = { workspace = true, features = ["unstable-test"] }
+embassy-time = { workspace = true, features = ["std", "generic-queue-8"] }

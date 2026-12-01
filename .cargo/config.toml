@@ -6,3 +6,4 @@ DEFMT_LOG = { value = "info", force = true }
 
 [target.thumbv8m.main-none-eabihf]
 runner = "powershell -ExecutionPolicy Bypass -File .cargo/probe-rs-runner.ps1"
+rustflags = ["-C", "link-arg=-Tcrates/services/config/config-u5.x"]

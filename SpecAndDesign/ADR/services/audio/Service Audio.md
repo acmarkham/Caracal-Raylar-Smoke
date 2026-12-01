@@ -545,6 +545,23 @@ automatic interruption/restart of active recording sessions are separate work.
 L4 uses a different capture backend and does not acquire U5 MDF support from
 these profiles.
 
+### Startup configuration and array throughput
+
+The [Configuration Manager](../config/service%20config.md) selects the U5 output
+rate, channel count, enabled state and recording container before capture or
+recorder workers start. The same quality profiles and per-channel PCM filters
+are used for mono and synchronous array capture. Board policy rejects combined
+settings beyond the admitted resource budget before any setter executes.
+
+The FIR implementation uses mirrored history and the 24 nonzero symmetric tap
+pairs. A checked 32-bit pair sum uses native 32-by-32 multiplication; a cold
+wide-arithmetic path retains exact behavior for arbitrary full-width inputs.
+Host tests compare every output against direct 95-tap convolution across ring
+wraps and overflow cases. Filter coefficients, rounding and signal response are
+unchanged. STM32 streaming kernels reside in `.data.audio_filter`, copied to
+executable SRAM by normal Cortex-M startup, to avoid flash wait states consuming
+the array's capture/encoding budget.
+
 ## RPC recording acceptance test
 
 `servicetests/rpc/audio_rates.rs` uses the shared firmware RPC registry and real

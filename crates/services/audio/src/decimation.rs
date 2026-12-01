@@ -7,9 +7,37 @@
 mod coefficients;
 use coefficients::TAPS;
 
+// The generated halfband has zero odd taps except its center.
+const _: () = {
+    let mut tap = 1;
+    while tap < 47 {
+        assert!(TAPS[tap] == 0);
+        tap += 2;
+    }
+};
+
+// Keep the rare full-width overflow case out of the normal PCM path. The
+// opaque cold call prevents LLVM from factoring two SMULL products back into
+// a much slower 64x64 multiply on Cortex-M33.
+#[cold]
+#[inline(never)]
+fn wide_pair(coefficient: i32, a: i32, b: i32) -> i64 {
+    i64::from(coefficient) * (i64::from(a) + i64::from(b))
+}
+
+#[inline(always)]
+fn weighted_pair(coefficient: i32, a: i32, b: i32) -> i64 {
+    match a.checked_add(b) {
+        Some(pair) => i64::from(coefficient) * i64::from(pair),
+        None => wide_pair(coefficient, a, b),
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Halfband {
-    history: [i32; 95],
+    // Mirrored history makes every convolution window contiguous. Avoid a
+    // modulo/division for each tap on the Cortex-M capture path.
+    history: [i32; 190],
     cursor: usize,
     phase: bool,
 }
@@ -17,7 +45,7 @@ struct Halfband {
 impl Halfband {
     const fn new() -> Self {
         Self {
-            history: [0; 95],
+            history: [0; 190],
             cursor: 0,
             phase: false,
         }
@@ -26,17 +54,16 @@ impl Halfband {
     fn push(&mut self, sample: i32) -> Option<i32> {
         let newest = self.cursor;
         self.history[newest] = sample;
-        self.cursor = (newest + 1) % 95;
+        self.history[newest + 95] = sample;
+        self.cursor = if newest == 94 { 0 } else { newest + 1 };
         self.phase = !self.phase;
         if self.phase {
             return None;
         }
-        let at = |age: usize| self.history[(newest + 95 - age) % 95] as i64;
-        let mut sum = at(47) * i64::from(TAPS[47]);
-        for (age, &coefficient) in TAPS[..47].iter().enumerate() {
-            if coefficient != 0 {
-                sum += i64::from(coefficient) * (at(age) + at(94 - age));
-            }
+        let window = &self.history[self.cursor..self.cursor + 95];
+        let mut sum = i64::from(window[47]) * i64::from(TAPS[47]);
+        for age in (0..47).step_by(2) {
+            sum += weighted_pair(TAPS[age], window[age], window[94 - age]);
         }
         let rounded = (sum + (1 << 29)) >> 30;
         Some(rounded.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
@@ -77,6 +104,14 @@ impl PcmFilter {
         }
     }
 
+    // Cortex-M startup copies .data.* into executable SRAM. Keep the hot
+    // streaming kernels there so flash wait states do not consume the array's
+    // capture/encoding budget. No manual copying or raw pointers are needed.
+    #[cfg_attr(
+        all(target_arch = "arm", feature = "stm32"),
+        link_section = ".data.audio_filter"
+    )]
+    #[inline(never)]
     pub fn push(&mut self, sample: i32) -> Option<i32> {
         let sample = i64::from(self.decimator.push(sample)?);
         self.dc_q16 += (((sample << 16) - self.dc_q16) * self.alpha_q20) >> 20;
@@ -95,6 +130,11 @@ impl FirDecimator {
         })
     }
 
+    #[cfg_attr(
+        all(target_arch = "arm", feature = "stm32"),
+        link_section = ".data.audio_filter"
+    )]
+    #[inline(never)]
     pub fn push(&mut self, mut sample: i32) -> Option<i32> {
         for stage in &mut self.stages[..self.levels] {
             sample = stage.push(sample)?;
@@ -107,6 +147,37 @@ impl FirDecimator {
 mod tests {
     extern crate std;
     use super::*;
+
+    #[test]
+    fn mirrored_history_is_bit_exact_with_direct_convolution() {
+        let mut random = 0x12345678u32;
+        let input: std::vec::Vec<i32> = (0..2048)
+            .map(|_| {
+                random ^= random << 13;
+                random ^= random >> 17;
+                random ^= random << 5;
+                random as i32
+            })
+            .collect();
+        let mut filter = Halfband::new();
+        for (index, &sample) in input.iter().enumerate() {
+            let actual = filter.push(sample);
+            if index % 2 == 0 {
+                assert_eq!(actual, None);
+                continue;
+            }
+            let sum: i64 = TAPS
+                .iter()
+                .enumerate()
+                .map(|(age, &tap)| {
+                    i64::from(tap) * index.checked_sub(age).map_or(0, |at| i64::from(input[at]))
+                })
+                .sum();
+            let expected =
+                ((sum + (1 << 29)) >> 30).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
+            assert_eq!(actual, Some(expected), "sample {index}");
+        }
+    }
 
     #[test]
     fn factors_preserve_dc_gain_and_exact_counts_across_arbitrary_blocks() {

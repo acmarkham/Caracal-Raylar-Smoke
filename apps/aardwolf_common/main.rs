@@ -1,5 +1,6 @@
 #![no_std]
 #![no_main]
+#![recursion_limit = "256"]
 
 // Composition owns hardware resources, not recording policy. Only one is
 // compiled in each Cargo invocation; the build command invokes both targets.

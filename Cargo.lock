@@ -61,6 +61,7 @@ dependencies = [
  "raylar-audio-service",
  "raylar-audiosource",
  "raylar-board-v1p0",
+ "raylar-config-service",
  "raylar-crcl-encoder-service",
  "raylar-drivers",
  "raylar-flac-encoder-service",
@@ -1527,6 +1528,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "raylar-config-service"
+version = "0.1.0"
+dependencies = [
+ "critical-section",
+ "defmt 1.1.0",
+ "embassy-stm32",
+ "embassy-time",
+ "heapless 0.8.0",
+ "raylar-audio-recorder-service",
+ "raylar-audio-service",
+ "raylar-rpc-service",
+]
+
+[[package]]
 name = "raylar-crcl-encoder-service"
 version = "0.1.0"
 dependencies = [
@@ -1788,6 +1803,31 @@ dependencies = [
  "raylar-audiosource",
  "raylar-board-v1p0",
  "raylar-drivers",
+ "raylar-storage-service",
+ "raylar-time-service",
+ "static_cell",
+]
+
+[[package]]
+name = "service-test-config"
+version = "0.1.0"
+dependencies = [
+ "aardwolf-common",
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt 1.1.0",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-stm32",
+ "embassy-sync 0.7.2",
+ "embassy-time",
+ "embedded-alloc",
+ "heapless 0.8.0",
+ "panic-probe",
+ "raylar-board-v1p0",
+ "raylar-config-service",
+ "raylar-drivers",
+ "raylar-rpc-service",
  "raylar-storage-service",
  "raylar-time-service",
  "static_cell",

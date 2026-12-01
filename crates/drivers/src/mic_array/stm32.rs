@@ -545,9 +545,10 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
                 });
                 #[cfg(feature = "defmt")]
                 defmt::warn!(
-                    "array capture discontinuity counts={:?} status={=u32:#010x}",
+                    "array capture discontinuity counts={:?} status={=u32:#010x} reasons={} deltas={:?} interval_ticks={} expected_half_ticks={}",
                     counts,
-                    status
+                    status, reasons, dma_deltas,
+                    completed_at_ticks.saturating_sub(previous_completion_ticks), half_ticks
                 );
                 publisher.send(CaptureState {
                     running: true,

@@ -43,6 +43,8 @@ impl<E> From<ExFatError<E>> for StorageError<E> {
     fn from(error: ExFatError<E>) -> Self {
         match error {
             ExFatError::AlreadyExists => Self::FileAlreadyExists,
+            ExFatError::FileNotFound => Self::FileNotFound,
+            ExFatError::DirectoryNotFound => Self::DirectoryNotFound,
             ExFatError::DiskFull => Self::OutOfSpace,
             other => Self::Filesystem(other),
         }

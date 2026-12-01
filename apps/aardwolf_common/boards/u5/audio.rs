@@ -8,31 +8,22 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use defmt::{error, unwrap};
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Instant, Timer};
-#[cfg(not(feature = "hexaphonic"))]
-use raylar_audio_recorder_service::AudioRecorder;
-use raylar_audio_recorder_service::{
-    flac_frame_capacity, AudioRecorderConfig, AudioRecorderError, TimeMetadataSource,
-};
-#[cfg(feature = "hexaphonic")]
-use raylar_audio_recorder_service::{
-    CaptureParameters, HexaphonicBuffers, HexaphonicConfig, HexaphonicRecorder, ReferenceFormat,
-};
+use raylar_audio_recorder_service::{flac_frame_capacity, AudioRecorderError, TimeMetadataSource};
+use raylar_audio_service::{decimation::PcmFilter, QualityProfile};
 use raylar_audiosource::{AudioFormat, AudioSource};
 use raylar_board_v1p0::{PdmMicArray, PdmMicDma};
-#[cfg(feature = "hexaphonic")]
 use raylar_drivers::mic_array::stm32::{DmaChannels, Pins, Stm32MicrophoneDriver};
-#[cfg(not(feature = "hexaphonic"))]
 use raylar_drivers::mic_array::stm32::{MonoPins, Stm32MonoMicrophoneDriver};
-use raylar_drivers::mic_array::{
-    MicrophoneConfig, MicrophoneMode, MicrophonePreset, MicrophoneResources,
-};
+use raylar_drivers::mic_array::{MicrophoneMode, MicrophoneResources};
 use raylar_drivers::storage::StorageError;
 use raylar_logging_service::{
     error as log_error, info as log_info, warn as log_warn, LoggerHandle,
 };
-use raylar_storage_service::{StorageLayout, StorageServiceError};
+use raylar_storage_service::StorageServiceError;
 use raylar_time_service::UtcTimestamp;
 use static_cell::ConstStaticCell;
+mod health;
+mod recorder;
 
 const HALF_SAMPLES: usize = 1_600;
 const DMA_SAMPLES: usize = HALF_SAMPLES * 2;
@@ -40,25 +31,25 @@ const FLAC_SAMPLES: usize = crate::config::FLAC_BLOCK_SAMPLES;
 const FLAC_BYTES: usize = flac_frame_capacity(FLAC_SAMPLES);
 static FLAC_PCM: ConstStaticCell<[i32; FLAC_SAMPLES]> = ConstStaticCell::new([0; FLAC_SAMPLES]);
 static FLAC_FRAME: ConstStaticCell<[u8; FLAC_BYTES]> = ConstStaticCell::new([0; FLAC_BYTES]);
-pub const CAPACITY: usize = if cfg!(feature = "hexaphonic") {
-    127_998
-} else {
-    16_000 * 8
-};
-#[cfg(feature = "hexaphonic")]
+// Two seconds at the admitted maximum scalar rate; divisible by 1, 4 and 6.
+// Leave room for boot-future construction and interrupt stack headroom.
+pub const CAPACITY: usize = 192_000;
 static SPATIAL_PCM: ConstStaticCell<[i32; crate::config::CRCL_BLOCK_FRAMES * 6]> =
     ConstStaticCell::new([0; crate::config::CRCL_BLOCK_FRAMES * 6]);
-#[cfg(feature = "hexaphonic")]
 static SPATIAL_OUTPUT: ConstStaticCell<[u8; crate::config::CRCL_CONFIG.workspace_capacity()]> =
     ConstStaticCell::new([0; crate::config::CRCL_CONFIG.workspace_capacity()]);
-const MIC_CONFIG: MicrophoneConfig = MicrophoneConfig {
-    mode: if cfg!(feature = "hexaphonic") {
-        MicrophoneMode::Hexaphonic
-    } else {
-        MicrophoneMode::Mono
-    },
-    ..MicrophoneConfig::from_preset(MicrophonePreset::ReferenceSinc5_16KhzHiperf)
-};
+fn profile() -> QualityProfile {
+    let settings = super::configuration::settings().audio;
+    QualityProfile::new(
+        settings.sampling_rate_hz,
+        if settings.channel_count == 1 {
+            MicrophoneMode::Mono
+        } else {
+            MicrophoneMode::Hexaphonic
+        },
+    )
+    .expect("validated startup profile")
+}
 pub static MICROPHONES: MicrophoneResources<DMA_SAMPLES> = MicrophoneResources::new();
 static AUDIO: AudioSource<CAPACITY, 2> = AudioSource::new(AudioFormat::new(
     crate::config::FLAC_CONFIG.sample_rate_hz,
@@ -86,13 +77,40 @@ pub fn recording_warning() -> bool {
                 > 5_000)
 }
 pub fn capture_allowed() -> bool {
-    STORAGE_FLAGS.load(Ordering::Relaxed)
-        & (raylar_radio_service::heartbeat_v4::STORAGE_FULL
-            | raylar_radio_service::heartbeat_v4::STORAGE_UNAVAILABLE
-            | raylar_radio_service::heartbeat_v4::AUDIO_FAULT)
-        == 0
+    super::configuration::audio_enabled()
+        && STORAGE_FLAGS.load(Ordering::Relaxed)
+            & (raylar_radio_service::heartbeat_v4::STORAGE_FULL
+                | raylar_radio_service::heartbeat_v4::STORAGE_UNAVAILABLE
+                | raylar_radio_service::heartbeat_v4::AUDIO_FAULT)
+            == 0
 }
 type Log = LoggerHandle<'static, 384, 32>;
+
+pub fn start(
+    spawner: Spawner,
+    mic: PdmMicArray<'static>,
+    storage: &'static SharedStorage,
+    node: u32,
+    boot: u16,
+    log: Log,
+) {
+    let settings = super::configuration::settings().audio;
+    if !settings.enabled {
+        return;
+    }
+    AUDIO
+        .reconfigure_stopped(AudioFormat::new(
+            settings.sampling_rate_hz,
+            settings.channel_count,
+            1_000_000,
+        ))
+        .expect("no readers before audio startup");
+    if settings.channel_count == 1 {
+        start_mono(spawner, mic, storage, node, boot, log);
+    } else {
+        start_array(spawner, mic, storage, node, boot, log);
+    }
+}
 
 fn storage_is_full<E>(error: &AudioRecorderError<StorageServiceError<StorageError<E>>>) -> bool {
     matches!(
@@ -102,8 +120,7 @@ fn storage_is_full<E>(error: &AudioRecorderError<StorageServiceError<StorageErro
     )
 }
 
-#[cfg(not(feature = "hexaphonic"))]
-pub fn start(
+fn start_mono(
     spawner: Spawner,
     mic: PdmMicArray<'static>,
     storage: &'static SharedStorage,
@@ -121,7 +138,7 @@ pub fn start(
         MonoPins { cck0, sd0 },
         embassy_stm32::dma::Channel::new(ch0, crate::MicIrqs),
         &MICROPHONES,
-        MIC_CONFIG
+        profile().capture
     ));
     MICROPHONES.set_enabled(ACTIVITY.try_get().unwrap_or_default().active() && capture_allowed());
     spawner.spawn(unwrap!(capture_task(driver)));
@@ -129,8 +146,7 @@ pub fn start(
     spawner.spawn(unwrap!(recorder_task(storage, node, boot, log)));
 }
 
-#[cfg(feature = "hexaphonic")]
-pub fn start(
+fn start_array(
     spawner: Spawner,
     mic: PdmMicArray<'static>,
     storage: &'static SharedStorage,
@@ -174,7 +190,7 @@ pub fn start(
             ch5: embassy_stm32::dma::Channel::new(ch5, crate::MicIrqs),
         },
         &MICROPHONES,
-        MIC_CONFIG
+        profile().capture
     ));
     MICROPHONES.set_enabled(ACTIVITY.try_get().unwrap_or_default().active() && capture_allowed());
     spawner.spawn(unwrap!(capture_array_task(driver)));
@@ -182,13 +198,11 @@ pub fn start(
     spawner.spawn(unwrap!(recorder_task(storage, node, boot, log)));
 }
 
-#[cfg(feature = "hexaphonic")]
 #[embassy_executor::task]
 async fn capture_array_task(driver: Stm32MicrophoneDriver<'static, DMA_SAMPLES>) -> ! {
     driver.run().await
 }
 
-#[cfg(not(feature = "hexaphonic"))]
 #[embassy_executor::task]
 async fn capture_task(driver: Stm32MonoMicrophoneDriver<'static, DMA_SAMPLES>) -> ! {
     driver.run().await
@@ -196,6 +210,10 @@ async fn capture_task(driver: Stm32MonoMicrophoneDriver<'static, DMA_SAMPLES>) -
 
 #[embassy_executor::task]
 async fn forward_task(log: Log) -> ! {
+    let profile = profile();
+    let channel_count = super::configuration::settings().audio.channel_count as usize;
+    let mut filters: [PcmFilter; 6] = core::array::from_fn(|_| PcmFilter::new(&profile));
+    let mut output = [0i32; HALF_SAMPLES * 6];
     let mut frames = unwrap!(MICROPHONES.frame_receiver());
     let mut previous = 0u64;
     let mut previous_origin = 0u64;
@@ -224,6 +242,7 @@ async fn forward_task(log: Log) -> ! {
                 // existing fail/close-prefix behavior for this unquantified loss.
                 AUDIO.report_discontinuity(0);
                 timeline.reset();
+                filters = core::array::from_fn(|_| PcmFilter::new(&profile));
                 CAPTURE_RESTARTS.fetch_add(1, Ordering::Relaxed);
                 let _ = log_warn!(
                     log,
@@ -237,6 +256,7 @@ async fn forward_task(log: Log) -> ! {
             continue;
         }
         if previous != 0 && state.sequence > previous + 1 {
+            filters = core::array::from_fn(|_| PcmFilter::new(&profile));
             CAPTURE_MISSING_FRAMES.fetch_add(
                 (state.sequence - previous - 1)
                     .saturating_mul(HALF_SAMPLES as u64)
@@ -260,20 +280,33 @@ async fn forward_task(log: Log) -> ! {
         // would silently remove wall time from every later recording.
         let frame = MICROPHONES.frame(state);
         let channels = frame.active_channels();
-        if channels.len() != crate::config::AUDIO_CHANNELS as usize {
+        if channels.len() < channel_count {
             AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
             continue;
         }
-        let channel_count = channels.len();
-        // Hexaphonic timestamps refer to the first acquired sample, not the DMA completion.
-        let ticks = if cfg!(feature = "hexaphonic") {
-            state.started_at_ticks + (state.sequence - 1) * HALF_SAMPLES as u64 * 1_000_000 / 16_000
-        } else {
-            state.completed_at_ticks
-        };
-        match timeline.publish(&AUDIO, channels[0].len() * channel_count, ticks, |index| {
-            (channels[index % channel_count][index / channel_count] as i32) >> 8
-        }) {
+        let filter_started = Instant::now();
+        let mut length = 0;
+        for frame in 0..channels[0].len() {
+            for channel in 0..channel_count {
+                if let Some(value) = filters[channel].push((channels[channel][frame] as i32) >> 8) {
+                    output[length] = value;
+                    length += 1;
+                }
+            }
+        }
+        let ticks = state.started_at_ticks
+            + (state.sequence - 1) * HALF_SAMPLES as u64 * 1_000_000
+                / u64::from(profile.capture.sample_rate.hz());
+        if AUDIO_PACKETS.load(Ordering::Relaxed) < 3 {
+            defmt::info!(
+                "audio filter channels={} input_frames={} output_scalars={} elapsed_us={}",
+                channel_count,
+                channels[0].len(),
+                length,
+                filter_started.elapsed().as_micros()
+            );
+        }
+        match timeline.publish(&AUDIO, length, ticks, |index| output[index]) {
             Err(_) => {
                 AUDIO.report_discontinuity(0);
                 timeline.reset();
@@ -296,57 +329,6 @@ fn location_e7() -> Option<(i32, i32)> {
         .then_some((state.latitude.degrees_e7, state.longitude.degrees_e7))
 }
 
-#[cfg(feature = "hexaphonic")]
-fn hex_recorder(
-    storage: &'static SharedStorage,
-    node: u32,
-    metadata: TimeMetadataSource<'static, 4, 8>,
-) -> aardwolf_common::recording::Session<
-    'static,
-    RecorderStorage,
-    TimeMetadataSource<'static, 4, 8>,
-    CAPACITY,
-    2,
-    6,
-> {
-    use core::fmt::Write;
-    let mut device = heapless::String::<32>::new();
-    unwrap!(write!(device, "{node:08x}"));
-    let metadata = unwrap!(metadata.with_device_id(&device));
-    let resolved = unwrap!(raylar_drivers::mic_array::stm32::resolve_config(MIC_CONFIG));
-    let recorder = unwrap!(HexaphonicRecorder::new(
-        &AUDIO,
-        RecorderStorage::new(storage),
-        metadata,
-        HexaphonicConfig {
-            recorder: AudioRecorderConfig {
-                recording_seconds: crate::config::SEGMENT_SECONDS,
-                storage_layout: StorageLayout::HourlyFolders
-            },
-            spatial: crate::config::CRCL_CONFIG,
-            reference: ReferenceFormat::Flac(crate::config::FLAC_CONFIG),
-            capture: CaptureParameters {
-                pdm_clock_hz: resolved.microphone_clock_hz,
-                sinc_order: MIC_CONFIG.sinc_filter.order(),
-                decimation: resolved.decimation,
-                cic_scale: MIC_CONFIG.cic_scale as u8,
-                hpf_enabled: MIC_CONFIG.high_pass_filter,
-                pcm_shift: 8,
-                gain_tenths_db: MIC_CONFIG.cic_scale.gain_tenths_db(),
-                origin_ticks: Some(|| MICROPHONES.state().started_at_ticks)
-            },
-            calibration_id: None,
-        },
-        HexaphonicBuffers {
-            pcm: SPATIAL_PCM.take(),
-            spatial_output: SPATIAL_OUTPUT.take(),
-            reference_pcm: FLAC_PCM.take(),
-            reference_output: FLAC_FRAME.take()
-        }
-    ));
-    unwrap!(aardwolf_common::recording::Session::new(recorder))
-}
-
 #[embassy_executor::task]
 async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, log: Log) -> ! {
     let metadata = TimeMetadataSource::new(&common::TIME_RESOURCES)
@@ -354,23 +336,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
         .with_boot_id(u32::from(boot))
         .with_firmware_hash(env!("COMMON_FIRMWARE_ID"))
         .with_location_source(location_e7);
-    #[cfg(not(feature = "hexaphonic"))]
-    let mut recorder = unwrap!(
-        AudioRecorder::<_, _, CAPACITY, 2, FLAC_BYTES, FLAC_SAMPLES>::new_flac_with_buffers(
-            &AUDIO,
-            RecorderStorage::new(storage),
-            metadata,
-            AudioRecorderConfig {
-                recording_seconds: crate::config::SEGMENT_SECONDS,
-                storage_layout: StorageLayout::HourlyFolders
-            },
-            crate::config::FLAC_CONFIG,
-            FLAC_FRAME.take(),
-            FLAC_PCM.take(),
-        )
-    );
-    #[cfg(feature = "hexaphonic")]
-    let mut recorder = hex_recorder(storage, node, metadata);
+    let mut recorder = recorder::RuntimeRecorder::new(storage, node, metadata);
     let mut activity = unwrap!(ACTIVITY.receiver());
     loop {
         if !ACTIVITY.try_get().unwrap_or_default().active() {
@@ -427,13 +393,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                 continue;
             }
         }
-        let mut metrics_started = Instant::now();
-        let mut last_encoded = Instant::now();
-        let mut healthy_frames = 0usize;
-        let mut call_max_us = 0;
-        let mut codec_max_us = 0;
-        let mut write_max_us = 0;
-        let mut backlog_max_samples = 0;
+        let mut metrics = health::Metrics::new();
         loop {
             let call_started = Instant::now();
             match recorder
@@ -441,104 +401,8 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                 .await
             {
                 Ok(progress) => {
-                    if let Some(gap) = recorder.take_gap() {
-                        let _ = log_warn!(log, "audio_gap {}", gap);
-                    }
-                    call_max_us = call_max_us.max(call_started.elapsed().as_micros());
-                    if progress.encoded_frames != 0 {
-                        AUDIO_FRAMES_ENCODED
-                            .fetch_add(progress.encoded_frames as u32, Ordering::Relaxed);
-                        last_encoded = Instant::now();
-                        AUDIO_PROGRESS_MS.store(last_encoded.as_millis() as u32, Ordering::Relaxed);
-                        healthy_frames = healthy_frames.saturating_add(progress.encoded_frames);
-                        if healthy_frames >= 32_000 {
-                            AUDIO_WARNING.store(false, Ordering::Relaxed);
-                        }
-                    } else if last_encoded.elapsed() > Duration::from_secs(5) {
-                        AUDIO_WARNING.store(true, Ordering::Relaxed);
-                        AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
-                        let _ = log_warn!(
-                            log,
-                            "audio stalled no encoded frames for 5s; restarting backlog={} timestamp_error_ticks={}",
-                            progress.backlog_samples,
-                            AUDIO.timestamp_error_ticks()
-                        );
+                    if !metrics.observe(&progress, call_started, &mut recorder, log) {
                         break;
-                    }
-                    if AUDIO.timestamp_error_ticks().unsigned_abs() > 200_000 {
-                        AUDIO_WARNING.store(true, Ordering::Relaxed);
-                        AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
-                        let _ = log_warn!(
-                            log,
-                            "audio timeline error_ticks={}; reanchoring source",
-                            AUDIO.timestamp_error_ticks()
-                        );
-                        AUDIO.report_discontinuity(0);
-                        break;
-                    }
-                    codec_max_us = codec_max_us.max(progress.codec_elapsed_us);
-                    write_max_us = write_max_us.max(progress.storage_elapsed_us);
-                    backlog_max_samples = backlog_max_samples.max(progress.backlog_samples);
-                    if metrics_started.elapsed() >= Duration::from_secs(10) {
-                        let _ = log_info!(
-                            log,
-                            "audio health encoded_frames={} backend_bytes={} closed_files={} dropped_scalars={} errors={} capture_restarts={} missing_capture_frames={} timestamp_error_ticks={} call_max_us={}",
-                            AUDIO_FRAMES_ENCODED.load(Ordering::Relaxed),
-                            crate::storage::AUDIO_BACKEND_BYTES.load(Ordering::Relaxed),
-                            crate::storage::AUDIO_FILES_CLOSED.load(Ordering::Relaxed),
-                            AUDIO_LOSSES.load(Ordering::Relaxed),
-                            AUDIO_ERRORS.load(Ordering::Relaxed),
-                            CAPTURE_RESTARTS.load(Ordering::Relaxed),
-                            CAPTURE_MISSING_FRAMES.load(Ordering::Relaxed),
-                            AUDIO.timestamp_error_ticks(),
-                            call_max_us
-                        );
-                        call_max_us = 0;
-                        let capture = MICROPHONES.state();
-                        let _ = log_info!(
-                            log,
-                            "audio capture sequence={} origin_ticks={} completed_ticks={} nominal_clock_error_ticks={} forwarded_packets={} backlog={}",
-                            capture.sequence,
-                            capture.started_at_ticks,
-                            capture.completed_at_ticks,
-                            capture.clock_error_ticks,
-                            AUDIO_PACKETS.load(Ordering::Relaxed),
-                            progress.backlog_samples
-                        );
-                        #[cfg(feature = "hexaphonic")]
-                        log_lifecycle(log, recorder.take_lifecycle_metrics());
-                        let _ = log_info!(
-                            log,
-                            "audio timing codec_max_us={} write_max_us={} frame_budget_us={} backlog_max_samples={} source_capacity_samples={}",
-                            codec_max_us,
-                            write_max_us,
-                            if cfg!(feature = "hexaphonic") {
-                                crate::config::CRCL_BLOCK_FRAMES as u64
-                            } else {
-                                FLAC_SAMPLES as u64
-                            } * 1_000_000
-                                / 16_000,
-                            backlog_max_samples,
-                            CAPACITY
-                        );
-                        metrics_started = Instant::now();
-                        codec_max_us = 0;
-                        write_max_us = 0;
-                        backlog_max_samples = 0;
-                    }
-                    if progress.dropped_samples != 0 {
-                        AUDIO_LOSSES.fetch_add(
-                            progress.dropped_samples.min(u32::MAX as u64) as u32,
-                            Ordering::Relaxed,
-                        );
-                    }
-                    if progress.rotated {
-                        let _ = log_info!(
-                            log,
-                            "audio rotated samples={} dropped={}",
-                            progress.pcm_samples,
-                            progress.dropped_samples
-                        );
                     }
                 }
                 Err(error) => {
@@ -586,7 +450,6 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                 Ordering::Relaxed,
             );
         }
-        #[cfg(feature = "hexaphonic")]
         log_lifecycle(log, recorder.take_lifecycle_metrics());
         if !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed() {
             MICROPHONES.set_enabled(false);
@@ -599,7 +462,6 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
     }
 }
 
-#[cfg(feature = "hexaphonic")]
 fn log_lifecycle(log: Log, timing: raylar_audio_recorder_service::LifecycleMetrics) {
     if timing.open_max_us != 0 || timing.finish_max_us != 0 {
         let _ = log_info!(

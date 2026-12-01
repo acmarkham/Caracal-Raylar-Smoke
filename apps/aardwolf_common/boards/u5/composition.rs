@@ -1,4 +1,5 @@
 mod audio;
+mod configuration;
 #[path = "support.rs"]
 #[allow(dead_code)]
 mod common;
@@ -85,6 +86,7 @@ async fn run(spawner: Spawner) -> ! {
         pdm_mic_array,
         ebyte_rf,
         trng,
+        flash,
         ..
     } = Board::new(peripherals);
     let node = NodeId::from(identity::init().serials());
@@ -221,22 +223,23 @@ async fn run(spawner: Spawner) -> ! {
         raylar_radio_service::heartbeat_v4::LOGGING_IMPAIRED,
         core::sync::atomic::Ordering::Relaxed,
     );
-    let backend = common::storage_driver_with_fatal_handler(sd, mark_storage_failure).await;
+    // Restore independently of SD availability/initialization. No audio worker
+    // exists until the authoritative SD candidate has also been considered.
+    let mut journal = raylar_config_service::persistence::Journal::new(
+        raylar_config_service::u5::U5Flash::new(flash).expect("U595 flash geometry"));
+    configuration::apply(raylar_config_service::SdInput::Missing, &mut journal);
+    let mut backend = common::storage_driver_with_fatal_handler(sd, mark_storage_failure).await;
+    use raylar_storage_service::StorageBackend;
+    if let Err(error) = backend.mount().await {
+        mark_storage_failure();
+        error!("storage mount failed {:?}", error);
+        common::pending_forever().await;
+    }
+    configuration::load(&mut backend, &mut journal).await;
     let mut service = unwrap!(StorageService::<_, _, 512, 3, 16_384>::new(
         backend,
         &common::TIME_RESOURCES
     ));
-    if let Err(error) = service.mount().await {
-        mark_storage_failure();
-        STORAGE_FLAGS.fetch_or(
-            raylar_radio_service::heartbeat_v4::LOGGING_IMPAIRED,
-            core::sync::atomic::Ordering::Relaxed,
-        );
-        error!("storage mount failed {:?}", error);
-        loop {
-            Timer::after_secs(60).await;
-        }
-    }
     // Populate exFAT's cached free-cluster count before starting microphone
     // capture. The first full bitmap scan must not consume the PCM ring budget.
     let (total, free, cluster) = match service.space_info().await {
@@ -279,6 +282,7 @@ async fn run(spawner: Spawner) -> ! {
     // before audio or further diagnostic producers are started.
     let startup_logging = async {
         logging.drain().await?;
+        configuration::log_result(system_log);
         let _ = log_info!(
             system_log,
             "storage ready total_bytes={} free_bytes={} cluster_bytes={} write_buffer_bytes=16384",

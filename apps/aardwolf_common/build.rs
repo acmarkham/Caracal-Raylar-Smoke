@@ -39,6 +39,17 @@ fn main() {
     for arg in ["--nmagic", "-Tlink.x", "-Tdefmt.x"] {
         println!("cargo:rustc-link-arg-bins={arg}");
     }
+    if u5 {
+        println!("cargo:rerun-if-changed=boards/u5/stack-check.x");
+        let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+        std::fs::copy(
+            "boards/u5/stack-check.x",
+            out.join("common-u5-stack-check.x"),
+        )
+        .unwrap();
+        println!("cargo:rustc-link-search={}", out.display());
+        println!("cargo:rustc-link-arg-bins=-Tcommon-u5-stack-check.x");
+    }
     if l4 {
         println!("cargo:rerun-if-changed=boards/l4/stack-check.x");
         let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());

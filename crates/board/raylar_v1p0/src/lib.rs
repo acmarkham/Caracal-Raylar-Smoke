@@ -27,7 +27,7 @@ use embassy_stm32::peripherals::{PC10, PC11, PC12, PC8, PC9, PD2, SDMMC1};
 // Ebyte E80 LR1121 RF module imports
 use embassy_stm32::peripherals::{PE13, PE14, PE15, SPI1};
 // true random number generator import
-use embassy_stm32::peripherals::RNG;
+use embassy_stm32::peripherals::{RNG, FLASH};
 use embassy_stm32::{bind_interrupts, interrupt, rng, sdmmc, timer, usart, usb};
 
 // Full STM32U595VJT6Q pin map for Raylar v1.00, extracted from the KiCad U1
@@ -138,6 +138,7 @@ bind_interrupts!(pub struct Irqs {
 });
 
 pub struct Board<'d> {
+    pub flash: Peri<'d, FLASH>,
     pub leds: Leds<'d>,
     pub buttons: Buttons<'d>,
     pub adc_voltages: AdcVoltages<'d>,
@@ -365,6 +366,7 @@ impl Board<'static> {
             PE15,
             // true random number generator
             RNG,
+            FLASH,
             ..
         } = p;
 
@@ -375,6 +377,7 @@ impl Board<'static> {
         let mono_sd0 = unsafe { PD3.clone_unchecked() };
 
         Self {
+            flash: FLASH,
             leds: Leds {
                 sys_gps_green: Output::new(PB4, Level::Low, Speed::Medium),
                 sys_gps_red: Output::new(PD7, Level::Low, Speed::Medium),

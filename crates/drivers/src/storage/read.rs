@@ -9,6 +9,38 @@ impl<D, const SIZE: usize, const CACHE: usize, const PATH_LEN: usize>
 where
     D: BlockDevice<SIZE>,
 {
+    /// Read a complete small file without allocation. None means absent; an
+    /// extra byte beyond `output` rejects the file instead of truncating it.
+    pub async fn read_file_bounded(
+        &mut self,
+        path: &str,
+        output: &mut [u8],
+    ) -> StorageResult<Option<usize>, D::Error> {
+        let handle = match self.open_for_read(path).await {
+            Ok(handle) => handle,
+            Err(StorageError::FileNotFound) => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        let result = async {
+            let mut length = 0;
+            while length < output.len() {
+                let read = self.read(handle, &mut output[length..]).await?;
+                if read == 0 {
+                    return Ok(Some(length));
+                }
+                length += read;
+            }
+            let mut extra = [0];
+            if self.read(handle, &mut extra).await? != 0 {
+                return Err(StorageError::InvalidBufferLength);
+            }
+            Ok(Some(length))
+        }
+        .await;
+        self.close_read(handle)?;
+        result
+    }
+
     pub async fn open_for_read(&mut self, path: &str) -> StorageResult<ReadHandle, D::Error> {
         let path = normalize_path::<PATH_LEN, D::Error>(path)?;
         if self.read_slot.is_some() {

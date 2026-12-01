@@ -9,6 +9,7 @@ pub mod policy;
 pub mod profile;
 pub mod recording;
 pub mod rpc;
+pub mod configuration;
 pub mod settings;
 
 #[cfg(not(feature = "profile-l4"))]

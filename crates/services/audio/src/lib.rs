@@ -8,6 +8,7 @@ use raylar_rpc_service::{ControlError, ControlResult};
 
 pub mod decimation;
 pub mod rpc;
+pub mod startup;
 #[cfg(feature = "stm32")]
 pub mod stm32;
 pub use raylar_drivers::mic_array::quality::{QualityProfile, RATES};

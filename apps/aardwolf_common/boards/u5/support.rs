@@ -172,6 +172,11 @@ pub struct PoweredStorage<B> {
     _power: Output<'static>,
 }
 
+impl<B> PoweredStorage<B> {
+    /// Boot-only access for bounded configuration reads before stream creation.
+    pub fn inner_mut(&mut self) -> &mut B { &mut self.inner }
+}
+
 pub type BoardStorageBackend =
     PoweredStorage<StorageDriver<PartitionedBlockDevice<Stm32SdBlockDevice<'static, 'static>>>>;
 

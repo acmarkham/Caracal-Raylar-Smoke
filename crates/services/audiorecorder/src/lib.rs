@@ -10,6 +10,7 @@ mod container;
 mod metadata;
 mod multichannel;
 pub mod rpc;
+pub mod startup;
 mod service;
 mod storage;
 mod wav;
