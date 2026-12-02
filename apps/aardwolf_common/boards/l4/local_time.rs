@@ -8,8 +8,13 @@ pub async fn task() {
     // Laboratory labels occupy a boot-specific namespace. Reflashing the same
     // cached ELF must never collide with (or overwrite) an earlier recording.
     // These labels deliberately do not claim to be present-day UTC.
+    let boot = crate::streams::BOOT_ID.load(core::sync::atomic::Ordering::Relaxed);
     let epoch = build
-        + i64::from(crate::streams::BOOT_ID.load(core::sync::atomic::Ordering::Relaxed)) * 180;
+        + i64::from(if cfg!(feature = "scheduler-test-clock") {
+            boot % 86_400
+        } else {
+            boot
+        }) * 180;
     crate::TIME
         .anchor_sender()
         .send(Anchor {

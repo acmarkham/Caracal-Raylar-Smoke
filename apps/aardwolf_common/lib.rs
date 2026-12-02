@@ -3,13 +3,15 @@
 extern crate std;
 
 pub mod capture;
+pub mod configuration;
+pub mod outputs;
 #[cfg(feature = "firmware")]
 pub mod cpu;
 pub mod policy;
 pub mod profile;
 pub mod recording;
 pub mod rpc;
-pub mod configuration;
+pub mod scheduler;
 pub mod settings;
 
 #[cfg(not(feature = "profile-l4"))]

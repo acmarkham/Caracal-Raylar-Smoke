@@ -20,7 +20,7 @@ bench = false
 default = []
 firmware = ["dep:embassy-stm32", "dep:embassy-executor", "dep:defmt", "dep:defmt-rtt", "dep:cortex-m", "dep:cortex-m-rt", "dep:static_cell", "dep:embedded-alloc", "raylar-audio-recorder-service/defmt", "raylar-audiosource/defmt", "raylar-drivers/defmt", "raylar-storage-service/defmt", "raylar-logging-service/defmt", "raylar-location-service/defmt", "raylar-time-service/defmt", "raylar-radio-service/defmt"]
 board-u5 = ["firmware", "raylar-config-service/u5", "dep:raylar-board-v1p0", "raylar-drivers/stm32", "raylar-audio-service/stm32", "dep:raylar-power-management-service", "dep:raylar-versioning-service", "dep:panic-probe", "embassy-stm32/stm32u595vj", "embassy-stm32/exti", "radio", "radio-diagnostics", "sd-diagnostics", "core-smps", "cheap-crcl"]
-board-l4 = ["profile-l4", "firmware", "caracal-evo/firmware", "dep:exfat-slim", "dep:aligned", "dep:embedded-io-async", "embassy-stm32/stm32l476rg", "embassy-executor/executor-interrupt", "raylar-audiosource/interrupt-safe"]
+board-l4 = ["profile-l4", "firmware", "raylar-config-service/l4", "caracal-evo/firmware", "dep:exfat-slim", "dep:aligned", "dep:embedded-io-async", "embassy-stm32/stm32l476rg", "embassy-executor/executor-interrupt", "raylar-audiosource/interrupt-safe"]
 profile-l4 = ["raylar-drivers/ublox-m10", "raylar-drivers/pps-chained-capture"]
 core-smps = []
 radio = []
@@ -31,6 +31,7 @@ cheap-crcl = ["hexaphonic"]
 strict-audio = []
 software-dc-blocker = ["raylar-audio-service/software-dc-blocker"]
 local-time = []
+scheduler-test-clock = ["local-time"]
 bench-external-power = []
 bench-rx-beep = []
 bench-gps-cycle = []
@@ -47,6 +48,7 @@ trustzone-secure = ["board-u5", "embassy-stm32/trustzone-secure", "raylar-driver
 [dependencies]
 raylar-config-service = { path = "../../crates/services/config" }
 raylar-rpc-service = { path = "../../crates/services/rpc" }
+raylar-scheduler-service = { path = "../../crates/services/scheduler" }
 raylar-audio-service = { path = "../../crates/services/audio" }
 embassy-stm32 = { version = "0.6.0", features = ["defmt", "memory-x", "time-driver-tim5", "unstable-pac"], optional = true }
 embassy-executor = { workspace = true, features = ["trace"], optional = true }

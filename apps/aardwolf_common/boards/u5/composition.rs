@@ -1,11 +1,12 @@
 mod audio;
-mod configuration;
 #[path = "support.rs"]
 #[allow(dead_code)]
 mod common;
+mod configuration;
 mod diagnostics;
 mod power;
 mod radio;
+mod scheduler;
 mod storage;
 mod config {
     pub use aardwolf_common::config::*;
@@ -226,7 +227,8 @@ async fn run(spawner: Spawner) -> ! {
     // Restore independently of SD availability/initialization. No audio worker
     // exists until the authoritative SD candidate has also been considered.
     let mut journal = raylar_config_service::persistence::Journal::new(
-        raylar_config_service::u5::U5Flash::new(flash).expect("U595 flash geometry"));
+        raylar_config_service::u5::U5Flash::new(flash).expect("U595 flash geometry"),
+    );
     configuration::apply(raylar_config_service::SdInput::Missing, &mut journal);
     let mut backend = common::storage_driver_with_fatal_handler(sd, mark_storage_failure).await;
     use raylar_storage_service::StorageBackend;
@@ -235,7 +237,7 @@ async fn run(spawner: Spawner) -> ! {
         error!("storage mount failed {:?}", error);
         common::pending_forever().await;
     }
-    configuration::load(&mut backend, &mut journal).await;
+    let schedule = configuration::load(&mut backend, &mut journal).await;
     let mut service = unwrap!(StorageService::<_, _, 512, 3, 16_384>::new(
         backend,
         &common::TIME_RESOURCES
@@ -342,6 +344,10 @@ async fn run(spawner: Spawner) -> ! {
         LOGGING.register("Location")
     )));
     audio::start(spawner, pdm_mic_array, shared, node.0, boot, audio_log);
+    spawner.spawn(unwrap!(scheduler::task(
+        schedule,
+        LOGGING.register("Scheduler")
+    )));
     loop {
         Timer::after_secs(60).await;
     }
@@ -454,6 +460,27 @@ async fn led_task(leds: Leds<'static>) -> ! {
         }
         // Poll receiver state even without Time publications; standby clears
         // GPS green within 50 ms. Buzzer playback runs independently.
+        for (id, name) in [
+            ld::LedName::SysMainRed,
+            ld::LedName::SysMainGreen,
+            ld::LedName::SysSdBlue,
+            ld::LedName::SysGpsRed,
+            ld::LedName::SysGpsGreen,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if id == 0 && severe_error() {
+                continue;
+            }
+            if let Some(on) = aardwolf_common::outputs::led(id as u8) {
+                if on {
+                    leds.on(name);
+                } else {
+                    leds.off(name);
+                }
+            }
+        }
         Timer::after_millis(50).await;
     }
 }
@@ -480,6 +507,16 @@ async fn ui_task(buzzer: raylar_board_v1p0::Buzzer<'static>) -> ! {
     let mut lock_signalled = false;
     let mut severe_signalled = false;
     loop {
+        if let Some((hz, ms)) = aardwolf_common::outputs::take_beep() {
+            defmt::info!("RPC BEEP hz={} duration_ms={}", hz, ms);
+            let _ = buzzer
+                .play_tone(
+                    bz::PitchHz(hz),
+                    Duration::from_millis(u64::from(ms)),
+                    bz::Volume(80),
+                )
+                .await;
+        }
         let gps = common::GPS_RESOURCES.stats();
         let rx = radio::VALID_RX.load(core::sync::atomic::Ordering::Relaxed);
         if cfg!(feature = "bench-rx-beep") && rx != last_rx {

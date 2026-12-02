@@ -1,0 +1,104 @@
+# UTC RPC scheduler
+
+`raylar-scheduler-service` implements the scheduler ADR without allocation or
+hardware ownership. Configuration supplies a validated `Schedule`; the caller
+lends the shared RPC registry and live controls to each `Scheduler::poll` and
+consumes its `Event` values. Construction reports revision/checksum before GPS
+acquisition. Reconstructing the service (normally rebooting) clears hard faults.
+
+The common U5 and L4 applications load schedules at startup through the
+Configuration Manager. A missing SD file restores flash; a newly committed file
+without `schedule` disables scheduling. An explicit disabled definition is
+`"schedule": { "enabled": false }`. Invalid input retains the committed snapshot.
+Loading or replaying startup settings never invokes a schedule's chains.
+
+See [examples/config.caracal](examples/config.caracal) for a schedule that toggles
+recording with the compiled capture format. `version` is the user revision;
+`revision` is an equivalent spelling (supply one). `format_version` defaults to 1;
+other formats are rejected. State keys are decimal 0..15 or hexadecimal `0x0`..`0xF`.
+An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
+
+## Execution and device limits
+
+- Hour/day/week/month/year cycles align to UTC; weeks start on Monday. Gregorian
+  calendar arithmetic supports years 1..9998. Time follows the Time Service's
+  POSIX representation; leap seconds do not add a scheduler-specific interval.
+- Months and years are divided into equal elapsed-time slots, independently of
+  calendar month/day boundaries. Integer microsecond boundaries round upward.
+- There are at most 256 slots and 16 states. Each entry or exit chain contains at
+  most eight commands. All chains share a 256-byte compiled-command arena.
+  A serialized schedule is at most 512 bytes; the complete configuration must
+  also fit the existing 976-byte journal payload. Input JSON is bounded to 4096 bytes.
+- Expressions use registered command names and scalar literals, with up to eight
+  arguments. Integers are decoded against the declared RPC type and range; enum
+  names use service-owned variant metadata, for example `recording.set_format("flac")`.
+  Parsing validates available service-owned parameter constraints without
+  invoking handlers. Arbitrary expressions, nested calls and trailing code fail.
+- GPS NMEA/PPS time must have been accepted before the first scheduled command.
+  Laboratory time cannot satisfy that gate. The existing Time Service permits
+  synchronized and degraded holdover mappings; `Invalid` suspends transitions.
+  The adapter polls clock validity/corrections at least once a second and waits
+  on absolute UTC slot boundaries. It checks/logs command-chain overruns.
+- State entry/exit is sequential; identical states across slots or cycles cause
+  no RPC calls. Time corrections jump directly to the selected state. Suspension
+  preserves the current state, and resumption changes it only when necessary.
+- RPC classifies unavailable/unsupported requests as soft faults by default;
+  handler failures, malformed calls and invalid results are hard faults. Commands
+  may provide a service-owned classifier. Soft faults continue the chain; hard
+  faults latch the scheduler off without rollback or automatic retries.
+- Firmware capture pipelines keep their startup rate/channel/container format.
+  Their live RPC adapters accept those current values and report other format
+  requests as unsupported soft faults. U5 enable changes go through its existing
+  capture, storage and energy policy. L4 enable changes close/pause recording;
+  after first activation its DMA drain remains running. Recording restarts use
+  the existing next-minute policy. The scheduler itself accepts any registered
+  operations, including future controls with coordinated format changes.
+- L4 startup configuration admits its fixed 16 kHz/four-channel/FLAC pipeline.
+  Its final two 2 KiB flash pages hold the same transaction format used on U5.
+  The linker reserves those pages. The SD read reuses the recorder's PCM buffer
+  before construction, preserving capture and stack allocations.
+
+## Canonical format 1
+
+All integers use little endian. CRC32 is CRC-32/ISO-HDLC (reflected polynomial
+`0xEDB88320`, initial value and final XOR `0xFFFFFFFF`). The CRC covers every byte
+below except the final CRC field. JSON whitespace, property order, state
+definition order and equivalent scalar literal whitespace do not change it.
+
+| Field | Representation |
+| --- | --- |
+| Format | `u16`, currently 1 |
+| Revision | `u32` |
+| Enabled | `u8`, 0 or 1 |
+| Repeat | `u8`: hourly=0, daily=1, weekly=2, monthly=3, yearly=4 |
+| Slot count | `u16` |
+| Slot mapping | `ceil(count/2)` bytes; first slot high nibble, unused final low nibble zero |
+| State count | `u8` |
+| State definitions | Increasing state ID: `u8` ID, entry chain, exit chain |
+| Chain | `u8` call count, then calls in execution order |
+| Call | Length-prefixed UTF-8 command name, `u8` argument count, typed arguments |
+| CRC32 | `u32` |
+
+Strings have a `u8` byte length. Argument tags are unit=0, bool=1, u8=2, u32=3,
+i32=4, u64=5, enum=6. Unit has no payload; bool is a byte 0/1; other scalars have
+their native fixed width. Enum payload is a length-prefixed type name and `u32`
+discriminant. Names, types, values and all bounds are checked again on restore.
+Unknown formats/RPC interfaces are rejected; there is no implicit migration.
+
+Configuration appends `SCH1`, a `u16` schedule length and these bytes to its
+existing snapshot payload. Existing snapshots without that extension restore
+with scheduling disabled. The journal's independent record CRC and final commit
+marker continue protecting the entire configuration transaction.
+
+## Deferred test phase
+
+Tests cover UTC/calendar boundaries, GPS gating, suspension, corrections, chain
+order, hard/soft faults, canonical checksums, storage limits, flash restoration,
+replacement/disable and interrupted commits. Run them in the separate test phase:
+
+```powershell
+rtk cargo test -p raylar-scheduler-service -p raylar-config-service -p raylar-rpc-service -p aardwolf-common --lib --target x86_64-pc-windows-msvc --offline
+```
+
+Device qualification should exercise SD/flash boots on both boards, live enable
+changes, GPS acquisition/holdover, and syslog fault/transition records.

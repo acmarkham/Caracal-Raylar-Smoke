@@ -36,9 +36,6 @@ fn main() {
             "The finite fixture bench is an L4 qualification adapter"
         );
     }
-    for arg in ["--nmagic", "-Tlink.x", "-Tdefmt.x"] {
-        println!("cargo:rustc-link-arg-bins={arg}");
-    }
     if u5 {
         println!("cargo:rerun-if-changed=boards/u5/stack-check.x");
         let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
@@ -60,6 +57,11 @@ fn main() {
         .unwrap();
         println!("cargo:rustc-link-search={}", out.display());
         println!("cargo:rustc-link-arg-bins=-Tcommon-l4-stack-check.x");
+    }
+    // Establish the L4 SRAM2 stack overrides before cortex-m-rt evaluates its
+    // stack assertions. Section-address assertions in our scripts are deferred.
+    for arg in ["--nmagic", "-Tlink.x", "-Tdefmt.x"] {
+        println!("cargo:rustc-link-arg-bins={arg}");
     }
     let git = std::env::var("RAYLAR_GIT_HASH").unwrap_or_else(|_| {
         let r = std::process::Command::new("rtk")

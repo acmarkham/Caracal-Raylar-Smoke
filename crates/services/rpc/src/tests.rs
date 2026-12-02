@@ -22,6 +22,82 @@ const REGISTRY: Registry<'_, Context> = Registry::new(&[
 ]);
 
 #[test]
+fn restricted_expressions_validate_without_invocation_and_preserve_exact_types() {
+    let call = REGISTRY.parse(" test.set( 4294967295, true ) ").unwrap();
+    assert_eq!(call.name, "test.set");
+    assert_eq!(call.arguments(), &[Value::U32(u32::MAX), Value::Bool(true)]);
+    assert!(REGISTRY.parse("test.get()").unwrap().arguments().is_empty());
+    for expression in [
+        "test.set(4294967296,true)",
+        "test.set(-1,true)",
+        "test.set(1,1)",
+        "test.set(true,1)",
+        "test.set(1)",
+        "test.set(1,true,2)",
+        "test.set(1+2,true)",
+        "test.set(test.get(),true)",
+        "test.get();test.get()",
+        "test.get() trailing",
+        "test.get(",
+        "test.get(,)",
+        "missing()",
+    ] {
+        assert!(REGISTRY.parse(expression).is_err(), "accepted {expression}");
+    }
+    let mut context = Context::default();
+    assert_eq!(context.calls, 0);
+    REGISTRY
+        .invoke(call.name, call.arguments(), &mut context)
+        .unwrap();
+    assert_eq!(context.calls, 1);
+}
+
+#[test]
+fn classified_invocations_preserve_errors_and_service_owned_severity() {
+    const SOFT: Command<()> = Command::new("test.soft", "test", &[], Type::Unit, |_, _| {
+        Err(Error::HandlerFailed {
+            service: "test",
+            code: 42,
+        })
+    })
+    .with_fault_classifier(|_| FaultSeverity::Soft);
+    assert_eq!(
+        SOFT.invoke_classified(&[], &mut ()),
+        Err(InvocationError {
+            error: Error::HandlerFailed {
+                service: "test",
+                code: 42
+            },
+            severity: FaultSeverity::Soft,
+        })
+    );
+    assert_eq!(
+        Error::ServiceUnavailable { service: "test" }.severity(),
+        FaultSeverity::Soft
+    );
+    assert_eq!(
+        Error::UnsupportedValue { index: 0 }.severity(),
+        FaultSeverity::Soft
+    );
+    assert_eq!(Error::UnknownCommand.severity(), FaultSeverity::Hard);
+    assert_eq!(
+        Error::HandlerFailed {
+            service: "test",
+            code: 42
+        }
+        .severity(),
+        FaultSeverity::Hard
+    );
+    assert_eq!(
+        REGISTRY
+            .invoke_classified("missing", &[], &mut Context::default())
+            .unwrap_err()
+            .severity,
+        FaultSeverity::Hard
+    );
+}
+
+#[test]
 fn static_registration_resolution_dispatch_and_typed_return() {
     assert_eq!(REGISTRY.commands().count(), 2);
     let command = REGISTRY.resolve("test.set").unwrap();

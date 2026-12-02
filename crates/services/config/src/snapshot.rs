@@ -17,6 +17,7 @@ impl Setting {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
     settings: Vec<Setting, MAX_PROPERTIES>,
+    pub(crate) schedule: Option<raylar_scheduler_service::Schedule>,
 }
 
 impl Snapshot {
@@ -30,6 +31,14 @@ impl Snapshot {
 
     pub fn settings(&self) -> &[Setting] {
         &self.settings
+    }
+    pub fn schedule(&self) -> Option<&raylar_scheduler_service::Schedule> {
+        self.schedule.as_ref()
+    }
+
+    pub fn with_schedule(mut self, schedule: raylar_scheduler_service::Schedule) -> Self {
+        self.schedule = Some(schedule);
+        self
     }
     pub fn get(&self, property: &str) -> Option<Value> {
         self.settings
@@ -57,6 +66,9 @@ impl Snapshot {
     }
 
     pub fn plan<'r, C: ?Sized>(&self, registry: &'r Registry<'_, C>) -> Result<Plan<'r, C>> {
+        if let Some(schedule) = &self.schedule {
+            schedule.validate(registry)?;
+        }
         let mut actions = Vec::<_, MAX_PROPERTIES>::new();
         for setting in &self.settings {
             let command =

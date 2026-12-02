@@ -41,6 +41,26 @@ pub trait RecordingControl {
     fn set_format(&mut self, format: RecordingFormat) -> ControlResult;
 }
 
+/// Control for a firmware pipeline whose recorder/container was selected at
+/// startup. A change requires rebuilding its readers and codec buffers.
+pub struct FixedFormatRecording {
+    format: RecordingFormat,
+}
+impl FixedFormatRecording {
+    pub const fn new(format: RecordingFormat) -> Self {
+        Self { format }
+    }
+}
+impl RecordingControl for FixedFormatRecording {
+    fn set_format(&mut self, format: RecordingFormat) -> ControlResult {
+        if format == self.format {
+            Ok(())
+        } else {
+            Err(raylar_rpc_service::ControlError::UnsupportedValue)
+        }
+    }
+}
+
 pub trait Context {
     fn recording(&mut self) -> Option<&mut (dyn RecordingControl + '_)>;
 }

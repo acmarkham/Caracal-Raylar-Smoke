@@ -27,6 +27,7 @@ members = [
     "crates/services/time",
     "crates/services/rpc",
     "crates/services/config",
+    "crates/services/scheduler",
     "crates/services/audio",
     "crates/services/storage",
     "crates/services/logging",

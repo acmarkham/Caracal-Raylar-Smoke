@@ -502,3 +502,170 @@ fn service_argument_validation_is_available_without_entering_a_handler() {
         .plan(&REGISTRY)
         .is_err());
 }
+
+const SCHEDULED: &[u8] = br#"{
+    "schema_version": 1,
+    "schedule": {
+        "version": 12, "enabled": true, "repeat": "hourly", "slots_per_period": 4,
+        "states": {
+            "0": {"entry_rpc": ["audio.set_enabled(false)"]},
+            "1": {"entry_rpc": ["system.reboot()"], "exit_rpc": ["audio.set_enabled(false)"]}
+        },
+        "slots": [0, 1, 1, 0]
+    }
+}"#;
+
+#[test]
+fn schedules_are_validated_and_persisted_without_executing_scheduled_commands() {
+    // system.reboot panics in the fixture registry if configuration invokes it.
+    let mut journal = Journal::new(Flash::default());
+    let mut target = Target::default();
+    let report = boot(SdInput::File(SCHEDULED), &mut journal, &mut target);
+    assert_eq!(report.source, Source::SdCard);
+    assert_eq!(
+        target.calls,
+        ["disable", "rate", "channels", "format", "enable"]
+    );
+    let schedule = report.snapshot.schedule().unwrap();
+    assert_eq!(schedule.revision, 12);
+    assert!(schedule.enabled);
+    let reboot = boot(SdInput::Missing, &mut journal, &mut Target::default());
+    assert_eq!(reboot.source, Source::Flash);
+    assert_eq!(reboot.snapshot, report.snapshot);
+    let replacement = boot(
+        SdInput::File(br#"{"schema_version":1}"#),
+        &mut journal,
+        &mut Target::default(),
+    );
+    assert!(replacement.snapshot.schedule().is_none());
+    assert!(boot(SdInput::Missing, &mut journal, &mut Target::default())
+        .snapshot
+        .schedule()
+        .is_none());
+}
+
+#[test]
+fn schedule_canonicalization_ignores_json_order_and_rpc_literal_whitespace() {
+    let first = manager().resolve(SCHEDULED, &REGISTRY, &validate).unwrap();
+    let second = manager()
+        .resolve(
+            br#"{
+        "schedule": {"slots": [0,1,1,0], "states": {
+            "1": {"exit_rpc": ["audio.set_enabled( false )"], "entry_rpc": ["system.reboot( )"]},
+            "0": {"entry_rpc": ["audio.set_enabled( false )"]}},
+            "slots_per_period":4, "repeat":"hourly", "enabled":true, "revision":12},
+        "schema_version":1
+    }"#,
+            &REGISTRY,
+            &validate,
+        )
+        .unwrap();
+    assert_eq!(first.encode(), second.encode());
+    let checksum = first.schedule().unwrap().checksum().unwrap();
+    let with_checksum = std::str::from_utf8(SCHEDULED).unwrap().replace(
+        "\"version\": 12",
+        &std::format!("\"version\": 12, \"checksum_crc32\": \"0x{checksum:08X}\""),
+    );
+    assert_eq!(
+        manager()
+            .resolve(with_checksum.as_bytes(), &REGISTRY, &validate)
+            .unwrap(),
+        first
+    );
+    let wrong_checksum = with_checksum.replace(
+        &std::format!("0x{checksum:08X}"),
+        &std::format!("0x{:08X}", checksum ^ 1),
+    );
+    assert!(manager()
+        .resolve(wrong_checksum.as_bytes(), &REGISTRY, &validate)
+        .is_err());
+}
+
+#[test]
+fn invalid_schedules_preserve_the_committed_schedule_and_never_run_their_chains() {
+    let mut initial = Journal::new(Flash::default());
+    let saved = boot(
+        SdInput::File(SCHEDULED),
+        &mut initial,
+        &mut Target::default(),
+    )
+    .snapshot;
+    for schedule in [
+        r#"{"enabled":true,"repeat":"hourly","slots_per_period":1,"states":{"0":{}},"slots":[0],"format_version":2}"#,
+        r#"{"enabled":true,"repeat":"fortnightly","slots_per_period":1,"states":{"0":{}},"slots":[0]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":0,"states":{},"slots":[]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"0":{}},"slots":[1]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":2,"states":{"0":{}},"slots":[0]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"16":{}},"slots":[16]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"0":{},"0x0":{}},"slots":[0]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"0":{"entry_rpc":["missing.command()"]}},"slots":[0]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"0":{"entry_rpc":["audio.set_enabled(1)"]}},"slots":[0]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"0":{"entry_rpc":["audio.set_sampling_rate(123)"]}},"slots":[0]}"#,
+        r#"{"enabled":true,"repeat":"daily","slots_per_period":1,"states":{"0":{"entry_rpc":["system.reboot();system.reboot()"]}},"slots":[0]}"#,
+        r#"{"enabled":false,"enabled":true}"#,
+    ] {
+        let mut journal = Journal::new(initial.storage_mut().clone());
+        let document = std::format!("{{\"schema_version\":1,\"schedule\":{schedule}}}");
+        let report = boot(
+            SdInput::File(document.as_bytes()),
+            &mut journal,
+            &mut Target::default(),
+        );
+        assert_eq!(report.source, Source::Flash, "accepted {schedule}");
+        assert!(report.sd_error.is_some());
+        assert_eq!(report.snapshot, saved);
+        assert_eq!(journal.latest().unwrap().unwrap().generation, 1);
+    }
+}
+
+#[test]
+fn interrupted_schedule_replacement_keeps_the_previous_committed_schedule() {
+    let mut initial = Journal::new(Flash::default());
+    let saved = boot(
+        SdInput::File(SCHEDULED),
+        &mut initial,
+        &mut Target::default(),
+    )
+    .snapshot;
+    for cut in 0..=65 {
+        let mut media = initial.storage_mut().clone();
+        media.budget = Some(cut);
+        let mut journal = Journal::new(media);
+        let report = boot(
+            SdInput::File(br#"{"schema_version":1,"schedule":{"enabled":false}}"#),
+            &mut journal,
+            &mut Target::default(),
+        );
+        let restored = boot(SdInput::Missing, &mut journal, &mut Target::default());
+        assert_eq!(restored.snapshot, report.snapshot);
+        if report.source == Source::Flash {
+            assert_eq!(report.snapshot, saved);
+        } else {
+            assert!(!report.snapshot.schedule().unwrap().enabled);
+        }
+    }
+}
+
+#[test]
+fn oversized_schedule_chains_are_rejected_before_any_settings_are_applied() {
+    let command = r#""audio.set_sampling_rate(16000)""#;
+    for count in [8, 9] {
+        let commands = std::iter::repeat(command)
+            .take(count)
+            .collect::<Vec<_>>()
+            .join(",");
+        let document = std::format!(
+            r#"{{"schema_version":1,"schedule":{{"enabled":true,"repeat":"daily","slots_per_period":2,
+            "states":{{"0":{{"entry_rpc":[{commands}]}},"1":{{"entry_rpc":["audio.set_enabled(true)"]}}}},"slots":[0,1]}}}}"#
+        );
+        let mut journal = Journal::new(Flash::default());
+        let report = boot(
+            SdInput::File(document.as_bytes()),
+            &mut journal,
+            &mut Target::default(),
+        );
+        assert_eq!(report.source, Source::Defaults);
+        assert!(report.sd_error.is_some());
+        assert_eq!(journal.storage_mut().writes, 0);
+    }
+}

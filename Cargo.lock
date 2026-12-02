@@ -70,6 +70,7 @@ dependencies = [
  "raylar-power-management-service",
  "raylar-radio-service",
  "raylar-rpc-service",
+ "raylar-scheduler-service",
  "raylar-storage-service",
  "raylar-time-service",
  "raylar-versioning-service",
@@ -1539,6 +1540,7 @@ dependencies = [
  "raylar-audio-recorder-service",
  "raylar-audio-service",
  "raylar-rpc-service",
+ "raylar-scheduler-service",
 ]
 
 [[package]]
@@ -1631,6 +1633,18 @@ dependencies = [
 [[package]]
 name = "raylar-rpc-service"
 version = "0.1.0"
+
+[[package]]
+name = "raylar-scheduler-service"
+version = "0.1.0"
+dependencies = [
+ "critical-section",
+ "defmt 1.1.0",
+ "embassy-time",
+ "heapless 0.8.0",
+ "raylar-rpc-service",
+ "raylar-time-service",
+]
 
 [[package]]
 name = "raylar-sensor-service"

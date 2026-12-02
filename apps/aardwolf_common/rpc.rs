@@ -35,6 +35,7 @@ pub const fn registry<'a>() -> Registry<'a, Context<'a>> {
         Registry::new(&[
             &audio::Commands::<Context<'a>>::COMMANDS,
             &recording::Commands::<Context<'a>>::COMMANDS,
+            &crate::outputs::Commands::<Context<'a>>::COMMANDS,
         ])
     }
 }

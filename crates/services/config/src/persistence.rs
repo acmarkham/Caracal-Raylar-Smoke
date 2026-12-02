@@ -186,6 +186,18 @@ impl Snapshot {
                 .extend_from_slice(value)
                 .map_err(|_| Error::Capacity)?;
         }
+        if let Some(schedule) = self.schedule() {
+            let schedule = schedule.encode().map_err(|_| Error::Incompatible)?;
+            bytes
+                .extend_from_slice(b"SCH1")
+                .map_err(|_| Error::Capacity)?;
+            bytes
+                .extend_from_slice(&(schedule.len() as u16).to_le_bytes())
+                .map_err(|_| Error::Capacity)?;
+            bytes
+                .extend_from_slice(&schedule)
+                .map_err(|_| Error::Capacity)?;
+        }
         Ok(bytes)
     }
 
@@ -226,6 +238,17 @@ impl Snapshot {
                     false,
                 )
                 .map_err(|_| Error::Incompatible)?;
+        }
+        // The optional extension preserves existing schedule-free snapshots.
+        if cursor.position != bytes.len() {
+            if cursor.take(4)? != b"SCH1" {
+                return Err(Error::Incompatible);
+            }
+            let length = u16::from_le_bytes(cursor.take(2)?.try_into().unwrap()) as usize;
+            snapshot.schedule = Some(
+                raylar_scheduler_service::Schedule::decode(cursor.take(length)?, registry)
+                    .map_err(|_| Error::Incompatible)?,
+            );
         }
         if cursor.position != bytes.len() {
             return Err(Error::Incompatible);

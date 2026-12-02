@@ -5,13 +5,13 @@ use crate::{
 use heapless::{String, Vec};
 use raylar_rpc_service::{Command, Registry, Value};
 
-struct Cursor<'a> {
-    bytes: &'a [u8],
-    position: usize,
+pub(crate) struct Cursor<'a> {
+    pub(crate) bytes: &'a [u8],
+    pub(crate) position: usize,
 }
 
 impl<'a> Cursor<'a> {
-    fn error(&self) -> Error {
+    pub(crate) fn error(&self) -> Error {
         Error::Syntax {
             offset: self.position,
         }
@@ -25,7 +25,7 @@ impl<'a> Cursor<'a> {
             self.position += 1;
         }
     }
-    fn take(&mut self, byte: u8) -> bool {
+    pub(crate) fn take(&mut self, byte: u8) -> bool {
         self.space();
         if self.bytes.get(self.position) == Some(&byte) {
             self.position += 1;
@@ -34,7 +34,7 @@ impl<'a> Cursor<'a> {
             false
         }
     }
-    fn expect(&mut self, byte: u8) -> Result<()> {
+    pub(crate) fn expect(&mut self, byte: u8) -> Result<()> {
         if self.take(byte) {
             Ok(())
         } else {
@@ -59,7 +59,7 @@ impl<'a> Cursor<'a> {
         }
         Ok(value)
     }
-    fn string(&mut self) -> Result<String<256>> {
+    pub(crate) fn string(&mut self) -> Result<String<256>> {
         self.expect(b'"')?;
         let mut result = String::new();
         loop {
@@ -113,7 +113,7 @@ impl<'a> Cursor<'a> {
             }
         }
     }
-    fn integer(&mut self) -> Result<u64> {
+    pub(crate) fn integer(&mut self) -> Result<u64> {
         self.space();
         let start = self.position;
         let mut value = 0u64;
@@ -160,7 +160,7 @@ pub(crate) fn parse<C: ?Sized>(
     })?;
     let mut cursor = Cursor { bytes, position: 0 };
     let mut overrides = Snapshot::default();
-    let mut seen = Vec::<&'static str, 18>::new();
+    let mut seen = Vec::<&'static str, 19>::new();
     let mut schema = false;
     cursor.expect(b'{')?;
     if !cursor.take(b'}') {
@@ -172,6 +172,7 @@ pub(crate) fn parse<C: ?Sized>(
             let root = match key.as_str() {
                 "schema_version" => "schema_version",
                 "rpc_calls" => "rpc_calls",
+                "schedule" => "schedule",
                 _ => registry
                     .commands()
                     .filter_map(|command| command.configuration)
@@ -192,6 +193,9 @@ pub(crate) fn parse<C: ?Sized>(
                     schema = true;
                 }
                 "rpc_calls" => calls(&mut cursor, &mut overrides, registry)?,
+                "schedule" => {
+                    overrides.schedule = Some(crate::schedule_json::parse(&mut cursor, registry)?)
+                }
                 _ => {
                     properties(&mut cursor, root, &mut overrides, registry)?;
                 }
@@ -209,6 +213,10 @@ pub(crate) fn parse<C: ?Sized>(
     let mut candidate = defaults.clone();
     for &setting in overrides.settings() {
         candidate.assign(setting, true)?;
+    }
+    // New SD input starts from firmware defaults, including a disabled schedule.
+    if overrides.schedule.is_some() {
+        candidate.schedule = overrides.schedule;
     }
     Ok(candidate)
 }

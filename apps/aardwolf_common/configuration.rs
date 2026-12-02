@@ -70,6 +70,17 @@ impl Settings {
 }
 
 pub fn manager() -> ConfigurationManager {
+    #[cfg(feature = "scheduler-test-clock")]
+    {
+        let mut settings = Settings::compiled();
+        settings.audio.enabled = false;
+        return ConfigurationManager::new(
+            settings
+                .snapshot()
+                .with_schedule(crate::outputs::test_schedule()),
+        );
+    }
+    #[cfg(not(feature = "scheduler-test-clock"))]
     ConfigurationManager::new(Settings::compiled().snapshot())
 }
 
@@ -103,6 +114,8 @@ pub struct Capabilities {
     pub maximum_channels: u8,
     pub maximum_scalar_rate: u32,
     pub fixed_rate: Option<u32>,
+    pub fixed_channels: Option<u8>,
+    pub fixed_recording_format: Option<RecordingFormat>,
     /// Sum of FIR output rates over every stage and selected channel.
     pub maximum_fir_output_rate: Option<u32>,
 }
@@ -111,12 +124,16 @@ impl Capabilities {
         maximum_channels: 6,
         maximum_scalar_rate: 96_000,
         fixed_rate: None,
+        fixed_channels: None,
+        fixed_recording_format: None,
         maximum_fir_output_rate: Some(144_000),
     };
     pub const L4: Self = Self {
         maximum_channels: 4,
         maximum_scalar_rate: 64_000,
         fixed_rate: Some(16_000),
+        fixed_channels: Some(4),
+        fixed_recording_format: Some(RecordingFormat::Flac),
         maximum_fir_output_rate: None,
     };
 }
@@ -128,10 +145,23 @@ impl Validator for Capabilities {
             settings.audio.channel_count,
         )
         .map_err(|_| Error::InvalidValue(audio::SAMPLING_RATE))?;
-        if settings.audio.channel_count > self.maximum_channels {
+        if settings.audio.channel_count > self.maximum_channels
+            || self
+                .fixed_channels
+                .is_some_and(|channels| channels != settings.audio.channel_count)
+        {
             return Err(Error::Unsupported {
                 property: audio::CHANNEL_COUNT,
                 code: 1,
+            });
+        }
+        if self
+            .fixed_recording_format
+            .is_some_and(|format| format != settings.recording.format)
+        {
+            return Err(Error::Unsupported {
+                property: recording::FORMAT,
+                code: 4,
             });
         }
         if self

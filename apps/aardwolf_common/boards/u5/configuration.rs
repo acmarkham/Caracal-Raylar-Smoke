@@ -4,6 +4,15 @@ use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, watch::Watch};
 use raylar_config_service::{
     persistence::Journal, u5::U5Flash, Error, Persistence, SdInput, Source,
 };
+use raylar_scheduler_service::Schedule;
+
+static SCHEDULE: static_cell::StaticCell<Option<Schedule>> = static_cell::StaticCell::new();
+
+pub fn schedule_enabled() -> bool {
+    SETTINGS
+        .try_get()
+        .is_some_and(|loaded| loaded.schedule_enabled)
+}
 
 #[derive(Clone, Copy)]
 struct Loaded {
@@ -12,6 +21,7 @@ struct Loaded {
     persistence: Persistence,
     sd_error: Option<Error>,
     flash_error: Option<Error>,
+    schedule_enabled: bool,
 }
 static SETTINGS: Watch<CriticalSectionRawMutex, Loaded, 1> = Watch::new();
 
@@ -20,12 +30,6 @@ pub fn settings() -> Settings {
         .try_get()
         .expect("configuration precedes audio startup")
         .settings
-}
-
-pub fn audio_enabled() -> bool {
-    SETTINGS
-        .try_get()
-        .is_some_and(|loaded| loaded.settings.audio.enabled)
 }
 
 pub fn log_result(log: raylar_logging_service::LoggerHandle<'static, 384, 32>) {
@@ -37,9 +41,28 @@ pub fn log_result(log: raylar_logging_service::LoggerHandle<'static, 384, 32>) {
         loaded.source, loaded.persistence, loaded.sd_error, loaded.flash_error,
         loaded.settings.audio.sampling_rate_hz, loaded.settings.audio.channel_count,
         loaded.settings.audio.enabled, loaded.settings.recording.format);
+    let scheduler_log = super::LOGGING.register("Scheduler");
+    let _ =
+        raylar_logging_service::info!(scheduler_log, "configuration source={:?}", loaded.source);
+    if let Some(error) = loaded.sd_error {
+        let _ = raylar_logging_service::warn!(
+            scheduler_log,
+            "SD rejected {:?}; fallback={:?}",
+            error,
+            loaded.source
+        );
+    }
+    if let Some(error) = loaded.flash_error {
+        let _ = raylar_logging_service::warn!(
+            scheduler_log,
+            "flash rejected {:?}; fallback={:?}",
+            error,
+            loaded.source
+        );
+    }
 }
 
-pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) {
+pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) -> Option<Schedule> {
     match configuration::apply(sd, journal, Capabilities::U5) {
         Ok((settings, report)) => {
             defmt::info!("configuration source={:?} persistence={:?} sd_error={:?} flash_error={:?} rate={} channels={} enabled={} format={:?}",
@@ -53,7 +76,12 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) {
                 persistence: report.persistence,
                 sd_error: report.sd_error,
                 flash_error: report.flash_error,
+                schedule_enabled: report
+                    .snapshot
+                    .schedule()
+                    .is_some_and(|schedule| schedule.enabled),
             });
+            report.snapshot.schedule().cloned()
         }
         Err(error) => panic!("configuration recovery failed: {:?}", error),
     }
@@ -62,7 +90,7 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) {
 pub async fn load(
     backend: &mut super::common::BoardStorageBackend,
     journal: &mut Journal<U5Flash<'_>>,
-) {
+) -> Option<&'static Schedule> {
     let mut bytes = [0; raylar_config_service::MAX_CONFIG_BYTES];
     let input = match backend
         .inner_mut()
@@ -76,5 +104,5 @@ pub async fn load(
             SdInput::Failed(raylar_config_service::Error::SdRead)
         }
     };
-    apply(input, journal);
+    SCHEDULE.init(apply(input, journal)).as_ref()
 }

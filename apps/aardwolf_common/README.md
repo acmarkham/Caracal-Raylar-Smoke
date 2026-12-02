@@ -124,6 +124,12 @@ in the shared modules above, rather than another copy inside both adapters.
 The service crates continue to own codecs, containers, time estimation, GPS
 management, logging and filesystem services.
 
+Both common firmware variants also load persistent UTC RPC schedules from
+`config.caracal`. See the [scheduler service](../../crates/services/scheduler/README.md)
+for configuration examples, limits, canonical checksums, GPS gating and current
+live capture-control capabilities. See the [scheduler test report](../../docs/scheduler/TESTING-20261202.md)
+for synthetic-clock builds, LED/beeper RPCs, test results and device failures.
+
 Portable checks use profiles without enabling a chip HAL:
 
 ```powershell

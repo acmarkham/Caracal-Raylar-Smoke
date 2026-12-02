@@ -4,6 +4,7 @@ mod audio;
 #[cfg(not(feature = "mono"))]
 #[path = "quad_audio.rs"]
 mod audio;
+mod configuration;
 mod diagnostics;
 mod fault;
 mod gnss;
@@ -129,6 +130,10 @@ async fn run(spawner: Spawner) -> ! {
     config.rcc.mux.clk48sel = rcc::mux::Clk48sel::PLLSAI1_Q;
     config.rcc.ls = LsConfig::off();
     let p = embassy_stm32::init(config);
+    let mut journal = raylar_config_service::persistence::Journal::new(
+        raylar_config_service::l4::L4Flash::new(p.FLASH).expect("L476 flash geometry"),
+    );
+    configuration::apply(raylar_config_service::SdInput::Missing, &mut journal);
     // Bulk SD traffic must not preempt the microphone drain executor (P1).
     // DMA1 audio completion and the system timer retain their P0 priority.
     {
@@ -210,11 +215,18 @@ async fn run(spawner: Spawner) -> ! {
         p.PC11,
         sd_config,
     ));
+    let startup_pcm = quad::take_pcm();
     let setup::Setup {
         old_log_length,
         serial,
         log_stream,
-    } = Phase(setup::storage(sdmmc)).await;
+        schedule,
+    } = Phase(setup::storage(
+        sdmmc,
+        &mut journal,
+        quad::startup_bytes(startup_pcm),
+    ))
+    .await;
     streams::LOG_OPEN.store(true, Relaxed);
     streams::opened();
     let mut logging = LoggingService::<_, 192, 8, 256>::new(
@@ -277,8 +289,9 @@ async fn run(spawner: Spawner) -> ! {
         ENCODED.take(), PCM.take(),
     ).unwrap();
     #[cfg(not(feature = "mono"))]
-    let mut recorder = quad::recorder();
+    let mut recorder = quad::recorder(startup_pcm);
     spawner.spawn(diagnostics::cpu_task().unwrap());
+    spawner.spawn(configuration::scheduler_task(schedule).unwrap());
     #[cfg(feature = "mono")]
     spawner.spawn(audio::capture(p.PC2, p.PB12, p.DMA1_CH4).unwrap());
     #[cfg(not(feature = "mono"))]
@@ -357,91 +370,119 @@ type Recorder = AudioRecorder<
 #[cfg(not(feature = "mono"))]
 type Recorder = quad::Recorder;
 async fn recording_session(recorder: &mut Recorder) {
-    while TIME.current_utc().is_err() {
-        Timer::after_millis(100).await;
-    }
-    let time = TIME.time_state();
-    let now = time.system_to_utc_holdover(Instant::now()).unwrap();
-    let mut next = policy::next_minute(now.as_micros());
-    if next - now.as_micros() < 4_000_000 {
-        next += 60_000_000;
-    }
-    let start = time
-        .utc_to_system_holdover(UtcTimestamp::from_micros(next))
-        .unwrap();
-    CONSUMED_SAMPLES.store(0, Relaxed);
-    ARMED.store(true, Relaxed);
-    audio::START.signal(start);
-    if !cfg!(feature = "wav") {
-        if let Err(error) = Phase(
-            recorder
-                .storage_mut()
-                .prepare_at(UtcTimestamp::from_micros(next)),
-        )
-        .await
-        {
-            defmt::error!("AARDWOLF L4 preallocate {}", error);
+    let mut capture_started = false;
+    loop {
+        while TIME.current_utc().is_err() || !configuration::enabled() {
+            Timer::after_millis(100).await;
+        }
+        let time = TIME.time_state();
+        let now = time.system_to_utc_holdover(Instant::now()).unwrap();
+        let mut next = policy::next_minute(now.as_micros());
+        if next - now.as_micros() < 4_000_000 {
+            next += 60_000_000;
+        }
+        let start = time
+            .utc_to_system_holdover(UtcTimestamp::from_micros(next))
+            .unwrap();
+        CONSUMED_SAMPLES.store(0, Relaxed);
+        ARMED.store(true, Relaxed);
+        let initial_capture = !capture_started;
+        if initial_capture {
+            audio::START.signal(start);
+            capture_started = true;
+        }
+        if !cfg!(feature = "wav") {
+            if let Err(error) = Phase(
+                recorder
+                    .storage_mut()
+                    .prepare_at(UtcTimestamp::from_micros(next)),
+            )
+            .await
+            {
+                defmt::error!("AARDWOLF L4 preallocate {}", error);
+                fault::park(fault::Fault::Storage).await;
+            }
+        }
+        // After a scheduled pause DMA is already publishing. Reset the reader
+        // at the chosen start, otherwise the minute wait would retain stale PCM
+        // and turn the disabled interval into artificial retention-loss silence.
+        if !initial_capture {
+            Timer::at(start).await;
+            if !configuration::enabled() {
+                ARMED.store(false, Relaxed);
+                continue;
+            }
+        }
+        // Prepare the filesystem/cache before any PCM is published. Paired headers
+        // retain the actual first source-frame index and timestamp on first read.
+        // Large-card bitmap scans and first-directory allocation have no DMA deadline.
+        if let Err(error) = Phase(recorder.start_at(UtcTimestamp::from_micros(next))).await {
+            defmt::error!("AARDWOLF L4 prepare {}", error);
             fault::park(fault::Fault::Storage).await;
         }
-    }
-    // Prepare the filesystem/cache before any PCM is published. Paired headers
-    // retain the actual first source-frame index and timestamp on first read.
-    // Large-card bitmap scans and first-directory allocation have no DMA deadline.
-    if let Err(error) = Phase(recorder.start_at(UtcTimestamp::from_micros(next))).await {
-        defmt::error!("AARDWOLF L4 prepare {}", error);
-        fault::park(fault::Fault::Storage).await;
-    }
-    defmt::assert!(
-        Instant::now() < start,
-        "AARDWOLF L4 storage preparation missed UTC start"
-    );
-    Timer::at(start).await;
-    streams::log(format_args!(
-        "audio_capture_started utc_us={} ticks={}",
-        next,
-        start.as_ticks()
-    ));
-    stack_probe::check("recording");
-    loop {
-        match recorder
-            .record_next_with_source_timeout(Duration::from_secs(3))
-            .await
-        {
-            Ok(progress) => {
-                #[cfg(feature = "mono")]
-                defmt::assert!(progress.dropped_samples == 0, "AARDWOLF L4 dropped samples");
-                if let Some(gap) = recorder.take_gap() {
-                    streams::log(format_args!("audio_gap {}", gap));
+        defmt::assert!(
+            !initial_capture || Instant::now() < start,
+            "AARDWOLF L4 storage preparation missed UTC start"
+        );
+        Timer::at(start).await;
+        if !configuration::enabled() {
+            recorder.stop().await.unwrap();
+            ARMED.store(false, Relaxed);
+            continue;
+        }
+        streams::log(format_args!(
+            "audio_capture_started utc_us={} ticks={}",
+            next,
+            start.as_ticks()
+        ));
+        stack_probe::check("recording");
+        loop {
+            if !configuration::enabled() {
+                recorder.stop().await.unwrap();
+                ARMED.store(false, Relaxed);
+                streams::log(format_args!("audio disabled by RPC; recording closed"));
+                break;
+            }
+            match recorder
+                .record_next_with_source_timeout(Duration::from_secs(3))
+                .await
+            {
+                Ok(progress) => {
+                    #[cfg(feature = "mono")]
+                    defmt::assert!(progress.dropped_samples == 0, "AARDWOLF L4 dropped samples");
+                    if let Some(gap) = recorder.take_gap() {
+                        streams::log(format_args!("audio_gap {}", gap));
+                    }
+                    CONSUMED_SAMPLES.fetch_add(progress.pcm_samples as u32, Relaxed);
+                    MAX_BACKLOG.fetch_max(progress.backlog_samples as u32, Relaxed);
+                    MAX_CODEC_US.fetch_max(progress.codec_elapsed_us as u32, Relaxed);
+                    if cfg!(any(feature = "bench-codec", feature = "bench-audio-ui"))
+                        && progress.rotated
+                        && streams::CLOSED.load(Relaxed) >= 2
+                    {
+                        recorder.stop().await.unwrap();
+                        finish_bench();
+                        return;
+                    }
                 }
-                CONSUMED_SAMPLES.fetch_add(progress.pcm_samples as u32, Relaxed);
-                MAX_BACKLOG.fetch_max(progress.backlog_samples as u32, Relaxed);
-                MAX_CODEC_US.fetch_max(progress.codec_elapsed_us as u32, Relaxed);
-                if cfg!(any(feature = "bench-codec", feature = "bench-audio-ui"))
-                    && progress.rotated
-                    && streams::CLOSED.load(Relaxed) >= 2
+                Err(AudioRecorderError::Storage(streams::RecordError::BenchComplete))
+                    if cfg!(any(
+                        feature = "bench-gps-cycle",
+                        feature = "bench-audio-ui",
+                        feature = "bench-codec"
+                    )) =>
                 {
-                    recorder.stop().await.unwrap();
                     finish_bench();
                     return;
                 }
-            }
-            Err(AudioRecorderError::Storage(streams::RecordError::BenchComplete))
-                if cfg!(any(
-                    feature = "bench-gps-cycle",
-                    feature = "bench-audio-ui",
-                    feature = "bench-codec"
-                )) =>
-            {
-                finish_bench();
-                return;
-            }
-            Err(error) => {
-                defmt::error!("AARDWOLF L4 recorder {}", error);
-                fault::park(match error {
-                    AudioRecorderError::Storage(_) => fault::Fault::Storage,
-                    _ => fault::Fault::Audio,
-                })
-                .await;
+                Err(error) => {
+                    defmt::error!("AARDWOLF L4 recorder {}", error);
+                    fault::park(match error {
+                        AudioRecorderError::Storage(_) => fault::Fault::Storage,
+                        _ => fault::Fault::Audio,
+                    })
+                    .await;
+                }
             }
         }
     }

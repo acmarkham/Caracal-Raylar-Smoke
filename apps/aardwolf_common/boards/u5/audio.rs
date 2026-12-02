@@ -57,6 +57,16 @@ static AUDIO: AudioSource<CAPACITY, 2> = AudioSource::new(AudioFormat::new(
     1_000_000,
 ));
 static RECORDING: AtomicBool = AtomicBool::new(false);
+static ENABLED: AtomicBool = AtomicBool::new(false);
+
+/// Live RPC adapter. The capture owner still enforces power/storage policy.
+pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
+    ENABLED.store(enabled, Ordering::Relaxed);
+    MICROPHONES.set_enabled(
+        enabled && capture_allowed() && ACTIVITY.try_get().unwrap_or_default().active(),
+    );
+    Ok(())
+}
 pub fn recording_active() -> bool {
     RECORDING.load(Ordering::Relaxed)
 }
@@ -77,7 +87,7 @@ pub fn recording_warning() -> bool {
                 > 5_000)
 }
 pub fn capture_allowed() -> bool {
-    super::configuration::audio_enabled()
+    ENABLED.load(Ordering::Relaxed)
         && STORAGE_FLAGS.load(Ordering::Relaxed)
             & (raylar_radio_service::heartbeat_v4::STORAGE_FULL
                 | raylar_radio_service::heartbeat_v4::STORAGE_UNAVAILABLE
@@ -95,7 +105,8 @@ pub fn start(
     log: Log,
 ) {
     let settings = super::configuration::settings().audio;
-    if !settings.enabled {
+    ENABLED.store(settings.enabled, Ordering::Relaxed);
+    if !settings.enabled && !super::configuration::schedule_enabled() {
         return;
     }
     AUDIO
@@ -346,7 +357,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
         }
         if !capture_allowed() {
             MICROPHONES.set_enabled(false);
-            Timer::after_secs(30).await;
+            Timer::after_millis(250).await;
             continue;
         }
         let time = common::TIME_RESOURCES.time_state();
@@ -360,7 +371,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             continue;
         };
         Timer::at(start).await;
-        if !ACTIVITY.try_get().unwrap_or_default().active() {
+        if !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed() {
             continue;
         }
         RECORDING.store(true, Ordering::Relaxed);
@@ -420,7 +431,8 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                         );
                         break;
                     }
-                    let recovering = !ACTIVITY.try_get().unwrap_or_default().active();
+                    let recovering =
+                        !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed();
                     if recovering && matches!(error, AudioRecorderError::SourceTimeout) {
                         let _ = log_info!(log, "audio source wait ended during energy recovery");
                     } else {
@@ -438,7 +450,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                     break;
                 }
             }
-            if !ACTIVITY.try_get().unwrap_or_default().active() {
+            if !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed() {
                 break;
             }
         }

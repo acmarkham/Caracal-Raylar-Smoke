@@ -19,12 +19,20 @@ pub async fn task(
     let mut green_until = boot;
     let mut card = sound::CardDebounce::default();
     let mut previous = (u32::MAX, 0);
+    let mut requested_tone = (0, boot);
     loop {
         if card.removed(detect.is_high()) {
             fault::latch(fault::Fault::SdRemoved);
         }
         let now = Instant::now();
         let failed = fault::active();
+        if !failed {
+            red.set_high();
+        }
+        if let Some((hz, ms)) = aardwolf_common::outputs::take_beep() {
+            defmt::info!("RPC BEEP hz={} duration_ms={}", hz, ms);
+            requested_tone = (hz, now + embassy_time::Duration::from_millis(u64::from(ms)));
+        }
         let (hz, volume) = if failed {
             let start = *fault_at.get_or_insert(now);
             let ms = (now - start).as_millis();
@@ -34,6 +42,8 @@ pub async fn task(
                 Level::High
             });
             (sound::error_hz(ms), sound::ERROR_VOLUME)
+        } else if now < requested_tone.1 {
+            (requested_tone.0, sound::STARTUP_VOLUME)
         } else if cfg!(feature = "bench-audio-ui")
             && (220..282).contains(&crate::audio::PUBLISHED_BLOCKS.load(Relaxed))
         {
@@ -81,6 +91,14 @@ pub async fn task(
         } else {
             Level::High
         });
+        for (id, output) in [(0, &mut red), (1, &mut green), (2, &mut blue)] {
+            if id == 0 && failed {
+                continue;
+            }
+            if let Some(on) = aardwolf_common::outputs::led(id) {
+                output.set_level(if on { Level::Low } else { Level::High });
+            }
+        }
         Timer::after_millis(10).await;
     }
 }

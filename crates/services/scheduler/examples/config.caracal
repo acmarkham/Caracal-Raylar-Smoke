@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "audio": { "enabled": false },
+  "schedule": {
+    "format_version": 1,
+    "revision": 1,
+    "enabled": true,
+    "repeat": "hourly",
+    "slots_per_period": 4,
+    "states": {
+      "0": { "entry_rpc": ["audio.set_enabled(false)"] },
+      "1": {
+        "entry_rpc": ["audio.set_enabled(true)"],
+        "exit_rpc": ["audio.set_enabled(false)"]
+      }
+    },
+    "slots": [0, 1, 1, 0]
+  }
+}

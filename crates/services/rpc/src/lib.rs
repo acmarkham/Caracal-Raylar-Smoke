@@ -7,6 +7,9 @@
 #[cfg(test)]
 extern crate std;
 
+mod expression;
+pub use expression::{Call, MAX_ARGUMENTS};
+
 /// Exact argument/return types. Integers are never implicitly narrowed/coerced.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Type {
@@ -47,6 +50,7 @@ impl Value {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
+    InvalidExpression,
     UnknownCommand,
     InvalidArgumentCount {
         expected: usize,
@@ -78,6 +82,38 @@ pub enum Error {
 }
 
 pub type Result<T = Value> = core::result::Result<T, Error>;
+
+/// Common RPC policy, shared by scheduled and ordinary callers. Services may
+/// override it per command when a domain-specific failure is recoverable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FaultSeverity {
+    Soft,
+    Hard,
+}
+
+impl Error {
+    pub const fn severity(self) -> FaultSeverity {
+        match self {
+            Self::ServiceUnavailable { .. } | Self::UnsupportedValue { .. } => FaultSeverity::Soft,
+            _ => FaultSeverity::Hard,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InvocationError {
+    pub error: Error,
+    pub severity: FaultSeverity,
+}
+
+impl From<Error> for InvocationError {
+    fn from(error: Error) -> Self {
+        Self {
+            error,
+            severity: error.severity(),
+        }
+    }
+}
 
 /// Small common error vocabulary for service adapters. Domain errors can retain
 /// their numeric code without making this crate depend on any service.
@@ -174,6 +210,7 @@ pub struct Command<C: ?Sized> {
     pub returns: Type,
     pub configuration: Option<Configuration>,
     handler: fn(&mut C, &[Value]) -> Result,
+    classify_fault: fn(Error) -> FaultSeverity,
 }
 
 impl<C: ?Sized> Command<C> {
@@ -191,12 +228,47 @@ impl<C: ?Sized> Command<C> {
             returns,
             configuration: None,
             handler,
+            classify_fault: Error::severity,
         }
     }
 
     pub const fn with_configuration(mut self, configuration: Configuration) -> Self {
         self.configuration = Some(configuration);
         self
+    }
+
+    pub const fn with_fault_classifier(mut self, classify: fn(Error) -> FaultSeverity) -> Self {
+        self.classify_fault = classify;
+        self
+    }
+
+    /// Static validation also checks service-owned configuration constraints.
+    /// This never invokes a handler or changes service state.
+    pub fn validate_parameters(&self, arguments: &[Value]) -> Result<()> {
+        self.validate_arguments(arguments)?;
+        if let (Some(config), [value]) = (self.configuration, arguments) {
+            if config.validate.is_some_and(|validate| !validate(*value)) {
+                return Err(Error::InvalidArgumentValue { index: 0 });
+            }
+            if let Value::Enum { value, .. } = value {
+                if !config.variants.iter().any(|(_, variant)| variant == value) {
+                    return Err(Error::InvalidArgumentValue { index: 0 });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn invoke_classified(
+        &self,
+        arguments: &[Value],
+        context: &mut C,
+    ) -> core::result::Result<Value, InvocationError> {
+        self.invoke(arguments, context)
+            .map_err(|error| InvocationError {
+                error,
+                severity: (self.classify_fault)(error),
+            })
     }
 
     /// Validate the signature without entering service code.
@@ -315,6 +387,17 @@ impl<'r, C: ?Sized> Registry<'r, C> {
         self.resolve(name)
             .ok_or(Error::UnknownCommand)?
             .invoke(arguments, context)
+    }
+
+    pub fn invoke_classified(
+        &self,
+        name: &str,
+        arguments: &[Value],
+        context: &mut C,
+    ) -> core::result::Result<Value, InvocationError> {
+        self.resolve(name)
+            .ok_or_else(|| InvocationError::from(Error::UnknownCommand))?
+            .invoke_classified(arguments, context)
     }
 }
 

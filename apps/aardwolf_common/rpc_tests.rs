@@ -50,7 +50,7 @@ impl RecordingControl for Backend {
 fn global_registry_dispatches_every_service_command_with_borrowed_controls() {
     let mut audio = Backend::default();
     let mut recording = Backend::default();
-    assert_eq!(registry().commands().count(), 4);
+    assert_eq!(registry().commands().count(), 7);
     assert_eq!(
         registry()
             .resolve("audio.set_sampling_rate")
@@ -156,7 +156,10 @@ fn invalid_values_and_enum_types_never_reach_services() {
 
 #[test]
 fn unavailable_controls_and_backend_errors_are_preserved() {
-    for command in registry().commands() {
+    for command in registry()
+        .commands()
+        .filter(|command| matches!(command.service, "audio" | "recording"))
+    {
         let value = match command.name {
             "audio.set_enabled" => Value::Bool(true),
             "audio.set_sampling_rate" => Value::U32(16_000),

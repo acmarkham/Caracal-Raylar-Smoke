@@ -57,6 +57,8 @@ impl ConfigurationManager {
         let snapshot = json::parse(bytes, &self.defaults, registry)?;
         snapshot.plan(registry)?;
         validator.validate(&snapshot)?;
+        // Reject oversized complete snapshots before applying any RPC setter.
+        snapshot.encode().map_err(Error::Persistence)?;
         Ok(snapshot)
     }
 

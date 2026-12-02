@@ -30,6 +30,13 @@ The U5 adapter uses the final two 8 KiB flash pages. All U5 builds must retain
 `config-u5.x` (included by workspace Cargo configuration). Ordinary flashing
 preserves these pages; mass erase does not. No migration or runtime reload exists.
 
+Schedules use the optional `schedule` root property, are validated without
+invocation, and commit with the same complete snapshot. See the
+[scheduler format and limits](../scheduler/README.md) and its example configuration.
+The common L4 app now uses the final two 2 KiB flash pages and reserves them in
+its linker script. Its capture configuration is fixed to 16 kHz/four-channel/FLAC;
+`audio.enabled` and scheduled enable/disable operations are supported.
+
 Run host tests:
 
 ```powershell

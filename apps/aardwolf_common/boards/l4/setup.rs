@@ -15,9 +15,16 @@ pub struct Setup {
     pub old_log_length: u64,
     pub serial: u32,
     pub log_stream: StreamHandle,
+    pub schedule: Option<&'static raylar_scheduler_service::Schedule>,
 }
 type Fs = FileSystem<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1>;
-pub async fn storage(sdmmc: &'static mut Sdmmc<'static>) -> Setup {
+pub async fn storage(
+    sdmmc: &'static mut Sdmmc<'static>,
+    journal: &mut raylar_config_service::persistence::Journal<
+        raylar_config_service::l4::L4Flash<'_>,
+    >,
+    configuration_bytes: &mut [u8],
+) -> Setup {
     let mut command = CmdBlock::new();
     let card = StorageDevice::new_sd_card(sdmmc, &mut command, Hertz(24_000_000))
         .await
@@ -27,6 +34,7 @@ pub async fn storage(sdmmc: &'static mut Sdmmc<'static>) -> Setup {
     let volume = detect_exfat_volume(&mut raw).await.unwrap();
     let mut fs: FileSystem<_, 512, 1> = FileSystem::new(PartitionedBlockDevice::new(raw, volume));
     Phase(fs.mount()).await.unwrap();
+    let schedule = Phase(load_configuration(&mut fs, journal, configuration_bytes)).await;
     let (_, free, cluster) = Phase(fs.space_info()).await.unwrap();
     defmt::assert!(
         aardwolf_common::policy::can_start_audio(free, cluster, 0),
@@ -63,7 +71,53 @@ pub async fn storage(sdmmc: &'static mut Sdmmc<'static>) -> Setup {
         old_log_length,
         serial,
         log_stream,
+        schedule,
     }
+}
+
+async fn load_configuration(
+    fs: &mut Fs,
+    journal: &mut raylar_config_service::persistence::Journal<
+        raylar_config_service::l4::L4Flash<'_>,
+    >,
+    bytes: &mut [u8],
+) -> Option<&'static raylar_scheduler_service::Schedule> {
+    use raylar_config_service::{Error, SdInput, CONFIG_PATH, MAX_CONFIG_BYTES};
+    assert!(bytes.len() >= MAX_CONFIG_BYTES);
+    let input = match fs.exists(CONFIG_PATH).await {
+        Ok(false) => SdInput::Missing,
+        Err(_) => SdInput::Failed(Error::SdRead),
+        Ok(true) => match fs.open(CONFIG_PATH, OpenOptions::new().read(true)).await {
+            Err(_) => SdInput::Failed(Error::SdRead),
+            Ok(mut file) => {
+                let length = usize::try_from(file.metadata().len()).unwrap_or(usize::MAX);
+                let mut offset = 0;
+                let mut failed = false;
+                if length <= MAX_CONFIG_BYTES {
+                    while offset < length {
+                        match file.read(fs, &mut bytes[offset..length]).await {
+                            Ok(Some(count)) if count != 0 => offset += count,
+                            _ => {
+                                failed = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if file.close(fs).await.is_err() {
+                    failed = true;
+                }
+                if length > MAX_CONFIG_BYTES {
+                    SdInput::Failed(Error::Capacity)
+                } else if failed {
+                    SdInput::Failed(Error::SdRead)
+                } else {
+                    SdInput::File(&bytes[..length])
+                }
+            }
+        },
+    };
+    super::configuration::finalize(super::configuration::apply(input, journal))
 }
 
 // File seek/read futures must not enlarge every setup poll, including the

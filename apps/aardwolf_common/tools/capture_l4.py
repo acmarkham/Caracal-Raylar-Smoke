@@ -13,7 +13,11 @@ import time
 
 parser=argparse.ArgumentParser()
 parser.add_argument('stage',help='Evidence filename prefix, e.g. bench-03')
-parser.add_argument('--mode',choices=['bench','continuous','fault','inspect'],default='bench')
+parser.add_argument('--mode',choices=['bench','continuous','fault','inspect','scheduler'],default='bench')
+parser.add_argument('--board',choices=['l4','u5'],default='l4')
+parser.add_argument('--probe',help='Explicit VID:PID:serial for the selected board')
+parser.add_argument('--speed',type=int,default=100,help='SWD clock in kHz')
+parser.add_argument('--probe-log',action='store_true',help='Retain a verbose probe diagnostic trace')
 parser.add_argument('--evidence-dir',type=Path,default=Path('apps/aardwolf_common/evidence'))
 parser.add_argument('--elf',type=Path,default=Path('target/thumbv7em-none-eabihf/release/aardwolf-common'))
 parser.add_argument('--connect-under-reset',action='store_true',help='Recover a target after an interrupted flash')
@@ -35,6 +39,10 @@ frozen.write_bytes(args.elf.read_bytes())
 # The shell entry point is `rtk proxy python ...`. Launch the debugger as our
 # direct child so its process handle can reliably release USB on Windows.
 cmd=['probe-rs','run','--chip','STM32L476RGTx','--probe','0483:3748','--speed','100','--verify','--preverify','--non-interactive','--no-catch-reset','--no-catch-hardfault','--disable-progressbars','--no-location',str(frozen)]
+cmd[cmd.index('--chip')+1] = 'STM32L476RGTx' if args.board == 'l4' else 'STM32U595VJ'
+cmd[cmd.index('--probe')+1] = args.probe or ('0483:3748' if args.board == 'l4' else '0483:374b')
+cmd[cmd.index('--speed')+1] = str(args.speed)
+if args.probe_log: cmd[-1:-1] = ['--log-file', str(out / (args.stage + '.probe.log'))]
 if args.connect_under_reset:cmd.insert(-1,'--connect-under-reset')
 if args.attach:
     cmd[1]='attach'
@@ -56,6 +64,7 @@ def read_output():
     messages.put(None)
 threading.Thread(target=read_output,daemon=True).start()
 started=time.monotonic();passed=False;passed_at=None
+beeps=set()
 try:
     with (out/(args.stage+'.log')).open('w',encoding='utf-8') as log:
         while time.monotonic()-started < timeout:
@@ -65,8 +74,12 @@ try:
                 continue
             if line is None:break
             log.write(line);log.flush();print(line.rstrip(),flush=True)
-            marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length='}[args.mode]
-            if marker in line:passed=True;passed_at=time.monotonic()
+            marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE'}[args.mode]
+            if args.mode == 'scheduler':
+                for hz in (700,1000,1400):
+                    if f'RPC BEEP hz={hz} ' in line: beeps.add(hz)
+                if len(beeps)==3 and not passed: passed=True;passed_at=time.monotonic()
+            elif marker in line:passed=True;passed_at=time.monotonic()
             if args.mode != 'fault' and 'AARDWOLF L4 FAULT code=' in line:
                 passed=False;break
             if any(s in line for s in ['panicked at','AARDWOLF L4 FAIL','HardFault','AARDWOLF L4 panic']):
@@ -85,7 +98,7 @@ finally:
         record['console_stop_completed']=False;process.terminate()
     try:process.wait(timeout=10)
     except subprocess.TimeoutExpired:process.kill();process.wait()
-record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode})
+record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps)})
 (out/(args.stage+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(args.stage,'PASS' if passed else 'FAIL',flush=True)
 raise SystemExit(0 if passed else 1)

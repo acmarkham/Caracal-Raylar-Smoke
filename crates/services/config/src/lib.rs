@@ -5,8 +5,11 @@
 //! No parser, journal or transaction path allocates.
 
 mod json;
+#[cfg(feature = "l4")]
+pub mod l4;
 mod manager;
 pub mod persistence;
+mod schedule_json;
 mod snapshot;
 #[cfg(feature = "u5")]
 pub mod u5;
@@ -20,6 +23,7 @@ pub const CONFIG_PATH: &str = "/config.caracal";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
+    Schedule(raylar_scheduler_service::Error),
     Syntax {
         offset: usize,
     },
@@ -47,6 +51,12 @@ pub enum Error {
 }
 
 pub type Result<T> = core::result::Result<T, Error>;
+
+impl From<raylar_scheduler_service::Error> for Error {
+    fn from(error: raylar_scheduler_service::Error) -> Self {
+        Self::Schedule(error)
+    }
+}
 
 /// SD adapters distinguish absence from malformed/oversized/unreadable files.
 #[derive(Clone, Copy, Debug)]

@@ -21,7 +21,19 @@ pub type Recorder = aardwolf_common::recording::Session<
     1,
     4,
 >;
-pub fn recorder() -> Recorder {
+pub fn take_pcm() -> &'static mut [i32; SPATIAL_BLOCK * 4] {
+    PCM.take()
+}
+
+/// Configuration finishes before the recorder is constructed. Reuse the PCM
+/// workspace for JSON input instead of keeping a second 4 KiB boot buffer.
+pub fn startup_bytes(pcm: &mut [i32; SPATIAL_BLOCK * 4]) -> &mut [u8] {
+    // SAFETY: the unique mutable borrow covers the initialized i32 array;
+    // every byte pattern is a valid i32, and the slice cannot outlive the loan.
+    unsafe { core::slice::from_raw_parts_mut(pcm.as_mut_ptr().cast(), core::mem::size_of_val(pcm)) }
+}
+
+pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
     let recorder = ChannelRecorder::new(
         &AUDIO,
         streams::Recording::new(),
@@ -46,7 +58,7 @@ pub fn recorder() -> Recorder {
             calibration_id: Some("Evo:PB12,PC7,PB6,PB10;rising"),
         },
         HexaphonicBuffers {
-            pcm: PCM.take(),
+            pcm,
             spatial_output: SPATIAL.take(),
             reference_pcm: REFERENCE_PCM.take(),
             reference_output: REFERENCE.take(),
