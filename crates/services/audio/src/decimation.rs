@@ -75,9 +75,9 @@ pub struct FirDecimator {
     levels: usize,
 }
 
-/// Complete per-channel PCM filter: antialias decimation followed by a 5 Hz
-/// DC blocker. This preserves bass at high rates where the hardware HPF would
-/// otherwise move its corner to 60 Hz. No floating point is used on target.
+/// Per-channel antialias decimation, with a 5 Hz one-pole DC blocker only when
+/// the profile bypasses the hardware HPF (`software-dc-blocker` opt-in).
+/// Hardware filtering is the default. No floating point is used on target.
 pub struct PcmFilter {
     decimator: FirDecimator,
     dc_q16: i64,
@@ -100,7 +100,11 @@ impl PcmFilter {
         Self {
             decimator: FirDecimator::new(profile.software_decimation).unwrap(),
             dc_q16: 0,
-            alpha_q20,
+            alpha_q20: if profile.capture.high_pass_filter {
+                0
+            } else {
+                alpha_q20
+            },
         }
     }
 
@@ -113,7 +117,11 @@ impl PcmFilter {
     )]
     #[inline(never)]
     pub fn push(&mut self, sample: i32) -> Option<i32> {
-        let sample = i64::from(self.decimator.push(sample)?);
+        let sample = self.decimator.push(sample)?;
+        if self.alpha_q20 == 0 {
+            return Some(sample);
+        }
+        let sample = i64::from(sample);
         self.dc_q16 += (((sample << 16) - self.dc_q16) * self.alpha_q20) >> 20;
         Some((sample - (self.dc_q16 >> 16)).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
     }
@@ -230,7 +238,29 @@ mod tests {
     }
 
     #[test]
-    fn dc_blocker_settles_at_every_rate_without_rate_dependent_bass_loss() {
+    fn hardware_hpf_path_preserves_decimated_pcm_at_every_rate() {
+        use raylar_drivers::mic_array::MicrophoneMode;
+        for rate in crate::RATES {
+            let mut profile = crate::QualityProfile::new(rate, MicrophoneMode::Mono).unwrap();
+            profile.capture.high_pass_filter = true;
+            let mut filter = PcmFilter::new(&profile);
+            let mut decimator = FirDecimator::new(profile.software_decimation).unwrap();
+            let mut random = 0x12345678u32;
+            let mut count = 0;
+            for _ in 0..4099 {
+                random ^= random << 13;
+                random ^= random >> 17;
+                random ^= random << 5;
+                let actual = filter.push(random as i32);
+                assert_eq!(actual, decimator.push(random as i32), "rate {rate}");
+                count += usize::from(actual.is_some());
+            }
+            assert_eq!(count, 4099 / usize::from(profile.software_decimation));
+        }
+    }
+
+    #[test]
+    fn selected_dc_blocking_path_is_consistent_at_every_rate() {
         use raylar_drivers::mic_array::MicrophoneMode;
         for rate in crate::RATES {
             let profile = crate::QualityProfile::new(rate, MicrophoneMode::Mono).unwrap();
@@ -241,7 +271,14 @@ mod tests {
                     last = value;
                 }
             }
-            assert!(last.abs() <= 1);
+            // A hardware-filtered stream must pass through unchanged here;
+            // software mode must remove DC without relying on real hardware.
+            let expected = if profile.capture.high_pass_filter {
+                100_000
+            } else {
+                0
+            };
+            assert!((last - expected).abs() <= 1, "rate {rate}");
         }
     }
 }

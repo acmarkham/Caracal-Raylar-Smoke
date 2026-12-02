@@ -7,9 +7,13 @@ and matching captured/decoded PCM checksums. The target reported
 `RPC AUDIO ALL PASS rates=7 seconds=420`.
 
 The [Audio ADR](../../../SpecAndDesign/ADR/services/audio/Service%20Audio.md)
-defines the SINC5/reshape profiles, integer FIR decimation and fixed 5 Hz DC
-blocker. Rate changes use the shared application RPC registry and the real
-`Stm32AudioControl` backend, between stopped recording sessions.
+defines the SINC5/reshape profiles and integer FIR decimation. Since 2026-12-01,
+DC blocking defaults to the hardware HPF; the `software-dc-blocker` Cargo feature
+on `raylar-audio-service` restores the fixed 5 Hz software blocker used in the
+2026-11-30 recordings below. Those recordings validate the previous software
+mode, not the new hardware default. Rate changes use the shared application RPC
+registry and the real `Stm32AudioControl` backend, between stopped recording
+sessions.
 
 The target test records **60 seconds of mono, 24-bit FLAC at each rate** on the
 connected Raylar U5 board's SD card. An independent AudioSource reader hashes the

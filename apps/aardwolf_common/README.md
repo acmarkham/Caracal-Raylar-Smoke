@@ -43,6 +43,20 @@ The editor checks the common U5 profile as the upstream development view;
 the default build task checks both physical targets. To inspect active L4-only
 code in rust-analyzer, select the L4 target and `board-l4` feature together.
 
+U5 audio defaults to the MDF hardware high-pass filter for DC/low-frequency
+blocking. Its corner follows the hardware capture rate: approximately 20 Hz
+for 2–32 kHz output, 30 Hz at 48 kHz and 60 Hz at 96 kHz. To retain the previous
+5 Hz software DC blocker, bypassing the hardware HPF, build with:
+
+```powershell
+rtk proxy python scripts/build_aardwolf.py --u5-features software-dc-blocker
+```
+
+The Cargo feature is also available as `raylar-audio-service/software-dc-blocker`.
+The software high-pass stage is a one-pole IIR; FIR antialias decimation remains
+enabled where needed for lower output rates in either mode. L4 capture is
+unchanged.
+
 ## Agreed feature merge
 
 | Behavior | U5 Raylar | L4 Evo |

@@ -18,6 +18,8 @@ pub struct QualityProfile {
 }
 
 impl QualityProfile {
+    /// Use the hardware HPF by default, accepting its rate-dependent corner.
+    /// `software-dc-blocker` opts into the audio service's 5 Hz software path.
     pub fn new(output_rate_hz: u32, mode: MicrophoneMode) -> Result<Self, Error> {
         let (rate, decimation, scale, software_decimation) = match output_rate_hz {
             2_000 => (SampleRate::Hz32000, 25, CicScale::DbMinus18_1, 16),
@@ -40,8 +42,8 @@ impl QualityProfile {
                 cic_scale: scale,
                 kernel_clock: MdfKernelClock::Pll3Q96Mhz,
                 // The hardware HPF corner scales with capture rate (20/30/60
-                // Hz). Use the service's rate-independent 5 Hz DC blocker.
-                high_pass_filter: false,
+                // Hz). Software DC blocking is an explicit build-time opt-in.
+                high_pass_filter: !cfg!(feature = "software-dc-blocker"),
                 ..MicrophoneConfig::from_preset(MicrophonePreset::ReferenceSinc5_16Khz)
             },
             software_decimation,
@@ -79,7 +81,10 @@ mod tests {
             );
             assert_eq!(profile.capture.sinc_filter, SincFilter::Sinc5);
             assert_eq!(profile.capture.reshape_filter, ReshapeFilter::DecimateBy4);
-            assert!(!profile.capture.high_pass_filter);
+            assert_eq!(
+                profile.capture.high_pass_filter,
+                !cfg!(feature = "software-dc-blocker")
+            );
         }
     }
 

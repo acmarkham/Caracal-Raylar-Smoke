@@ -23,16 +23,16 @@ def main():
     p.add_argument('--local-time', action='store_true', help='Explicit fake-GPS bench clock on both images')
     p.add_argument('--features', default='', help='Shared optional features (board selection is automatic)')
     p.add_argument('--l4-features', default='', help='L4-only bench features')
-    p.add_argument('--u5-features', default='', help='U5-only bench features')
+    p.add_argument('--u5-features', default='', help='U5-only optional features')
     p.add_argument('--output', type=Path, default=ROOT / 'target/aardwolf-common/firmware')
     a = p.parse_args()
     shared = set(filter(None, a.features.replace(' ', ',').split(',')))
     extras = {b: set(filter(None, getattr(a, b + '_features').replace(' ', ',').split(','))) for b in BOARDS}
     allowed_shared={'local-time','strict-audio'}
     allowed_l4={'bench-gps-cycle','bench-audio-ui','bench-codec','bench-local-time','bench-glitches','inspect-syslog'}
-    allowed_u5={'bench-external-power','bench-rx-beep','trustzone-secure'}
+    allowed_u5={'bench-external-power','bench-rx-beep','trustzone-secure','software-dc-blocker'}
     if shared - allowed_shared or extras['l4'] - allowed_l4 or extras['u5'] - allowed_u5:
-        p.error('Unsupported feature or board override; select hardware with --board and documented bench features separately')
+        p.error('Unsupported feature or board override; select hardware with --board and documented optional features separately')
     if a.local_time: shared.add('local-time')
     objcopy = next((shutil.which(n) for n in ('rust-objcopy', 'llvm-objcopy', 'arm-none-eabi-objcopy') if shutil.which(n)), None)
     if not objcopy: p.error('Install cargo-binutils/llvm-tools or place llvm-objcopy on PATH')

@@ -512,9 +512,16 @@ through 0.4 times the output rate; the transition band is centred on the new
 Nyquist limit. This filtering precedes FLAC encoding and is the defined PCM conversion;
 FLAC preserves the resulting integer samples exactly.
 
-Bypass the hardware HPF for these profiles. Its lowest corner is proportional to
-hardware PCM rate and would rise to 60 Hz at 96 kHz. Instead apply a fixed 5 Hz,
-integer one-pole DC blocker after PCM decimation. Keep at least one second of
+Default to the hardware HPF for these profiles (updated 2026-12-01). Its lowest
+corner is proportional to hardware PCM rate: approximately 20 Hz for the 32 kHz
+capture family, 30 Hz at 48 kHz and 60 Hz at 96 kHz. Accept this higher rolloff
+to avoid software DC-blocking work. The `software-dc-blocker` Cargo feature on
+`raylar-audio-service` bypasses the hardware HPF and restores the fixed 5 Hz,
+integer one-pole IIR DC blocker after PCM decimation. The common application
+forwards the same feature; the selection applies to startup and RPC rate changes.
+`PcmFilter` follows the profile's hardware HPF flag so only one DC-blocking stage
+is active. FIR antialias decimation remains necessary for lower output rates in
+both modes. Keep at least one second of
 preroll out of the recorded files so microphone startup, FIR history and DC
 estimation can settle. SATF/CKABF status is acknowledged after publication so a
 startup flag does not remain latched through every subsequent frame; fresh
