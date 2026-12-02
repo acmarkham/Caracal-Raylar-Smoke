@@ -1,12 +1,14 @@
 //! Boot composition only: the configuration service owns parsing and policy.
 use aardwolf_common::configuration::{self, Capabilities, Settings};
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, watch::Watch};
+use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
 use raylar_config_service::{
     persistence::Journal, u5::U5Flash, Error, Persistence, SdInput, Source,
 };
-use raylar_scheduler_service::Schedule;
+use raylar_scheduler_service::ScheduleView;
 
-static SCHEDULE: static_cell::StaticCell<Option<Schedule>> = static_cell::StaticCell::new();
+static JOURNAL: static_cell::StaticCell<FrozenJournal<U5Flash<'static>>> =
+    static_cell::StaticCell::new();
 
 pub fn schedule_enabled() -> bool {
     SETTINGS
@@ -62,7 +64,7 @@ pub fn log_result(log: raylar_logging_service::LoggerHandle<'static, 384, 32>) {
     }
 }
 
-pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) -> Option<Schedule> {
+pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) -> Option<RecordLocation> {
     match configuration::apply(sd, journal, Capabilities::U5) {
         Ok((settings, report)) => {
             defmt::info!("configuration source={:?} persistence={:?} sd_error={:?} flash_error={:?} rate={} channels={} enabled={} format={:?}",
@@ -81,7 +83,7 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) -> Option<Sche
                     .schedule()
                     .is_some_and(|schedule| schedule.enabled),
             });
-            report.snapshot.schedule().cloned()
+            report.record
         }
         Err(error) => panic!("configuration recovery failed: {:?}", error),
     }
@@ -89,8 +91,8 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<U5Flash<'_>>) -> Option<Sche
 
 pub async fn load(
     backend: &mut super::common::BoardStorageBackend,
-    journal: &mut Journal<U5Flash<'_>>,
-) -> Option<&'static Schedule> {
+    mut journal: Journal<U5Flash<'static>>,
+) -> Option<ScheduleView<'static>> {
     let mut bytes = [0; raylar_config_service::MAX_CONFIG_BYTES];
     let input = match backend
         .inner_mut()
@@ -104,5 +106,9 @@ pub async fn load(
             SdInput::Failed(raylar_config_service::Error::SdRead)
         }
     };
-    SCHEDULE.init(apply(input, journal)).as_ref()
+    let selected = apply(input, &mut journal);
+    JOURNAL
+        .init(journal.freeze(selected))
+        .schedule(&aardwolf_common::rpc::registry())
+        .expect("validated committed flash schedule")
 }

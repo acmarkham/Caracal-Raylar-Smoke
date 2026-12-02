@@ -1,8 +1,8 @@
 //! STM32L476RG journal in the final two 2 KiB flash pages. The application
 //! linker script must reserve 0x080FF000..0x08100000 from all loadable sections.
-use crate::persistence::{Error, FlashStorage, RECORD_BYTES};
+use crate::persistence::{Error, FlashStorage, MappedFlashStorage, RECORD_BYTES};
 use embassy_stm32::{
-    flash::{Blocking, Flash, FLASH_SIZE, MAX_ERASE_SIZE, WRITE_SIZE},
+    flash::{Blocking, Flash, FLASH_BASE, FLASH_SIZE, MAX_ERASE_SIZE, WRITE_SIZE},
     peripherals::FLASH,
     Peri,
 };
@@ -50,5 +50,16 @@ impl FlashStorage for L4Flash<'_> {
         self.flash
             .blocking_write(Self::address(slot, offset, input.len())?, input)
             .map_err(|_| Error::Io)
+    }
+}
+
+impl MappedFlashStorage for L4Flash<'_> {
+    fn mapped_slot(&self, slot: usize) -> Result<&[u8], Error> {
+        let offset = Self::address(slot, 0, RECORD_BYTES)? as usize;
+        // SAFETY: this driver's unique FLASH ownership and checked geometry
+        // protect the reserved pages. Mutating them requires &mut self.
+        Ok(unsafe {
+            core::slice::from_raw_parts((FLASH_BASE as usize + offset) as *const u8, RECORD_BYTES)
+        })
     }
 }

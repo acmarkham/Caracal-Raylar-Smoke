@@ -1,11 +1,13 @@
 //! L4 startup adapter for the shared Configuration Manager and RPC registry.
 use aardwolf_common::configuration::{self, Capabilities, Settings};
 use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
 use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
-use raylar_scheduler_service::Schedule;
+use raylar_scheduler_service::ScheduleView;
 
 static ENABLED: AtomicBool = AtomicBool::new(true);
-static SCHEDULE: static_cell::StaticCell<Option<Schedule>> = static_cell::StaticCell::new();
+static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
+    static_cell::StaticCell::new();
 
 pub fn enabled() -> bool {
     ENABLED.load(Relaxed)
@@ -14,11 +16,17 @@ pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
     ENABLED.store(enabled, Relaxed);
     Ok(())
 }
-pub fn finalize(schedule: Option<Schedule>) -> Option<&'static Schedule> {
-    SCHEDULE.init(schedule).as_ref()
+pub fn finalize(
+    journal: Journal<L4Flash<'static>>,
+    selected: Option<RecordLocation>,
+) -> Option<ScheduleView<'static>> {
+    JOURNAL
+        .init(journal.freeze(selected))
+        .schedule(&aardwolf_common::rpc::registry())
+        .expect("validated committed flash schedule")
 }
 
-pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Schedule> {
+pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<RecordLocation> {
     let (settings, report) =
         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
     ENABLED.store(settings.audio.enabled, Relaxed);
@@ -41,11 +49,17 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Sche
         let _ =
             raylar_logging_service::warn!(log, "flash rejected {:?}; fallback={}", error, source);
     }
-    report.snapshot.schedule().cloned()
+    report.record
 }
 
 #[embassy_executor::task]
-pub async fn scheduler_task(schedule: Option<&'static Schedule>) {
+pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
+    #[cfg(feature = "scheduler-test-clock")]
+    let schedule = {
+        let _ = schedule;
+        let _ = set_enabled(false);
+        Some(aardwolf_common::outputs::test_schedule_view())
+    };
     let settings = Settings::compiled();
     let audio = raylar_audio_service::FixedFormatAudio::new(
         raylar_audiosource::AudioFormat::new(

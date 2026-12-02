@@ -1,6 +1,6 @@
 use crate::{
     json,
-    persistence::{FlashStorage, Journal},
+    persistence::{FlashStorage, Journal, RecordLocation},
     Error, Result, SdInput, Snapshot,
 };
 use raylar_rpc_service::Registry;
@@ -30,6 +30,8 @@ pub enum Persistence {
 
 #[derive(Clone, Debug)]
 pub struct Report {
+    /// Exact record actually applied, including rollback after a failed update.
+    pub record: Option<RecordLocation>,
     pub source: Source,
     pub snapshot: Snapshot,
     pub persistence: Persistence,
@@ -77,13 +79,14 @@ impl ConfigurationManager {
         // depends on an interrupted new flash write or on partially changed state.
         let saved = match journal.latest() {
             Ok(Some(record)) => {
+                let location = record.location();
                 match Snapshot::decode(&record.payload, registry).and_then(|snapshot| {
                     validator
                         .validate(&snapshot)
                         .map_err(|_| crate::persistence::Error::Incompatible)?;
                     Ok(snapshot)
                 }) {
-                    Ok(snapshot) => Some(snapshot),
+                    Ok(snapshot) => Some((snapshot, location)),
                     Err(error) => {
                         flash_error = Some(Error::Persistence(error));
                         None
@@ -116,10 +119,12 @@ impl ConfigurationManager {
                 Ok(()) => {
                     let persisted = snapshot
                         .encode()
-                        .and_then(|payload| journal.persist(&payload));
+                        .and_then(|payload| journal.persist_record(&payload));
                     match persisted {
-                        Ok((generation, changed)) => {
+                        Ok((record, changed)) => {
+                            let generation = record.generation;
                             return Ok(Report {
+                                record: Some(record),
                                 source: Source::SdCard,
                                 snapshot,
                                 persistence: if changed {
@@ -129,7 +134,7 @@ impl ConfigurationManager {
                                 },
                                 sd_error,
                                 flash_error,
-                            })
+                            });
                         }
                         Err(error) => sd_error = Some(Error::Persistence(error)),
                     }
@@ -137,10 +142,11 @@ impl ConfigurationManager {
                 Err(error) => sd_error = Some(error),
             }
         }
-        if let Some(snapshot) = saved {
+        if let Some((snapshot, record)) = saved {
             match snapshot.plan(registry)?.execute(context) {
                 Ok(()) => {
                     return Ok(Report {
+                        record: Some(record),
                         source: Source::Flash,
                         snapshot,
                         persistence: Persistence::NotRequested,
@@ -157,6 +163,7 @@ impl ConfigurationManager {
             return Err(Error::RecoveryFailed);
         }
         Ok(Report {
+            record: None,
             source: Source::Defaults,
             snapshot: self.defaults.clone(),
             persistence: Persistence::NotRequested,

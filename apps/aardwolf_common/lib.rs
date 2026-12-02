@@ -1,4 +1,6 @@
 #![no_std]
+#[cfg(all(feature = "scheduler-test-clock", feature = "scheduler-sd-test"))]
+compile_error!("Select either the compiled output fixture or the SD schedule test");
 #[cfg(test)]
 extern crate std;
 

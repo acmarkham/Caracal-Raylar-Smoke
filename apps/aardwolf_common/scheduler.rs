@@ -16,7 +16,7 @@ pub fn clock(state: &TimeState, now: Instant) -> (Option<UtcTimestamp>, bool) {
     );
     (
         state.system_to_utc(now).ok(),
-        gps || (cfg!(feature = "scheduler-test-clock")
+        gps || ((cfg!(feature = "scheduler-test-clock") || cfg!(feature = "scheduler-sd-test"))
             && state.active_time_source == TimeSource::Laboratory),
     )
 }
@@ -84,13 +84,36 @@ pub fn log<const M: usize, const Q: usize>(logger: LoggerHandle<'_, M, Q>, event
 /// Each iteration lends live controls for one synchronous RPC chain. No mutable
 /// service borrow survives the timer wait or a later registry instantiation.
 pub async fn run<const M: usize, const Q: usize>(
-    schedule: Option<&raylar_scheduler_service::Schedule>,
+    schedule: Option<raylar_scheduler_service::ScheduleView<'_>>,
     mut audio: impl raylar_audio_service::AudioControl,
     mut recording: impl raylar_audio_recorder_service::rpc::RecordingControl,
     read_time: impl Fn() -> TimeState,
     logger: LoggerHandle<'_, M, Q>,
 ) {
     use raylar_scheduler_service::{RunStatus, Scheduler};
+    #[cfg(feature = "firmware")]
+    if let Some(schedule) = schedule {
+        let start = schedule.as_bytes().as_ptr() as usize;
+        let length = schedule.as_bytes().len();
+        let capacity = if cfg!(feature = "board-l4") {
+            1024 * 1024
+        } else {
+            4 * 1024 * 1024
+        };
+        let in_flash = [0x0800_0000usize, 0x0C00_0000].into_iter().any(|base| {
+            start >= base
+                && start
+                    .checked_add(length)
+                    .is_some_and(|end| end <= base + capacity)
+        });
+        assert!(in_flash, "runtime schedule must reside in flash");
+        defmt::info!(
+            "SCHEDULER flash object address=0x{:08x} bytes={} revision={}",
+            start,
+            length,
+            schedule.revision()
+        );
+    }
     let mut observer = |event| log(logger, event);
     let mut scheduler = match Scheduler::new(schedule, &crate::rpc::registry(), &mut observer) {
         Ok(scheduler) => scheduler,

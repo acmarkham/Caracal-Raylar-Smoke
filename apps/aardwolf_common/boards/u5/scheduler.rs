@@ -5,19 +5,17 @@ use raylar_logging_service::LoggerHandle;
 
 #[embassy_executor::task]
 pub async fn task(
-    schedule: Option<&'static raylar_scheduler_service::Schedule>,
+    schedule: Option<raylar_scheduler_service::ScheduleView<'static>>,
     log: LoggerHandle<'static, 384, 32>,
 ) {
     #[cfg(feature = "scheduler-test-clock")]
     let schedule = {
-        static FIXTURE: static_cell::StaticCell<raylar_scheduler_service::Schedule> =
-            static_cell::StaticCell::new();
         let _ = schedule;
         let _ = super::audio::set_enabled(false);
         defmt::warn!(
             "SCHEDULER TEST: temporary LED/beeper fixture selected; stored configuration retained"
         );
-        Some(&*FIXTURE.init(aardwolf_common::outputs::test_schedule()))
+        Some(aardwolf_common::outputs::test_schedule_view())
     };
     let settings = super::configuration::settings();
     let audio = FixedFormatAudio::new(

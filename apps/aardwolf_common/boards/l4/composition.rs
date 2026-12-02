@@ -223,7 +223,7 @@ async fn run(spawner: Spawner) -> ! {
         schedule,
     } = Phase(setup::storage(
         sdmmc,
-        &mut journal,
+        journal,
         quad::startup_bytes(startup_pcm),
     ))
     .await;

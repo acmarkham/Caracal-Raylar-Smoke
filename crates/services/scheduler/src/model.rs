@@ -357,7 +357,10 @@ fn encode_call<const N: usize>(bytes: &mut Vec<u8, N>, call: &Call) -> Result<()
     }
     Ok(())
 }
-fn decode_call<C: ?Sized>(cursor: &mut Binary<'_>, registry: &Registry<'_, C>) -> Result<Call> {
+pub(crate) fn decode_call<C: ?Sized>(
+    cursor: &mut Binary<'_>,
+    registry: &Registry<'_, C>,
+) -> Result<Call> {
     let command = registry
         .resolve(cursor.text()?)
         .ok_or(raylar_rpc_service::Error::UnknownCommand)?;
@@ -407,30 +410,30 @@ fn text<const N: usize>(bytes: &mut Vec<u8, N>, text: &str) -> Result<()> {
     )?;
     put(bytes, text.as_bytes())
 }
-struct Binary<'a> {
+pub(crate) struct Binary<'a> {
     bytes: &'a [u8],
-    position: usize,
+    pub(crate) position: usize,
 }
 impl<'a> Binary<'a> {
-    fn new(bytes: &'a [u8]) -> Self {
+    pub(crate) fn new(bytes: &'a [u8]) -> Self {
         Self { bytes, position: 0 }
     }
-    fn done(&self) -> bool {
+    pub(crate) fn done(&self) -> bool {
         self.position == self.bytes.len()
     }
-    fn take(&mut self, count: usize) -> Result<&'a [u8]> {
+    pub(crate) fn take(&mut self, count: usize) -> Result<&'a [u8]> {
         let end = self.position.checked_add(count).ok_or(Error::Corrupt)?;
         let bytes = self.bytes.get(self.position..end).ok_or(Error::Corrupt)?;
         self.position = end;
         Ok(bytes)
     }
-    fn byte(&mut self) -> Result<u8> {
+    pub(crate) fn byte(&mut self) -> Result<u8> {
         Ok(self.take(1)?[0])
     }
-    fn u16(&mut self) -> Result<u16> {
+    pub(crate) fn u16(&mut self) -> Result<u16> {
         Ok(u16::from_le_bytes(self.take(2)?.try_into().unwrap()))
     }
-    fn u32(&mut self) -> Result<u32> {
+    pub(crate) fn u32(&mut self) -> Result<u32> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
     fn text(&mut self) -> Result<&'a str> {
@@ -439,7 +442,7 @@ impl<'a> Binary<'a> {
     }
 }
 /// CRC-32/ISO-HDLC: reflected 0xEDB88320, init/xorout 0xFFFFFFFF.
-fn crc32(bytes: &[u8]) -> u32 {
+pub(crate) fn crc32(bytes: &[u8]) -> u32 {
     let mut crc = !0u32;
     for &byte in bytes {
         crc ^= u32::from(byte);

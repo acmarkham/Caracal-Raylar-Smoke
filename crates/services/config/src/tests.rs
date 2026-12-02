@@ -80,6 +80,14 @@ impl FlashStorage for Flash {
     }
 }
 
+impl persistence::MappedFlashStorage for Flash {
+    fn mapped_slot(&self, slot: usize) -> core::result::Result<&[u8], persistence::Error> {
+        self.bytes
+            .get(slot * RECORD_BYTES..(slot + 1) * RECORD_BYTES)
+            .ok_or(persistence::Error::Capacity)
+    }
+}
+
 struct Target {
     audio: StartupAudio,
     recording: StartupRecording,
@@ -668,4 +676,187 @@ fn oversized_schedule_chains_are_rejected_before_any_settings_are_applied() {
         assert!(report.sd_error.is_some());
         assert_eq!(journal.storage_mut().writes, 0);
     }
+}
+
+#[test]
+fn frozen_schedule_executes_from_the_selected_committed_bytes_and_survives_reboot() {
+    let mut journal = Journal::new(Flash::default());
+    let report = boot(
+        SdInput::File(SCHEDULED),
+        &mut journal,
+        &mut Target::default(),
+    );
+    let expected = report.snapshot.schedule().unwrap().encode().unwrap();
+    let backup = journal.storage_mut().clone();
+    let frozen = journal.freeze(report.record);
+    let view = frozen.schedule(&REGISTRY).unwrap().unwrap();
+    assert_eq!(view.as_bytes(), expected.as_slice());
+    let payload = frozen.payload().unwrap().unwrap();
+    let offset = payload
+        .windows(expected.len())
+        .position(|bytes| bytes == expected.as_slice())
+        .unwrap();
+    assert_eq!(view.as_bytes().as_ptr(), payload[offset..].as_ptr());
+    let mut scheduler =
+        raylar_scheduler_service::Scheduler::new(Some(view), &REGISTRY, &mut |_| {}).unwrap();
+    let mut target = Target::default();
+    scheduler
+        .poll(
+            Some(raylar_time_service::UtcTimestamp::new(0, 0).unwrap()),
+            true,
+            &REGISTRY,
+            &mut target,
+            &mut |_| {},
+        )
+        .unwrap();
+    assert_eq!(target.calls, ["disable"]);
+    let mut reboot = Journal::new(backup);
+    let report = boot(SdInput::Missing, &mut reboot, &mut Target::default());
+    let frozen = reboot.freeze(report.record);
+    assert_eq!(
+        frozen.schedule(&REGISTRY).unwrap().unwrap().as_bytes(),
+        expected.as_slice()
+    );
+}
+
+#[test]
+fn frozen_record_uses_explicit_selection_rather_than_a_newer_unapplied_generation() {
+    let mut journal = Journal::new(Flash::default());
+    let report = boot(
+        SdInput::File(SCHEDULED),
+        &mut journal,
+        &mut Target::default(),
+    );
+    let expected = report.snapshot.schedule().unwrap().encode().unwrap();
+    let replacement = manager()
+        .resolve(
+            br#"{"schema_version":1,"schedule":{"enabled":false}}"#,
+            &REGISTRY,
+            &validate,
+        )
+        .unwrap();
+    journal.persist(&replacement.encode().unwrap()).unwrap();
+    let frozen = journal.freeze(report.record);
+    assert_eq!(
+        frozen.schedule(&REGISTRY).unwrap().unwrap().as_bytes(),
+        expected.as_slice()
+    );
+}
+
+#[test]
+fn frozen_disabled_missing_corrupt_and_uncommitted_schedules_are_safe() {
+    let mut journal = Journal::new(Flash::default());
+    let report = boot(
+        SdInput::File(br#"{"schema_version":1}"#),
+        &mut journal,
+        &mut Target::default(),
+    );
+    assert!(journal
+        .freeze(report.record)
+        .schedule(&REGISTRY)
+        .unwrap()
+        .is_none());
+    let mut journal = Journal::new(Flash::default());
+    let report = boot(
+        SdInput::File(br#"{"schema_version":1,"schedule":{"enabled":false}}"#),
+        &mut journal,
+        &mut Target::default(),
+    );
+    assert!(!journal
+        .freeze(report.record)
+        .schedule(&REGISTRY)
+        .unwrap()
+        .unwrap()
+        .enabled());
+    let mut journal = Journal::new(Flash::default());
+    let report = boot(
+        SdInput::File(SCHEDULED),
+        &mut journal,
+        &mut Target::default(),
+    );
+    journal.storage_mut().bytes[32] ^= 1;
+    assert!(journal.freeze(report.record).schedule(&REGISTRY).is_err());
+    let mut journal = Journal::new(Flash::default());
+    let report = boot(
+        SdInput::File(SCHEDULED),
+        &mut journal,
+        &mut Target::default(),
+    );
+    journal.storage_mut().bytes[RECORD_BYTES - 16] = 0;
+    assert!(journal.freeze(report.record).schedule(&REGISTRY).is_err());
+    let frozen = Journal::new(Flash::default()).freeze(None);
+    assert!(frozen.schedule(&REGISTRY).unwrap().is_none());
+}
+
+#[test]
+fn post_commit_verification_failure_keeps_the_schedule_actually_restored() {
+    struct Media {
+        flash: Flash,
+        fail_after_commit: bool,
+        reject_next_read: bool,
+    }
+    impl FlashStorage for Media {
+        fn read(
+            &mut self,
+            slot: usize,
+            offset: usize,
+            bytes: &mut [u8],
+        ) -> core::result::Result<(), persistence::Error> {
+            if self.reject_next_read {
+                self.reject_next_read = false;
+                return Err(persistence::Error::Io);
+            }
+            self.flash.read(slot, offset, bytes)
+        }
+        fn erase(&mut self, slot: usize) -> core::result::Result<(), persistence::Error> {
+            self.flash.erase(slot)
+        }
+        fn write(
+            &mut self,
+            slot: usize,
+            offset: usize,
+            bytes: &[u8],
+        ) -> core::result::Result<(), persistence::Error> {
+            self.flash.write(slot, offset, bytes)?;
+            if self.fail_after_commit && offset == RECORD_BYTES - 16 {
+                self.reject_next_read = true;
+            }
+            Ok(())
+        }
+    }
+    impl persistence::MappedFlashStorage for Media {
+        fn mapped_slot(&self, slot: usize) -> core::result::Result<&[u8], persistence::Error> {
+            self.flash.mapped_slot(slot)
+        }
+    }
+    let mut initial = Journal::new(Flash::default());
+    let original = boot(
+        SdInput::File(SCHEDULED),
+        &mut initial,
+        &mut Target::default(),
+    );
+    let expected = original.snapshot.schedule().unwrap().encode().unwrap();
+    let mut journal = Journal::new(Media {
+        flash: initial.into_inner(),
+        fail_after_commit: true,
+        reject_next_read: false,
+    });
+    let restored = manager()
+        .boot(
+            SdInput::File(br#"{"schema_version":1,"schedule":{"enabled":false}}"#),
+            &REGISTRY,
+            &mut Target::default(),
+            &validate,
+            &mut journal,
+        )
+        .unwrap();
+    assert_eq!(restored.source, Source::Flash);
+    assert!(restored.sd_error.is_some());
+    assert_eq!(journal.latest().unwrap().unwrap().generation, 2);
+    assert_eq!(restored.record.unwrap().generation, 1);
+    let frozen = journal.freeze(restored.record);
+    assert_eq!(
+        frozen.schedule(&REGISTRY).unwrap().unwrap().as_bytes(),
+        expected.as_slice()
+    );
 }

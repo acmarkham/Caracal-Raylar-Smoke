@@ -237,7 +237,7 @@ async fn run(spawner: Spawner) -> ! {
         error!("storage mount failed {:?}", error);
         common::pending_forever().await;
     }
-    let schedule = configuration::load(&mut backend, &mut journal).await;
+    let schedule = configuration::load(&mut backend, journal).await;
     let mut service = unwrap!(StorageService::<_, _, 512, 3, 16_384>::new(
         backend,
         &common::TIME_RESOURCES

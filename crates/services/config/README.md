@@ -33,6 +33,11 @@ preserves these pages; mass erase does not. No migration or runtime reload exist
 Schedules use the optional `schedule` root property, are validated without
 invocation, and commit with the same complete snapshot. See the
 [scheduler format and limits](../scheduler/README.md) and its example configuration.
+After startup selection, the firmware consumes the writable journal into an
+immutable `FrozenJournal` and executes a borrowed `ScheduleView` directly from
+the chosen record's memory-mapped flash bytes. No complete runtime schedule is
+retained in RAM. Configuration reports retain the exact selected record location
+so a failed update cannot accidentally activate a newer, unapplied record.
 The common L4 app now uses the final two 2 KiB flash pages and reserves them in
 its linker script. Its capture configuration is fixed to 16 kHz/four-channel/FLAC;
 `audio.enabled` and scheduled enable/disable operations are supported.

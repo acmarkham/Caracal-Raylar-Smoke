@@ -11,6 +11,18 @@ path = "main.rs"
 test = false
 bench = false
 
+[[bin]]
+name = "scheduler-sd-provision"
+path = "scheduler_sd.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "scheduler-sd-inspect"
+path = "scheduler_sd_inspect.rs"
+test = false
+bench = false
+
 [dependencies]
 raylar-config-service = { path = "../../crates/services/config", features = ["u5"] }
 raylar-rpc-service = { path = "../../crates/services/rpc" }

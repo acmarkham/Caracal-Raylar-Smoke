@@ -116,9 +116,11 @@ fn non_dividing_slot_boundaries_round_up_without_drift() {
 #[test]
 fn gps_gate_initial_entry_same_state_wrap_and_time_jumps() {
     let schedule = schedule();
+    let bytes = schedule.encode().unwrap();
+    let schedule = ScheduleView::new(&bytes, &REGISTRY).unwrap();
     let mut events = Vec::new();
     let mut scheduler =
-        Scheduler::new(Some(&schedule), &REGISTRY, &mut |event| events.push(event)).unwrap();
+        Scheduler::new(Some(schedule), &REGISTRY, &mut |event| events.push(event)).unwrap();
     let mut target = Target::default();
     assert!(matches!(events[0], Event::Loaded { revision: 12, .. }));
     for (time, gps) in [(None, false), (Some(utc(2200)), false), (None, true)] {
@@ -158,7 +160,9 @@ fn gps_gate_initial_entry_same_state_wrap_and_time_jumps() {
 #[test]
 fn loss_of_valid_time_suspends_and_resume_does_not_reenter_the_same_state() {
     let schedule = schedule();
-    let mut scheduler = Scheduler::new(Some(&schedule), &REGISTRY, &mut |_| {}).unwrap();
+    let bytes = schedule.encode().unwrap();
+    let schedule = ScheduleView::new(&bytes, &REGISTRY).unwrap();
+    let mut scheduler = Scheduler::new(Some(schedule), &REGISTRY, &mut |_| {}).unwrap();
     let mut target = Target::default();
     scheduler
         .poll(Some(utc(0)), true, &REGISTRY, &mut target, &mut |_| {})
@@ -201,7 +205,9 @@ fn rpc_policy_controls_soft_continuation_and_hard_fault_latching() {
                 vec![mark(2)]
             };
             schedule.define_state(1, &entry, &[]).unwrap();
-            let mut scheduler = Scheduler::new(Some(&schedule), &REGISTRY, &mut |_| {}).unwrap();
+            let bytes = schedule.encode().unwrap();
+            let schedule = ScheduleView::new(&bytes, &REGISTRY).unwrap();
+            let mut scheduler = Scheduler::new(Some(schedule), &REGISTRY, &mut |_| {}).unwrap();
             let mut target = Target::default();
             scheduler
                 .poll(Some(utc(0)), true, &REGISTRY, &mut target, &mut |_| {})
@@ -278,7 +284,9 @@ fn limits_missing_states_noop_disabled_and_overrun() {
         schedule.define_state(15, &[], &[]),
         Err(Error::DuplicateState)
     );
-    let mut scheduler = Scheduler::new(Some(&schedule), &REGISTRY, &mut |_| {}).unwrap();
+    let bytes = schedule.encode().unwrap();
+    let schedule = ScheduleView::new(&bytes, &REGISTRY).unwrap();
+    let mut scheduler = Scheduler::new(Some(schedule), &REGISTRY, &mut |_| {}).unwrap();
     let mut target = Target::default();
     scheduler
         .poll(Some(utc(0)), true, &REGISTRY, &mut target, &mut |_| {})
@@ -322,4 +330,63 @@ fn full_slot_and_state_tables_fit_and_command_arena_failure_is_atomic() {
     );
     assert!(!bounded.has_state(1));
     assert_eq!(bounded.encode().unwrap(), encoded);
+}
+
+#[test]
+fn immutable_view_borrows_canonical_storage_without_copying_tables() {
+    let original = schedule();
+    let bytes = original.encode().unwrap();
+    let view = ScheduleView::new(&bytes, &REGISTRY).unwrap();
+    assert_eq!(view.as_bytes().as_ptr(), bytes.as_ptr());
+    assert_eq!(core::mem::size_of_val(&view), core::mem::size_of::<&[u8]>());
+    assert_eq!(view.revision(), original.revision);
+    assert_eq!(view.checksum(), original.checksum().unwrap());
+    for slot in 0..original.slots_per_period {
+        assert_eq!(view.state_at(slot), original.state_at(slot));
+    }
+    for id in 0..2 {
+        for phase in [Phase::Entry, Phase::Exit] {
+            let mapped: Vec<_> = view.calls(id, phase, &REGISTRY).unwrap().collect();
+            let built: Vec<_> = original.calls(id, phase, &REGISTRY).unwrap().collect();
+            assert_eq!(mapped, built);
+        }
+    }
+    for length in 0..bytes.len() {
+        assert!(ScheduleView::new(&bytes[..length], &REGISTRY).is_err());
+    }
+    for index in 0..bytes.len() {
+        let mut corrupt = bytes.clone();
+        corrupt[index] ^= 1;
+        assert!(ScheduleView::new(&corrupt, &REGISTRY).is_err());
+    }
+}
+
+#[test]
+fn immutable_view_checks_bounds_after_a_valid_checksum_and_rejects_unknown_commands() {
+    let bytes = schedule().encode().unwrap();
+    for (offset, value) in [
+        (0, 2),
+        (6, 2),
+        (7, 9),
+        (8, 0),
+        (9, 2),
+        (12, 17),
+        (13, 16),
+        (14, 9),
+    ] {
+        let mut corrupt = bytes.clone();
+        corrupt[offset] = value;
+        let end = corrupt.len() - 4;
+        let crc = crate::model::crc32(&corrupt[..end]);
+        corrupt[end..].copy_from_slice(&crc.to_le_bytes());
+        assert!(
+            ScheduleView::new(&corrupt, &REGISTRY).is_err(),
+            "offset {offset}"
+        );
+    }
+    let empty: Registry<'_, Target> = Registry::new(&[]);
+    assert!(matches!(
+        ScheduleView::new(&bytes, &empty),
+        Err(Error::Rpc(raylar_rpc_service::Error::UnknownCommand))
+    ));
 }

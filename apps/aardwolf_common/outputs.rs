@@ -118,12 +118,47 @@ mod tests {
     #[test]
     fn audible_visual_schedule_fits_firmware_limits() {
         test_schedule().validate(&crate::rpc::registry()).unwrap();
+        assert_eq!(
+            test_schedule().encode().unwrap().as_slice(),
+            test_schedule_view().as_bytes()
+        );
+    }
+    #[cfg(feature = "scheduler-sd-test")]
+    #[test]
+    fn real_sd_fixture_matches_its_canonical_flash_object_without_invocation() {
+        let config = crate::configuration::manager()
+            .resolve(
+                include_bytes!("../../docs/scheduler/sd-config.caracal"),
+                &crate::rpc::registry(),
+                &crate::configuration::Capabilities::U5,
+            )
+            .unwrap();
+        let schedule = config.schedule().unwrap();
+        assert_eq!(schedule.revision, 2026120201);
+        assert_eq!(schedule.slots_per_period, 240);
+        assert_eq!(
+            schedule.encode().unwrap().as_slice(),
+            include_bytes!("../../docs/scheduler/sd-schedule-v1.bin")
+        );
+        assert!(
+            !crate::configuration::Settings::from_snapshot(&config)
+                .unwrap()
+                .audio
+                .enabled
+        );
     }
 }
 
-/// Bench defaults do not write configuration flash. An SD configuration still
-/// takes precedence under the normal Configuration Manager rules.
 #[cfg(feature = "scheduler-test-clock")]
+pub fn test_schedule_view() -> raylar_scheduler_service::ScheduleView<'static> {
+    // include_bytes! places the immutable object in the firmware's .rodata.
+    static BYTES: &[u8] = include_bytes!("fixtures/output-schedule-v1.bin");
+    raylar_scheduler_service::ScheduleView::new(BYTES, &crate::rpc::registry())
+        .expect("compiled fixture")
+}
+
+/// Host-side builder checks that the compiled flash object has the intended semantics.
+#[cfg(all(feature = "scheduler-test-clock", test))]
 pub fn test_schedule() -> raylar_scheduler_service::Schedule {
     use raylar_scheduler_service::{Repeat, Schedule};
     let registry = crate::rpc::registry();

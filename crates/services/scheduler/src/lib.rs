@@ -5,6 +5,8 @@
 mod calendar;
 mod model;
 mod service;
+mod view;
+pub use view::{ScheduleView, ViewCalls};
 
 pub use calendar::{position, Position, Repeat};
 pub use model::{

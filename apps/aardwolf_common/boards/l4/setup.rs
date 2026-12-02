@@ -15,13 +15,13 @@ pub struct Setup {
     pub old_log_length: u64,
     pub serial: u32,
     pub log_stream: StreamHandle,
-    pub schedule: Option<&'static raylar_scheduler_service::Schedule>,
+    pub schedule: Option<raylar_scheduler_service::ScheduleView<'static>>,
 }
 type Fs = FileSystem<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1>;
 pub async fn storage(
     sdmmc: &'static mut Sdmmc<'static>,
-    journal: &mut raylar_config_service::persistence::Journal<
-        raylar_config_service::l4::L4Flash<'_>,
+    journal: raylar_config_service::persistence::Journal<
+        raylar_config_service::l4::L4Flash<'static>,
     >,
     configuration_bytes: &mut [u8],
 ) -> Setup {
@@ -77,11 +77,11 @@ pub async fn storage(
 
 async fn load_configuration(
     fs: &mut Fs,
-    journal: &mut raylar_config_service::persistence::Journal<
-        raylar_config_service::l4::L4Flash<'_>,
+    mut journal: raylar_config_service::persistence::Journal<
+        raylar_config_service::l4::L4Flash<'static>,
     >,
     bytes: &mut [u8],
-) -> Option<&'static raylar_scheduler_service::Schedule> {
+) -> Option<raylar_scheduler_service::ScheduleView<'static>> {
     use raylar_config_service::{Error, SdInput, CONFIG_PATH, MAX_CONFIG_BYTES};
     assert!(bytes.len() >= MAX_CONFIG_BYTES);
     let input = match fs.exists(CONFIG_PATH).await {
@@ -117,7 +117,8 @@ async fn load_configuration(
             }
         },
     };
-    super::configuration::finalize(super::configuration::apply(input, journal))
+    let selected = super::configuration::apply(input, &mut journal);
+    super::configuration::finalize(journal, selected)
 }
 
 // File seek/read futures must not enlarge every setup poll, including the

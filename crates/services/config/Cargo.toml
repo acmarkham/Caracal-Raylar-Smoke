@@ -16,6 +16,7 @@ u5 = ["dep:embassy-stm32", "embassy-stm32/stm32u595vj"]
 l4 = ["dep:embassy-stm32", "embassy-stm32/stm32l476rg"]
 
 [dev-dependencies]
+raylar-time-service = { path = "../time", default-features = false }
 raylar-audio-service = { path = "../audio" }
 raylar-audio-recorder-service = { path = "../audiorecorder" }
 critical-section = { version = "1.2.0", features = ["std"] }

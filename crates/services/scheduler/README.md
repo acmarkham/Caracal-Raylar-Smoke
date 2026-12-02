@@ -1,10 +1,38 @@
 # UTC RPC scheduler
 
 `raylar-scheduler-service` implements the scheduler ADR without allocation or
-hardware ownership. Configuration supplies a validated `Schedule`; the caller
+hardware ownership. Configuration supplies a validated `ScheduleView`; the caller
 lends the shared RPC registry and live controls to each `Scheduler::poll` and
 consumes its `Event` values. Construction reports revision/checksum before GPS
 acquisition. Reconstructing the service (normally rebooting) clears hard faults.
+
+## Immutable flash objects
+
+Runtime schedules are immutable views of canonical serialized bytes in flash.
+`ScheduleView` contains only a slice (two machine words); it has no slot table,
+state array or command arena in RAM. Slot lookup and RPC chain traversal read
+the flash bytes directly. Only mutable execution state and the current call's
+decoded arguments occupy runtime RAM. The firmware checks/logs the active
+object's flash address, length and revision before execution.
+
+Configuration parsing, validation and transaction/recovery reporting may use
+temporary startup RAM. After the final SD/flash/default selection, the application
+consumes the journal into a `FrozenJournal` retaining the FLASH peripheral. It
+exposes shared reads without erase/write methods. The schedule borrows that owner,
+so the selected pages cannot be rewritten through the journal while executing.
+Updates require another startup transaction. `Report.record` identifies the exact
+applied generation, including rollback if a newer commit's final readback fails.
+
+The owned `Schedule` type is a construction/serialization helper for configuration
+and tests. Firmware no longer keeps one in a `StaticCell`. No format migration is
+required: existing format-1 `SCH1` records remain readable in place.
+
+The LED/beeper bench fixture is also flash resident: `include_bytes!` embeds its
+299 canonical bytes in `.rodata`. `scripts/generate_scheduler_fixture.py` produces
+that object, and a host test compares it with the normal schedule builder. Both
+board test adapters use the immutable object without persisting it over the
+user's configuration. `scripts/verify_flash_schedule.py` checks the logged device
+pointer against the matching firmware image and canonical fixture bytes.
 
 The common U5 and L4 applications load schedules at startup through the
 Configuration Manager. A missing SD file restores flash; a newly committed file
@@ -34,7 +62,7 @@ An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
   names use service-owned variant metadata, for example `recording.set_format("flac")`.
   Parsing validates available service-owned parameter constraints without
   invoking handlers. Arbitrary expressions, nested calls and trailing code fail.
-- GPS NMEA/PPS time must have been accepted before the first scheduled command.
+- In production, GPS NMEA/PPS time must have been accepted before the first scheduled command.
   Laboratory time cannot satisfy that gate. The existing Time Service permits
   synchronized and degraded holdover mappings; `Invalid` suspends transitions.
   The adapter polls clock validity/corrections at least once a second and waits
@@ -90,11 +118,12 @@ existing snapshot payload. Existing snapshots without that extension restore
 with scheduling disabled. The journal's independent record CRC and final commit
 marker continue protecting the entire configuration transaction.
 
-## Deferred test phase
+## Validation
 
 Tests cover UTC/calendar boundaries, GPS gating, suspension, corrections, chain
 order, hard/soft faults, canonical checksums, storage limits, flash restoration,
-replacement/disable and interrupted commits. Run them in the separate test phase:
+replacement/disable, interrupted commits, borrowed flash storage, corruption,
+and selection after post-commit readback failure. Run:
 
 ```powershell
 rtk cargo test -p raylar-scheduler-service -p raylar-config-service -p raylar-rpc-service -p aardwolf-common --lib --target x86_64-pc-windows-msvc --offline
@@ -102,3 +131,9 @@ rtk cargo test -p raylar-scheduler-service -p raylar-config-service -p raylar-rp
 
 Device qualification should exercise SD/flash boots on both boards, live enable
 changes, GPS acquisition/holdover, and syslog fault/transition records.
+
+For a real SD configuration with laboratory time, build with
+`scheduler-sd-test`. This preserves the normal SD/flash selection and persistence
+path. It is mutually exclusive with `scheduler-test-clock`, which uses the
+compiled output fixture. See the [U5 SD test report](../../../docs/scheduler/SD-CONFIG-20261202.md)
+and [input configuration](../../../docs/scheduler/sd-config.caracal).

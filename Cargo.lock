@@ -1541,6 +1541,7 @@ dependencies = [
  "raylar-audio-service",
  "raylar-rpc-service",
  "raylar-scheduler-service",
+ "raylar-time-service",
 ]
 
 [[package]]

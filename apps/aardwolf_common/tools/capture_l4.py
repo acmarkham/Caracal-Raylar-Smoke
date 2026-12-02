@@ -10,10 +10,12 @@ import signal
 import subprocess
 import threading
 import time
+import re
 
 parser=argparse.ArgumentParser()
 parser.add_argument('stage',help='Evidence filename prefix, e.g. bench-03')
-parser.add_argument('--mode',choices=['bench','continuous','fault','inspect','scheduler'],default='bench')
+parser.add_argument('--mode',choices=['bench','continuous','fault','inspect','scheduler','provision','scheduler-sd'],default='bench')
+parser.add_argument('--expected-revision',type=int,help='Required schedule revision for the SD test')
 parser.add_argument('--board',choices=['l4','u5'],default='l4')
 parser.add_argument('--probe',help='Explicit VID:PID:serial for the selected board')
 parser.add_argument('--speed',type=int,default=100,help='SWD clock in kHz')
@@ -31,6 +33,8 @@ if args.timeout_seconds is not None and args.timeout_seconds <= 0:
     parser.error('--timeout-seconds must be positive')
 if args.segments <= 0:
     parser.error('--segments must be positive')
+if args.mode == 'scheduler-sd' and args.expected_revision is None:
+    parser.error('--expected-revision is required for scheduler-sd')
 out=args.evidence_dir;out.mkdir(parents=True,exist_ok=True)
 # Freeze the image before opening USB. Later builds cannot change the image
 # associated with this capture or its decode metadata.
@@ -65,6 +69,8 @@ def read_output():
 threading.Thread(target=read_output,daemon=True).start()
 started=time.monotonic();passed=False;passed_at=None
 beeps=set()
+sd_selected=False
+flash_object=None
 try:
     with (out/(args.stage+'.log')).open('w',encoding='utf-8') as log:
         while time.monotonic()-started < timeout:
@@ -74,15 +80,24 @@ try:
                 continue
             if line is None:break
             log.write(line);log.flush();print(line.rstrip(),flush=True)
-            marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE'}[args.mode]
-            if args.mode == 'scheduler':
+            if 'configuration source="SdCard"' in line and 'sd_error="None"' in line and 'flash_error="None"' in line:
+                sd_selected=True
+            match=re.search(r'SCHEDULER flash object address=0x([0-9a-fA-F]+) bytes=(\d+) revision=(\d+)',line)
+            if match: flash_object={'address':int(match[1],16),'bytes':int(match[2]),'revision':int(match[3])}
+            marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE','provision':'SCHEDULER SD PROVISION PASS','scheduler-sd':'SCHEDULER SD COMPLETE'}[args.mode]
+            if args.mode in ('scheduler','scheduler-sd'):
                 for hz in (700,1000,1400):
                     if f'RPC BEEP hz={hz} ' in line: beeps.add(hz)
-                if len(beeps)==3 and not passed: passed=True;passed_at=time.monotonic()
+                ready=len(beeps)==3
+                if args.mode == 'scheduler-sd':
+                    ready=ready and sd_selected and flash_object is not None and flash_object['revision']==args.expected_revision and 0x083FC000<=flash_object['address']<0x08400000
+                if ready and not passed: passed=True;passed_at=time.monotonic()
             elif marker in line:passed=True;passed_at=time.monotonic()
             if args.mode != 'fault' and 'AARDWOLF L4 FAULT code=' in line:
                 passed=False;break
             if any(s in line for s in ['panicked at','AARDWOLF L4 FAIL','HardFault','AARDWOLF L4 panic']):
+                passed=False;break
+            if args.mode in ('scheduler','scheduler-sd','provision') and 'storage mount failed' in line:
                 passed=False;break
             if passed_at and time.monotonic()-passed_at>(12 if args.mode=='fault' else 3):break
 finally:
@@ -98,7 +113,7 @@ finally:
         record['console_stop_completed']=False;process.terminate()
     try:process.wait(timeout=10)
     except subprocess.TimeoutExpired:process.kill();process.wait()
-record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps)})
+record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps),'sd_selected':sd_selected,'flash_object':flash_object})
 (out/(args.stage+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(args.stage,'PASS' if passed else 'FAIL',flush=True)
 raise SystemExit(0 if passed else 1)

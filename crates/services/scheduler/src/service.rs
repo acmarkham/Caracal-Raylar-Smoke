@@ -1,4 +1,4 @@
-use crate::{position, Error, Phase, Position, Repeat, Result, Schedule};
+use crate::{position, Error, Phase, Position, Repeat, Result, ScheduleView};
 use raylar_rpc_service::{FaultSeverity, InvocationError, Registry};
 use raylar_time_service::UtcTimestamp;
 
@@ -70,30 +70,31 @@ pub enum Event {
 /// Reinitializing this object clears a latched hard fault and enters the state
 /// selected by the next valid GPS-derived clock reading.
 pub struct Scheduler<'a> {
-    schedule: Option<&'a Schedule>,
+    schedule: Option<ScheduleView<'a>>,
     status: Status,
     transitioned: bool,
 }
 
 impl<'a> Scheduler<'a> {
     pub fn new<C: ?Sized>(
-        schedule: Option<&'a Schedule>,
+        schedule: Option<ScheduleView<'a>>,
         registry: &Registry<'_, C>,
         observer: &mut impl FnMut(Event),
     ) -> Result<Self> {
         if let Some(schedule) = schedule {
-            schedule.validate(registry)?;
+            // Revalidate the immutable backing bytes against this RPC registry.
+            ScheduleView::new(schedule.as_bytes(), registry)?;
             observer(Event::Loaded {
-                format_version: schedule.format_version,
-                revision: schedule.revision,
-                checksum_crc32: schedule.checksum()?,
-                enabled: schedule.enabled,
-                repeat: schedule.repeat,
-                slots: schedule.slots_per_period,
+                format_version: schedule.format_version(),
+                revision: schedule.revision(),
+                checksum_crc32: schedule.checksum(),
+                enabled: schedule.enabled(),
+                repeat: schedule.repeat(),
+                slots: schedule.slots_per_period(),
                 states: schedule.state_count(),
             });
         }
-        let run = if schedule.is_some_and(|schedule| schedule.enabled) {
+        let run = if schedule.is_some_and(|schedule| schedule.enabled()) {
             observer(Event::WaitingForUtc);
             RunStatus::WaitingForUtc
         } else {
@@ -143,7 +144,7 @@ impl<'a> Scheduler<'a> {
             return Ok(());
         };
         let schedule = self.schedule.ok_or(Error::Corrupt)?;
-        let position = match position(schedule.repeat, schedule.slots_per_period, now) {
+        let position = match position(schedule.repeat(), schedule.slots_per_period(), now) {
             Ok(position) => position,
             Err(error) => {
                 self.status.run = RunStatus::Faulted;

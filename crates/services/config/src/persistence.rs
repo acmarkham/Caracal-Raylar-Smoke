@@ -31,11 +31,80 @@ pub trait FlashStorage {
     fn write(&mut self, slot: usize, offset: usize, input: &[u8]) -> Result<(), Error>;
 }
 
+/// Memory-mapped flash tied to the storage owner's borrow. Implementations must
+/// expose the same bytes as read(), and mutation requires exclusive ownership.
+pub trait MappedFlashStorage: FlashStorage {
+    fn mapped_slot(&self, slot: usize) -> Result<&[u8], Error>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RecordLocation {
+    pub generation: u64,
+    slot: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct Record {
     pub generation: u64,
     pub payload: Vec<u8, PAYLOAD_BYTES>,
     slot: usize,
+}
+impl Record {
+    pub fn location(&self) -> RecordLocation {
+        RecordLocation {
+            generation: self.generation,
+            slot: self.slot,
+        }
+    }
+}
+
+/// Owns the flash peripheral after startup transactions have finished. It has
+/// no erase/write API. Views borrow this owner, so its journal cannot be reused
+/// to overwrite an executing schedule, including the inactive erase slot.
+///
+/// ```compile_fail
+/// use raylar_config_service::persistence::{FrozenJournal, MappedFlashStorage};
+/// fn cannot_rewrite_active_flash<F: MappedFlashStorage>(mut journal: FrozenJournal<F>) {
+///     journal.persist(b"replacement").unwrap();
+/// }
+/// ```
+pub struct FrozenJournal<F> {
+    flash: F,
+    selected: Option<RecordLocation>,
+}
+impl<F: MappedFlashStorage> FrozenJournal<F> {
+    pub fn payload(&self) -> Result<Option<&[u8]>, Error> {
+        let Some(selected) = self.selected else {
+            return Ok(None);
+        };
+        let bytes = self
+            .flash
+            .mapped_slot(selected.slot)?
+            .get(..RECORD_BYTES)
+            .ok_or(Error::Capacity)?;
+        if &bytes[..8] != MAGIC
+            || bytes[8..10] != 1u16.to_le_bytes()
+            || &bytes[COMMIT..] != COMMITTED
+            || u64::from_le_bytes(bytes[12..20].try_into().unwrap()) != selected.generation
+            || record_crc(&bytes[..COMMIT]) != u32::from_le_bytes(bytes[20..24].try_into().unwrap())
+        {
+            return Err(Error::Verify);
+        }
+        let length = usize::from(u16::from_le_bytes(bytes[10..12].try_into().unwrap()));
+        if length > PAYLOAD_BYTES {
+            return Err(Error::Capacity);
+        }
+        Ok(Some(&bytes[HEADER..HEADER + length]))
+    }
+    pub fn schedule<C: ?Sized>(
+        &self,
+        registry: &Registry<'_, C>,
+    ) -> Result<Option<raylar_scheduler_service::ScheduleView<'_>>, Error> {
+        self.payload()?
+            .map(|bytes| Snapshot::view_schedule(bytes, registry))
+            .transpose()
+            .map(Option::flatten)
+    }
 }
 
 pub struct Journal<F> {
@@ -51,6 +120,12 @@ impl<F: FlashStorage> Journal<F> {
     }
     pub fn storage_mut(&mut self) -> &mut F {
         &mut self.flash
+    }
+    pub fn freeze(self, selected: Option<RecordLocation>) -> FrozenJournal<F> {
+        FrozenJournal {
+            flash: self.flash,
+            selected,
+        }
     }
 
     pub fn read_slot(&mut self, slot: usize) -> Result<Option<Record>, Error> {
@@ -91,13 +166,18 @@ impl<F: FlashStorage> Journal<F> {
     }
 
     pub fn persist(&mut self, payload: &[u8]) -> Result<(u64, bool), Error> {
+        self.persist_record(payload)
+            .map(|(record, changed)| (record.generation, changed))
+    }
+
+    pub fn persist_record(&mut self, payload: &[u8]) -> Result<(RecordLocation, bool), Error> {
         if payload.len() > PAYLOAD_BYTES {
             return Err(Error::Capacity);
         }
         let previous = self.latest()?;
         if let Some(record) = &previous {
             if record.payload.as_slice() == payload {
-                return Ok((record.generation, false));
+                return Ok((record.location(), false));
             }
         }
         let generation = previous.as_ref().map_or(Ok(1), |record| {
@@ -127,7 +207,7 @@ impl<F: FlashStorage> Journal<F> {
         if committed.generation != generation || committed.payload.as_slice() != payload {
             return Err(Error::Verify);
         }
-        Ok((generation, true))
+        Ok((committed.location(), true))
     }
 }
 
@@ -202,6 +282,33 @@ impl Snapshot {
     }
 
     pub fn decode<C: ?Sized>(bytes: &[u8], registry: &Registry<'_, C>) -> Result<Self, Error> {
+        let (mut snapshot, schedule) = Self::decode_parts(bytes, registry)?;
+        if let Some(bytes) = schedule {
+            snapshot.schedule = Some(
+                raylar_scheduler_service::Schedule::decode(bytes, registry)
+                    .map_err(|_| Error::Incompatible)?,
+            );
+        }
+        Ok(snapshot)
+    }
+
+    pub fn view_schedule<'a, C: ?Sized>(
+        bytes: &'a [u8],
+        registry: &Registry<'_, C>,
+    ) -> Result<Option<raylar_scheduler_service::ScheduleView<'a>>, Error> {
+        let (_, schedule) = Self::decode_parts(bytes, registry)?;
+        schedule
+            .map(|bytes| {
+                raylar_scheduler_service::ScheduleView::new(bytes, registry)
+                    .map_err(|_| Error::Incompatible)
+            })
+            .transpose()
+    }
+
+    fn decode_parts<'a, C: ?Sized>(
+        bytes: &'a [u8],
+        registry: &Registry<'_, C>,
+    ) -> Result<(Self, Option<&'a [u8]>), Error> {
         let mut cursor = Binary { bytes, position: 0 };
         let count = cursor.take(1)?[0] as usize;
         let mut snapshot = Self::default();
@@ -240,21 +347,19 @@ impl Snapshot {
                 .map_err(|_| Error::Incompatible)?;
         }
         // The optional extension preserves existing schedule-free snapshots.
+        let mut schedule = None;
         if cursor.position != bytes.len() {
             if cursor.take(4)? != b"SCH1" {
                 return Err(Error::Incompatible);
             }
             let length = u16::from_le_bytes(cursor.take(2)?.try_into().unwrap()) as usize;
-            snapshot.schedule = Some(
-                raylar_scheduler_service::Schedule::decode(cursor.take(length)?, registry)
-                    .map_err(|_| Error::Incompatible)?,
-            );
+            schedule = Some(cursor.take(length)?);
         }
         if cursor.position != bytes.len() {
             return Err(Error::Incompatible);
         }
         snapshot.plan(registry).map_err(|_| Error::Incompatible)?;
-        Ok(snapshot)
+        Ok((snapshot, schedule))
     }
 }
 

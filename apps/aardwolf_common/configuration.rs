@@ -70,17 +70,6 @@ impl Settings {
 }
 
 pub fn manager() -> ConfigurationManager {
-    #[cfg(feature = "scheduler-test-clock")]
-    {
-        let mut settings = Settings::compiled();
-        settings.audio.enabled = false;
-        return ConfigurationManager::new(
-            settings
-                .snapshot()
-                .with_schedule(crate::outputs::test_schedule()),
-        );
-    }
-    #[cfg(not(feature = "scheduler-test-clock"))]
     ConfigurationManager::new(Settings::compiled().snapshot())
 }
 
