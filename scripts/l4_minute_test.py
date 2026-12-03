@@ -12,7 +12,6 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     build = sub.add_parser('build-helper')
     build.add_argument('--config', type=Path)
-    build.add_argument('--config-path', default='/caracal.config')
     build.add_argument('--export', action='append', default=[])
     decode = sub.add_parser('extract')
     decode.add_argument('log', type=Path)
@@ -24,8 +23,7 @@ def main():
                     'AARDWOLF_SD_INSPECT_ONLY', 'AARDWOLF_SD_EXPORT_PATHS'):
             env.pop(key, None)
         if args.config:
-            env.update(AARDWOLF_SD_CONFIG_JSON=args.config.read_text(),
-                       AARDWOLF_SD_CONFIG_PATH=args.config_path)
+            env['AARDWOLF_SD_CONFIG_JSON'] = args.config.read_text()
         else:
             env['AARDWOLF_SD_INSPECT_ONLY'] = '1'
         env['AARDWOLF_SD_EXPORT_PATHS'] = ';'.join(args.export)

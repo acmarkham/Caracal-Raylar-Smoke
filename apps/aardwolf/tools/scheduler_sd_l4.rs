@@ -40,10 +40,7 @@ const CONFIG: &[u8] = match option_env!("AARDWOLF_SD_CONFIG_JSON") {
     Some(json) => json.as_bytes(),
     None => include_bytes!("../../../docs/scheduler/sd-config.caracal"),
 };
-const CONFIG_PATH: &str = match option_env!("AARDWOLF_SD_CONFIG_PATH") {
-    Some(path) => path,
-    None => "/config.caracal",
-};
+const CONFIG_PATH: &str = raylar_config_service::CONFIG_PATH;
 const BACKUP: &str = "/scheduler-l4-sd-before.bin";
 
 // Keep filesystem operation polling frames separate on the 32 KiB SRAM2 stack.

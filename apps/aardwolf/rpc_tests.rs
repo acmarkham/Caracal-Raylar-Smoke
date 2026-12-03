@@ -263,7 +263,7 @@ fn l4_minute_sd_config_gates_on_gps_and_dispatches_recording_across_hour_wrap() 
     use raylar_time_service::UtcTimestamp;
     let snapshot = manager()
         .resolve(
-            include_bytes!("../../docs/scheduler/l4-minute/caracal.config"),
+            include_bytes!("../../docs/scheduler/l4-minute/config.caracal"),
             &registry(),
             &Capabilities::L4,
         )

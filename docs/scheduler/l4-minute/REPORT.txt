@@ -3,6 +3,8 @@ L4 integrated minute recording test — 2026-12-03
 Application pipeline: PASS.
 Independent SD readback/FLAC decoding: pending ST-Link USB reconnect.
 
+Historical result: the firmware at the time accepted /caracal.config; current
+firmware reads only /config.caracal. The input fixture is now config.caracal.
 Installed SD file: /caracal.config (601 bytes), retained beside the older
 /config.caracal. The application gives /caracal.config precedence.
 Revision 2026120301; schedule CRC32 F0911D05; 60 hourly slots.

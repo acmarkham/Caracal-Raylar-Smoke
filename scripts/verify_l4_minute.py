@@ -38,7 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('capture', type=Path)
     parser.add_argument('manifest', type=Path)
-    parser.add_argument('--config', type=Path, default=Path('docs/scheduler/l4-minute/caracal.config'))
+    parser.add_argument('--config', type=Path, default=Path('docs/scheduler/l4-minute/config.caracal'))
     parser.add_argument('--journal', type=Path)
     parser.add_argument('--exports', type=Path)
     parser.add_argument('--flac', type=Path, default=Path('target/flac-tools/flac-1.5.0-win/Win64/flac.exe'))
@@ -103,7 +103,7 @@ def main():
         result['journal'] = dict(crc_valid=True, schedule_matches_config=True,
                                  generation=struct.unpack_from('<Q', record, 12)[0])
     if args.exports:
-        assert (args.exports / 'caracal.config').read_bytes() == args.config.read_bytes()
+        assert (args.exports / 'config.caracal').read_bytes() == args.config.read_bytes()
         syslog = (args.exports / 'syslog.txt').read_bytes()
         startup = re.search(r'old_syslog_bytes=(\d+)', log)
         assert startup

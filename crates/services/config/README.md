@@ -5,7 +5,7 @@ Services opt their RPC setters into configuration with service-owned metadata. T
 application supplies complete compiled defaults, a non-mutating whole-snapshot
 validator, the normal RPC context and a two-slot `FlashStorage` implementation.
 
-On U5 place `config.caracal` at the SD root, for example:
+On U5 and L4 place `config.caracal` at the SD root, for example:
 
 ```json
 {

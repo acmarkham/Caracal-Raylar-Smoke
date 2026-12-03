@@ -126,10 +126,9 @@ The service crates continue to own codecs, containers, time estimation, GPS
 management, logging and filesystem services.
 
 Both common firmware variants also load persistent UTC RPC schedules from
-`config.caracal`. L4 also accepts `/caracal.config`, with that spelling taking
-precedence when both files exist. Its `audio.channel_count` selects mono (`1`)
+`/config.caracal` on the SD card. L4's `audio.channel_count` selects mono (`1`)
 or quad (`4`) FLAC at 16 kHz; no compile-time mono feature is required.
-See the [minute-cycle configuration](../../docs/scheduler/l4-minute/caracal.config).
+See the [minute-cycle configuration](../../docs/scheduler/l4-minute/config.caracal).
 The L4 bench card-detect bypass can be used with real GPS; simulated time must
 be selected separately with `scheduler-sd-test`.
 See the [scheduler service](../../crates/services/scheduler/README.md)
