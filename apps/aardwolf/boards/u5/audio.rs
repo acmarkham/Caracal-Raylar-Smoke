@@ -9,7 +9,7 @@ use defmt::{error, unwrap};
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Instant, Timer};
 use raylar_audio_recorder_service::{flac_frame_capacity, AudioRecorderError, TimeMetadataSource};
-use raylar_audio_service::{decimation::PcmFilter, QualityProfile};
+use raylar_audio_service::QualityProfile;
 use raylar_audiosource::{AudioFormat, AudioSource};
 use raylar_board_v1p0::{PdmMicArray, PdmMicDma};
 use raylar_drivers::mic_array::stm32::{DmaChannels, Pins, Stm32MicrophoneDriver};
@@ -225,8 +225,6 @@ async fn capture_task(driver: Stm32MonoMicrophoneDriver<'static, DMA_SAMPLES>) -
 async fn forward_task(log: Log) -> ! {
     let profile = profile();
     let channel_count = super::configuration::settings().audio.channel_count as usize;
-    let mut filters: [PcmFilter; 6] = core::array::from_fn(|_| PcmFilter::new(&profile));
-    let mut output = [0i32; HALF_SAMPLES * 6];
     let mut frames = unwrap!(MICROPHONES.frame_receiver());
     let mut previous = 0u64;
     let mut previous_origin = 0u64;
@@ -255,7 +253,6 @@ async fn forward_task(log: Log) -> ! {
                 // existing fail/close-prefix behavior for this unquantified loss.
                 AUDIO.report_discontinuity(0);
                 timeline.reset();
-                filters = core::array::from_fn(|_| PcmFilter::new(&profile));
                 CAPTURE_RESTARTS.fetch_add(1, Ordering::Relaxed);
                 let _ = log_warn!(
                     log,
@@ -269,7 +266,6 @@ async fn forward_task(log: Log) -> ! {
             continue;
         }
         if previous != 0 && state.sequence > previous + 1 {
-            filters = core::array::from_fn(|_| PcmFilter::new(&profile));
             CAPTURE_MISSING_FRAMES.fetch_add(
                 (state.sequence - previous - 1)
                     .saturating_mul(HALF_SAMPLES as u64)
@@ -297,29 +293,24 @@ async fn forward_task(log: Log) -> ! {
             AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
             continue;
         }
-        let filter_started = Instant::now();
-        let mut length = 0;
-        for frame in 0..channels[0].len() {
-            for channel in 0..channel_count {
-                if let Some(value) = filters[channel].push((channels[channel][frame] as i32) >> 8) {
-                    output[length] = value;
-                    length += 1;
-                }
-            }
-        }
+        // MDF has already decimated and high-pass filtered every channel.
+        // Only interleave and unpack signed 24-bit DMA words here.
+        let length = channels[0].len() * channel_count;
         let ticks = state.started_at_ticks
             + (state.sequence - 1) * HALF_SAMPLES as u64 * 1_000_000
                 / u64::from(profile.capture.sample_rate.hz());
         if AUDIO_PACKETS.load(Ordering::Relaxed) < 3 {
             defmt::info!(
-                "audio filter channels={} input_frames={} output_scalars={} elapsed_us={}",
+                "audio hardware_filter=true channels={} rate={} input_frames={} output_scalars={}",
                 channel_count,
+                profile.output_rate_hz,
                 channels[0].len(),
-                length,
-                filter_started.elapsed().as_micros()
+                length
             );
         }
-        match timeline.publish(&AUDIO, length, ticks, |index| output[index]) {
+        match timeline.publish(&AUDIO, length, ticks, |index| {
+            (channels[index % channel_count][index / channel_count] as i32) >> 8
+        }) {
             Err(_) => {
                 AUDIO.report_discontinuity(0);
                 timeline.reset();
@@ -328,7 +319,8 @@ async fn forward_task(log: Log) -> ! {
             Ok(packet) => {
                 #[cfg(feature = "bench-u5-matrix")]
                 if RECORDING.load(Ordering::Relaxed) {
-                    MATRIX_PEAK_BACKLOG.fetch_max(AUDIO.maximum_reader_backlog() as u32, Ordering::Relaxed);
+                    MATRIX_PEAK_BACKLOG
+                        .fetch_max(AUDIO.maximum_reader_backlog() as u32, Ordering::Relaxed);
                 }
                 if packet.missing_frames != 0 {
                     let _ = log_warn!(log,"audio_gap reason=capture first_source_frame={} frames={} fill=zero_all_channels",packet.first_frame-packet.missing_frames,packet.missing_frames);
@@ -468,7 +460,9 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                 break;
             }
             #[cfg(feature = "bench-u5-matrix")]
-            if matrix_started.elapsed().as_secs() >= u64::from(super::configuration::matrix_profile()[5]) {
+            if matrix_started.elapsed().as_secs()
+                >= u64::from(super::configuration::matrix_profile()[5])
+            {
                 break;
             }
         }
@@ -492,7 +486,11 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
         #[cfg(feature = "bench-u5-matrix")]
         {
             MICROPHONES.set_enabled(false);
-            defmt::info!("U5 MATRIX BUFFER producer_peak_scalars={} capacity_scalars={}", MATRIX_PEAK_BACKLOG.load(Ordering::Relaxed), CAPACITY);
+            defmt::info!(
+                "U5 MATRIX BUFFER producer_peak_scalars={} capacity_scalars={}",
+                MATRIX_PEAK_BACKLOG.load(Ordering::Relaxed),
+                CAPACITY
+            );
             Timer::after_secs(3).await; // Drain the normal syslog/checkpoint path.
             defmt::info!("U5 MATRIX COMPLETE errors={} losses={} capture_restarts={} missing_capture_frames={} encoded_frames={} closed_files={} backend_bytes={} flags={}",
                 AUDIO_ERRORS.load(Ordering::Relaxed), AUDIO_LOSSES.load(Ordering::Relaxed),

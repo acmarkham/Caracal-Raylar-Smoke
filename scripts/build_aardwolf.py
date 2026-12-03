@@ -30,7 +30,7 @@ def main():
     extras = {b: set(filter(None, getattr(a, b + '_features').replace(' ', ',').split(','))) for b in BOARDS}
     allowed_shared={'local-time','strict-audio','scheduler-test-clock','scheduler-sd-test'}
     allowed_l4={'bench-gps-cycle','bench-audio-ui','bench-codec','bench-local-time','bench-glitches','inspect-syslog','bench-sd-detect-bypass'}
-    allowed_u5={'bench-external-power','bench-rx-beep','trustzone-secure','software-dc-blocker','bench-u5-matrix'}
+    allowed_u5={'bench-external-power','bench-rx-beep','trustzone-secure','bench-u5-matrix'}
     if shared - allowed_shared or extras['l4'] - allowed_l4 or extras['u5'] - allowed_u5:
         p.error('Unsupported feature or board override; select hardware with --board and documented optional features separately')
     if a.local_time: shared.add('local-time')

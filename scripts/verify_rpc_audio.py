@@ -28,6 +28,19 @@ def verify(log, destination, partial=False):
                 raise AssertionError(f'target error: {line.strip()}')
             if 'RPC AUDIO ALL PASS' in line:
                 all_pass = True
+            match = re.search(r'RPC AUDIO PROFILE rate=(\d+) capture=(\d+) pdm=(\d+) cic=(\d+) sinc=(\d+) reshape=4 hardware_hpf=true scale=(\d+)', line)
+            if match:
+                rate, capture, pdm, cic, sinc, scale = map(int, match.groups())
+                assert rate in RATES and capture == rate
+                assert sinc in (4, 5) and cic <= {4: 76, 5: 32}[sinc]
+                assert pdm == rate * cic * 4 and (cic ** sinc - 1).bit_length() + 1 <= 26
+                assert any(lo <= pdm <= hi for lo, hi in (
+                    (380_000, 640_000), (730_000, 1_020_000), (1_170_000, 1_700_000),
+                    (1_900_000, 2_600_000), (2_900_000, 3_400_000)))
+                profiles[rate] = dict(capture_rate_hz=capture, pdm_clock_hz=pdm, cic_decimation=cic,
+                                      sinc=sinc, reshape_decimation=4, hardware_hpf=True,
+                                      software_filtering=False, scale_bits=scale)
+            # Keep old retained logs verifiable, labelling their retired DSP path.
             match = re.search(r'RPC AUDIO PROFILE rate=(\d+) capture=(\d+) pdm=(\d+) cic=(\d+) sinc=5 reshape=4 fir=(\d+) scale=(\d+)', line)
             if match:
                 rate, capture, pdm, cic, fir, scale = map(int, match.groups())
@@ -35,7 +48,8 @@ def verify(log, destination, partial=False):
                 assert pdm == capture * cic * 4 and cic <= 32
                 assert 1_900_000 <= pdm <= 2_600_000 or 2_900_000 <= pdm <= 3_400_000
                 profiles[rate] = dict(capture_rate_hz=capture, pdm_clock_hz=pdm, cic_decimation=cic,
-                                      sinc=5, reshape_decimation=4, fir_decimation=fir, scale_bits=scale)
+                                      sinc=5, reshape_decimation=4, fir_decimation=fir, scale_bits=scale,
+                                      software_filtering=True)
             match = re.search(r'RPC AUDIO RECORDED rate=(\d+) samples=(\d+) elapsed_ms=(\d+) pcm_fnv32=([0-9a-f]+)', line)
             if match:
                 rate, samples, elapsed, checksum = match.groups()
@@ -58,6 +72,7 @@ def verify(log, destination, partial=False):
     if not partial:
         assert all_pass, 'missing final target PASS'
         assert set(complete) == set(RATES), f'missing rates: {set(RATES) - set(complete)}'
+        assert set(profiles) == set(RATES), 'missing hardware/profile evidence'
     reports = []
     for rate in sorted(complete):
         data = files[rate]
@@ -98,7 +113,9 @@ def verify(log, destination, partial=False):
     result = dict(log=str(log), complete=len(reports) == 7 and all_pass,
                   timestamp_source='host-provided laboratory time; GNSS not used',
                   elf_sha256=hashlib.sha256(elf.read_bytes()).hexdigest() if elf.exists() else None,
-                  filter='SINC5 + reshape /4 + halfband FIR as required + 5 Hz DC blocker', recordings=reports)
+                  filter=('hardware CIC + reshape /4 + HPF' if profiles and all(
+                      not p['software_filtering'] for p in profiles.values()) else 'historical software-filtered profiles'),
+                  recordings=reports)
     (destination / 'validation.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
     (destination.parent / 'target-summary.log').write_text(''.join(summary), encoding='utf-8')
     return result

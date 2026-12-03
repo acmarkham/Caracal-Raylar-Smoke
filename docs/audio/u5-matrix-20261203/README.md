@@ -1,5 +1,7 @@
 # U5 audio scheduling measurements — 2026-12-03
 
+**Historical software-filtered profiles:** superseded by the [hardware-only profiles and retest](../u5-hardware-only-20261203/README.md). CPU measurements and policy exclusions below apply to the old firmware.
+
 Coverage: **28/28 combinations tested**. All requested combinations were exercised.
 
 Measured on the connected Raylar U5 with the existing MIC1 reference and CRCL companions. For six channels, WAV means MIC1 WAV plus five CRCL channels; FLAC means MIC1 FLAC plus five CRCL channels.

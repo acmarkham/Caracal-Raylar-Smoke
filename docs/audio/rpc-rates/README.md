@@ -6,14 +6,11 @@ reported capture errors, successful SD readback and strict desktop decoding,
 and matching captured/decoded PCM checksums. The target reported
 `RPC AUDIO ALL PASS rates=7 seconds=420`.
 
-The [Audio ADR](../../../SpecAndDesign/ADR/services/audio/Service%20Audio.md)
-defines the SINC5/reshape profiles and integer FIR decimation. Since 2026-12-01,
-DC blocking defaults to the hardware HPF; the `software-dc-blocker` Cargo feature
-on `raylar-audio-service` restores the fixed 5 Hz software blocker used in the
-2026-11-30 recordings below. Those recordings validate the previous software
-mode, not the new hardware default. Rate changes use the shared application RPC
-registry and the real `Stm32AudioControl` backend, between stopped recording
-sessions.
+The recordings below are historical evidence for the previous software-filtered
+profiles. As of 2026-12-03, the [Audio ADR](../../../SpecAndDesign/ADR/services/audio/Service%20Audio.md)
+requires hardware-only filtering at every supported rate. The software FIR and
+DC-blocker feature have been removed. See the [hardware-only retest](../u5-hardware-only-20261203/README.md)
+for current evidence. The RPC test now uses the same direct hardware profiles.
 
 The target test records **60 seconds of mono, 24-bit FLAC at each rate** on the
 connected Raylar U5 board's SD card. An independent AudioSource reader hashes the
@@ -50,7 +47,6 @@ To repeat desktop verification without flashing:
 
 ```powershell
 rtk proxy python scripts/verify_rpc_audio.py --log .probe-rs-logs/<session>/target.log
-rtk proxy python scripts/audio_rate_filter.py
 ```
 
 ## Recordings and evidence
@@ -80,8 +76,9 @@ rtk cargo test -p raylar-drivers --lib mic_array --target x86_64-pc-windows-msvc
 rtk cargo test -p aardwolf --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline
 ```
 
-These pass 66 service/application tests, 9 microphone-driver tests and 26 tests
-with the L4 profile. Both U5 and L4 common-firmware release builds also pass.
+The original validation passed 66 service/application tests, 9 microphone-driver
+tests and 26 tests with the L4 profile. Current hardware-only validation counts
+and build results are in the [retest report](../u5-hardware-only-20261203/README.md).
 The wider driver test suite has an unrelated existing failure in
 `gps::framer::tests::frames_sentence`; dependency-wide strict Clippy also reports
 existing GPS/identity/storage warnings. Clippy on the audio service itself passes.

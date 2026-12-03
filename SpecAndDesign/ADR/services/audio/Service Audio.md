@@ -456,76 +456,38 @@ the [static RPC service](../rpc/Service%20RPC.md). Supported output rates are
 sessions. The Audio Service owns capture configuration and PCM conversion; the
 Audio Recorder continues to own containers and recording boundaries.
 
-## Definition of the quality preference
+## Hardware-only filtering (2026-12-03)
 
-For the U5 board's existing **96 MHz PLL3-Q MDF kernel**, choose profiles in this
-order: exact requested rate; full-scale-safe CIC arithmetic; SINC5 with the
-reshape filter enabled; microphone high-performance mode; then the largest exact
-CIC decimation satisfying those constraints. Keep that kernel clock stable so a
-sampling-rate RPC does not disturb other clock consumers.
+Use only MDF/DFSDM hardware filtering for capture. Software FIR decimation and
+software high-pass/DC blocking are prohibited. The previous software halfband
+implementation, coefficients, generator and DC-blocker build feature are removed.
+The U5 retains its 96 MHz PLL3-Q MDF kernel and generates the exact requested
+PCM rate in hardware, using CIC, reshape /4 and the hardware HPF on every channel.
 
-ST's [AN5795 hardware-filter discussion](https://www.st.com/content/st_com/en/technical-documents/an5795-how-to-use-multifunction-digital-filter-mdf-to-capture-sound-on-stm32-mcus-stmicroelectronics_asset/chunk-003-topic-an5795-full-hardware-configuration.html)
-documents the full-scale SINC5 limit of 32 and the reshape filter's useful-band
-and rejection benefits. Do not reuse the legacy SINC5/R50 exception for these
-profiles: attenuation after the CIC cannot recover a wrapped CIC result.
-The [IM69D129FV01 datasheet](https://www.infineon.com/assets/row/public/documents/30/49/infineon-im69d129f-datasheet-en.pdf)
-specifies separate high-performance clock bands of 1.9–2.6 and 2.9–3.4 MHz;
-the gap between them must not be treated as a valid operating range.
-
-At the lower output rates, keeping the microphones in high-performance mode
-requires a higher hardware PCM rate followed by an antialias filter. Merely
-discarding PCM samples would alias microphone noise and out-of-band signals.
-Keeping high-performance PDM capture at the lower rates consumes more power
-than the legacy low-power microphone presets; this profile explicitly prioritises
-audio quality.
-
-| Output kHz | Hardware PCM kHz | PDM MHz | SINC5 decimation | Reshape | Software FIR decimation | CIC scale dB |
+| Output / hardware PCM kHz | PDM MHz | CIC | Decimation | Reshape | Scale dB | Hardware HPF Hz |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | 32 | 3.2 | 25 | /4 | /16 | −18.1 |
-| 4 | 32 | 3.2 | 25 | /4 | /8 | −18.1 |
-| 8 | 32 | 3.2 | 25 | /4 | /4 | −18.1 |
-| 16 | 32 | 3.2 | 25 | /4 | /2 | −18.1 |
-| 32 | 32 | 3.2 | 25 | /4 | /1 | −18.1 |
-| 48 | 48 | 1.92 | 10 | /4 | /1 | +21.6 |
-| 96 | 96 | 1.92 | 5 | /4 | /1 | +51.7 |
+| 2 | 0.4 | SINC4 | 50 | /4 | -14.5 | 1.25 |
+| 4 | 0.8 | SINC4 | 50 | /4 | -14.5 | 2.5 |
+| 8 | 1.6 | SINC4 | 50 | /4 | -14.5 | 5 |
+| 16 | 3.2 | SINC4 | 50 | /4 | -14.5 | 10 |
+| 32 | 3.2 | SINC5 | 25 | /4 | -18.1 | 20 |
+| 48 | 1.92 | SINC5 | 10 | /4 | +21.6 | 30 |
+| 96 | 1.92 | SINC5 | 5 | /4 | +51.7 | 60 |
 
-The 32 kHz capture family uses PROCDIV=/2 and CCKDIV=/15. The 48/96 kHz
-profiles use PROCDIV=/5 and CCKDIV=/10. CCKDIV has only four bits (/1–16), so
-the effective total divider of 50 must be factored across both fields; writing
-25 into CCKDIV would truncate it and run the microphones at the wrong rate.
+CIC widths remain at or below 26 bits, without relying on legacy over-width
+exceptions. SINC4/R50 uses 24 bits; SINC5/R25 uses 25. Scale changes approximately
+compensate the different CIC gains. The hardware HPF uses its lowest cutoff,
+0.000625 times the PCM rate, as described in ST's
+[AN5795](https://www.st.com/resource/en/application_note/dm00869293-.pdf).
+The 2/4/8 kHz profiles use the microphone's supported lower clock bands;
+the 16/32/48/96 kHz profiles use high-performance clock bands. Lower-rate
+microphone performance and hardware filter responses differ from the retired
+32 kHz software-decimated profiles; no calibrated acoustic equivalence is claimed.
 
-The different SCALE settings approximately compensate the `R^5` CIC gains while
-retaining approximately 7 dB of signed-24-bit output headroom, rather than adding
-rate-dependent recording gain. Both PDM clock choices are high-performance modes.
-The 48/96 kHz profiles use 1.92 MHz because the fixed 96 MHz kernel and integer
-dividers cannot generate an exact 3.072 MHz PDM clock. These are quality choices
-under the stated clock constraints, not a claim that every possible clock tree
-or filter design has been acoustically optimized.
-
-Software decimation consists of up to four cascaded /2 stages. Each uses a
-symmetric 95-tap Kaiser halfband FIR, unity DC gain and Q30 coefficients with
-64-bit accumulation. The checked-in coefficients are generated and verified by
-`scripts/audio_rate_filter.py`: each stage has less than 0.002 dB ripple through
-0.20 cycles/input and more than 85 dB rejection from 0.30 cycles/input. Stages
-retain their state across DMA blocks. The retained low-rate passband extends
-through 0.4 times the output rate; the transition band is centred on the new
-Nyquist limit. This filtering precedes FLAC encoding and is the defined PCM conversion;
-FLAC preserves the resulting integer samples exactly.
-
-Default to the hardware HPF for these profiles (updated 2026-12-01). Its lowest
-corner is proportional to hardware PCM rate: approximately 20 Hz for the 32 kHz
-capture family, 30 Hz at 48 kHz and 60 Hz at 96 kHz. Accept this higher rolloff
-to avoid software DC-blocking work. The `software-dc-blocker` Cargo feature on
-`raylar-audio-service` bypasses the hardware HPF and restores the fixed 5 Hz,
-integer one-pole IIR DC blocker after PCM decimation. The common application
-forwards the same feature; the selection applies to startup and RPC rate changes.
-`PcmFilter` follows the profile's hardware HPF flag so only one DC-blocking stage
-is active. FIR antialias decimation remains necessary for lower output rates in
-both modes. Keep at least one second of
-preroll out of the recorded files so microphone startup, FIR history and DC
-estimation can settle. SATF/CKABF status is acknowledged after publication so a
-startup flag does not remain latched through every subsequent frame; fresh
-saturation and DMA/reshape overruns during a recording fail validation.
+Factor clock division across PROCDIV and CCKDIV: the latter has only four bits.
+DMA forwarding only unpacks signed 24-bit words and interleaves channels.
+Keep at least one second of preroll for microphone and hardware HPF settling.
+L4 supports fixed 16 kHz DFSDM hardware decimation and has no software filtering.
 
 ## Changing rate without mixing formats
 
@@ -539,8 +501,8 @@ saturation and DMA/reshape overruns during a recording fail validation.
    the validated configuration for the next capture epoch. Rejected changes
    preserve the current configuration.
 4. Invoke `audio.set_enabled(true)`. The DMA owner applies the configuration before
-   starting filters. The PCM producer resets its per-channel FIR/DC state for
-   the new epoch and publishes timestamps at the new **output** rate.
+   starting hardware filters. The PCM producer resets its timeline for the
+   new epoch and publishes timestamps at the new **output** rate.
 5. After preroll, create a new recorder whose codec rate matches AudioSource and
    invoke `recording.set_format(RecordingFormat::Flac)` before starting it.
 
@@ -556,18 +518,11 @@ these profiles.
 
 The [Configuration Manager](../config/service%20config.md) selects the U5 output
 rate, channel count, enabled state and recording container before capture or
-recorder workers start. The same quality profiles and per-channel PCM filters
-are used for mono and synchronous array capture. Board policy rejects combined
-settings beyond the admitted resource budget before any setter executes.
-
-The FIR implementation uses mirrored history and the 24 nonzero symmetric tap
-pairs. A checked 32-bit pair sum uses native 32-by-32 multiplication; a cold
-wide-arithmetic path retains exact behavior for arbitrary full-width inputs.
-Host tests compare every output against direct 95-tap convolution across ring
-wraps and overflow cases. Filter coefficients, rounding and signal response are
-unchanged. STM32 streaming kernels reside in `.data.audio_filter`, copied to
-executable SRAM by normal Cortex-M startup, to avoid flash wait states consuming
-the array's capture/encoding budget.
+recorder workers start. The same hardware profiles are used for mono and synchronous array capture.
+Board policy admits up to 96,000 interleaved scalar samples/second on U5.
+The obsolete software FIR work budget is removed, allowing six channels at
+2, 4, 8 and 16 kHz. Higher six-channel rates remain outside the storage budget.
+Admission is not a long-duration reliability qualification.
 
 ## RPC recording acceptance test
 

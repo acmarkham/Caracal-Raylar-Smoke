@@ -6,7 +6,6 @@
 use raylar_audiosource::AudioFormat;
 use raylar_rpc_service::{ControlError, ControlResult};
 
-pub mod decimation;
 pub mod rpc;
 pub mod startup;
 #[cfg(feature = "stm32")]

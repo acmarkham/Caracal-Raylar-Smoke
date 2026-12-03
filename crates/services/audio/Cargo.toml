@@ -15,4 +15,3 @@ critical-section = { version = "1.2.0", features = ["std"] }
 [features]
 default = []
 stm32 = ["raylar-drivers/stm32"]
-software-dc-blocker = ["raylar-drivers/software-dc-blocker"]

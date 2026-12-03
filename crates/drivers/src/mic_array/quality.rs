@@ -1,6 +1,6 @@
-//! Quality-first, exact-rate profiles for the existing 96 MHz MDF clock.
-//! SINC5 stays within the full-scale CIC limit (R <= 32), reshape /4 remains
-//! enabled, and PDM stays in the microphone's high-performance clock bands.
+//! Hardware-only, exact-rate profiles for the existing 96 MHz MDF clock.
+//! CIC, reshape /4 and HPF all run in the MDF. DMA PCM is already at the
+//! requested output rate; no software decimation or DC blocking is permitted.
 
 use super::{
     CicScale, Decimation, Error, MdfKernelClock, MicrophoneConfig, MicrophoneMode,
@@ -13,22 +13,56 @@ pub const RATES: [u32; 7] = [2_000, 4_000, 8_000, 16_000, 32_000, 48_000, 96_000
 pub struct QualityProfile {
     pub output_rate_hz: u32,
     pub capture: MicrophoneConfig,
-    /// Power-of-two FIR decimation after the hardware filter.
-    pub software_decimation: u8,
 }
 
 impl QualityProfile {
-    /// Use the hardware HPF by default, accepting its rate-dependent corner.
-    /// `software-dc-blocker` opts into the audio service's 5 Hz software path.
+    /// Select an exact hardware output rate and enable the hardware HPF.
+    /// Lower rates use the microphone's supported lower clock bands rather
+    /// than capturing faster PCM and decimating it in software.
     pub fn new(output_rate_hz: u32, mode: MicrophoneMode) -> Result<Self, Error> {
-        let (rate, decimation, scale, software_decimation) = match output_rate_hz {
-            2_000 => (SampleRate::Hz32000, 25, CicScale::DbMinus18_1, 16),
-            4_000 => (SampleRate::Hz32000, 25, CicScale::DbMinus18_1, 8),
-            8_000 => (SampleRate::Hz32000, 25, CicScale::DbMinus18_1, 4),
-            16_000 => (SampleRate::Hz32000, 25, CicScale::DbMinus18_1, 2),
-            32_000 => (SampleRate::Hz32000, 25, CicScale::DbMinus18_1, 1),
-            48_000 => (SampleRate::Hz48000, 10, CicScale::DbPlus21_6, 1),
-            96_000 => (SampleRate::Hz96000, 5, CicScale::DbPlus51_7, 1),
+        let (rate, sinc, decimation, scale) = match output_rate_hz {
+            2_000 => (
+                SampleRate::Hz2000,
+                SincFilter::Sinc4,
+                50,
+                CicScale::DbMinus14_5,
+            ),
+            4_000 => (
+                SampleRate::Hz4000,
+                SincFilter::Sinc4,
+                50,
+                CicScale::DbMinus14_5,
+            ),
+            8_000 => (
+                SampleRate::Hz8000,
+                SincFilter::Sinc4,
+                50,
+                CicScale::DbMinus14_5,
+            ),
+            16_000 => (
+                SampleRate::Hz16000,
+                SincFilter::Sinc4,
+                50,
+                CicScale::DbMinus14_5,
+            ),
+            32_000 => (
+                SampleRate::Hz32000,
+                SincFilter::Sinc5,
+                25,
+                CicScale::DbMinus18_1,
+            ),
+            48_000 => (
+                SampleRate::Hz48000,
+                SincFilter::Sinc5,
+                10,
+                CicScale::DbPlus21_6,
+            ),
+            96_000 => (
+                SampleRate::Hz96000,
+                SincFilter::Sinc5,
+                5,
+                CicScale::DbPlus51_7,
+            ),
             _ => return Err(Error::UnsupportedSampleRate),
         };
         Ok(Self {
@@ -37,16 +71,13 @@ impl QualityProfile {
                 mode,
                 sample_rate: rate,
                 decimation: Decimation::Ratio(decimation),
-                sinc_filter: SincFilter::Sinc5,
+                sinc_filter: sinc,
                 reshape_filter: ReshapeFilter::DecimateBy4,
                 cic_scale: scale,
                 kernel_clock: MdfKernelClock::Pll3Q96Mhz,
-                // The hardware HPF corner scales with capture rate (20/30/60
-                // Hz). Software DC blocking is an explicit build-time opt-in.
-                high_pass_filter: !cfg!(feature = "software-dc-blocker"),
+                high_pass_filter: true,
                 ..MicrophoneConfig::from_preset(MicrophonePreset::ReferenceSinc5_16Khz)
             },
-            software_decimation,
         })
     }
 }
@@ -56,15 +87,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_rates_are_exact_full_scale_safe_and_use_high_performance_pdm() {
+    fn all_rates_are_exact_full_scale_safe_and_hardware_filtered() {
         for rate in RATES {
             let profile = QualityProfile::new(rate, MicrophoneMode::Mono).unwrap();
             let Decimation::Ratio(cic) = profile.capture.decimation else {
                 panic!()
             };
-            assert!(super::super::cic_output_bits(SincFilter::Sinc5, cic) <= 26);
+            assert!(cic <= profile.capture.sinc_filter.max_pdm_decimation());
+            assert!(super::super::cic_output_bits(profile.capture.sinc_filter, cic) <= 26);
             let pdm = profile.capture.sample_rate.hz() * u32::from(cic) * 4;
-            assert!(matches!(pdm, 1_900_000..=2_600_000 | 2_900_000..=3_400_000));
+            assert!(
+                matches!(pdm, 380_000..=640_000 | 730_000..=1_020_000 | 1_170_000..=1_700_000 | 1_900_000..=2_600_000 | 2_900_000..=3_400_000)
+            );
             assert_eq!(96_000_000 % (2 * pdm), 0);
             let total = (96_000_000 / pdm) as u16;
             let (processing, output) = super::super::mdf_clock_dividers(total).unwrap();
@@ -75,16 +109,10 @@ mod tests {
             let actual_pdm =
                 96_000_000 / (((register >> 24) & 127) + 1) / (((register >> 16) & 15) + 1);
             assert_eq!(actual_pdm, pdm);
-            assert_eq!(
-                profile.capture.sample_rate.hz() / u32::from(profile.software_decimation),
-                rate
-            );
-            assert_eq!(profile.capture.sinc_filter, SincFilter::Sinc5);
+            assert_eq!(actual_pdm / u32::from(cic) / 4, rate);
+            assert_eq!(profile.capture.sample_rate.hz(), rate);
             assert_eq!(profile.capture.reshape_filter, ReshapeFilter::DecimateBy4);
-            assert_eq!(
-                profile.capture.high_pass_filter,
-                !cfg!(feature = "software-dc-blocker")
-            );
+            assert!(profile.capture.high_pass_filter);
         }
     }
 

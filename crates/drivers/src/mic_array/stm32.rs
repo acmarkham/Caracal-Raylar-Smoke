@@ -1026,6 +1026,27 @@ mod tests {
     }
 
     #[test]
+    fn hardware_profiles_resolve_exactly_for_every_rate_and_channel_mode() {
+        for mode in [MicrophoneMode::Mono, MicrophoneMode::Hexaphonic] {
+            for rate in super::super::quality::RATES {
+                let profile = super::super::quality::QualityProfile::new(rate, mode).unwrap();
+                let resolved = resolve_config(profile.capture).unwrap();
+                assert_eq!(resolved.actual_sample_rate_hz, rate);
+                assert_eq!(
+                    resolved.microphone_clock_hz / u32::from(resolved.total_decimation),
+                    rate
+                );
+                assert!(resolved.cic_output_bits <= 26);
+                assert!(resolved.requested.high_pass_filter);
+                assert_eq!(
+                    resolved.requested.reshape_filter,
+                    ReshapeFilter::DecimateBy4
+                );
+            }
+        }
+    }
+
+    #[test]
     fn table_376_limits_are_enforced() {
         for (filter, maximum) in [(SincFilter::Sinc4, 76), (SincFilter::Sinc5, 32)] {
             let valid = resolve_config(MicrophoneConfig {

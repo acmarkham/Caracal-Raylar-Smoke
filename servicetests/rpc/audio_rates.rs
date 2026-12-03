@@ -17,9 +17,7 @@ use raylar_audio_recorder_service::{
     AudioRecorder, AudioRecorderConfig, FlacConfig, FlacPrediction, MetadataSource,
     RecordingMetadata,
 };
-use raylar_audio_service::{
-    decimation::PcmFilter, stm32::Stm32AudioControl, QualityProfile, RATES,
-};
+use raylar_audio_service::{stm32::Stm32AudioControl, QualityProfile, RATES};
 use raylar_audiosource::{AudioFormat, AudioSource, ReaderStart};
 use raylar_board_v1p0::Board;
 use raylar_drivers::mic_array::stm32::{MonoPins, Stm32MonoMicrophoneDriver};
@@ -121,17 +119,14 @@ async fn main(spawner: Spawner) -> ! {
         let resolved = unwrap!(raylar_drivers::mic_array::stm32::resolve_config(
             plan.capture
         ));
-        assert_eq!(
-            resolved.actual_sample_rate_hz / u32::from(plan.software_decimation),
-            rate
-        );
+        assert_eq!(resolved.actual_sample_rate_hz, rate);
         info!(
-            "RPC AUDIO PROFILE rate={} capture={} pdm={} cic={} sinc=5 reshape=4 fir={} scale={}",
+            "RPC AUDIO PROFILE rate={} capture={} pdm={} cic={} sinc={} reshape=4 hardware_hpf=true scale={}",
             rate,
             resolved.actual_sample_rate_hz,
             resolved.microphone_clock_hz,
             resolved.decimation,
-            plan.software_decimation,
+            plan.capture.sinc_filter.order(),
             plan.capture.cic_scale.bits()
         );
         assert!(invoke("audio.set_enabled", &[Value::Bool(true)], &mut context).is_ok());
@@ -139,7 +134,7 @@ async fn main(spawner: Spawner) -> ! {
             invoke("audio.set_sampling_rate", &[Value::U32(rate)], &mut context),
             Err(Error::ServiceUnavailable { .. })
         ));
-        Timer::after_secs(1).await; // Settle the microphone, HPF and FIR before keeping samples.
+        Timer::after_secs(1).await; // Settle the microphone and hardware HPF.
         let utc = LaboratoryTime(epoch + index as i64 * 120);
         let mut storage = unwrap!(StorageService::<_, _, 512, 1, 16384>::new(backend, utc));
         if index == 0 {
@@ -256,7 +251,6 @@ async fn forward() -> ! {
     let mut origin = 0;
     let mut previous = 0;
     let mut produced = 0u64;
-    let mut decimator = PcmFilter::new(&unwrap!(QualityProfile::new(32_000, MicrophoneMode::Mono)));
     let mut converted = [0; DMA / 2];
     loop {
         let state = frames.changed().await;
@@ -267,11 +261,6 @@ async fn forward() -> ! {
             origin = state.started_at_ticks;
             previous = 0;
             produced = 0;
-            let plan = unwrap!(QualityProfile::new(
-                AUDIO.format().sample_rate_hz,
-                MicrophoneMode::Mono
-            ));
-            decimator = PcmFilter::new(&plan);
         }
         let fault_mask = (1 << 1)
             | (1 << 11)
@@ -294,12 +283,10 @@ async fn forward() -> ! {
         }
         previous = state.sequence;
         let frame = MICROPHONES.frame(state);
-        let mut count = 0;
-        for &value in frame.active_channels()[0] {
-            if let Some(value) = decimator.push((value as i32) >> 8) {
-                converted[count] = value;
-                count += 1;
-            }
+        let samples = frame.active_channels()[0];
+        let count = samples.len();
+        for (output, &value) in converted.iter_mut().zip(samples) {
+            *output = (value as i32) >> 8;
         }
         let ticks = origin + produced * TICK_HZ / u64::from(AUDIO.format().sample_rate_hz);
         unwrap!(AUDIO.write(&converted[..count], ticks));

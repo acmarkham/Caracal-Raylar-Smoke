@@ -1,4 +1,4 @@
-"""Recompute the U5 scheduling evidence from complete, retained RTT logs."""
+"""Recompute the historical software-filtered U5 scheduling evidence from RTT logs."""
 import argparse
 import csv
 import hashlib
@@ -168,6 +168,7 @@ def main():
              'Policy-blocked profiles remain unavailable to normal startup configuration and scheduling regardless of a laboratory pass.', '',
              '| Rate kHz | Channels | Encoding | Target s | Policy | CPU mean / max % | Observed backlog % | Codec / append max ms | Rotations | Assessment |',
              '| ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | --- |']
+    lines[2:2] = ['**Historical software-filtered profiles:** superseded by the [hardware-only profiles and retest](../u5-hardware-only-20261203/README.md). CPU measurements and policy exclusions below apply to the old firmware.', '']
     for r in combinations:
         encoding = r['format'].upper()+(' + CRCL' if r['channels']==6 else '')
         if not r['tested']:

@@ -105,8 +105,6 @@ pub struct Capabilities {
     pub fixed_rate: Option<u32>,
     pub fixed_channels: Option<u8>,
     pub fixed_recording_format: Option<RecordingFormat>,
-    /// Sum of FIR output rates over every stage and selected channel.
-    pub maximum_fir_output_rate: Option<u32>,
 }
 impl Capabilities {
     pub const U5: Self = Self {
@@ -115,7 +113,6 @@ impl Capabilities {
         fixed_rate: None,
         fixed_channels: None,
         fixed_recording_format: None,
-        maximum_fir_output_rate: Some(144_000),
     };
     pub const L4: Self = Self {
         maximum_channels: 4,
@@ -123,7 +120,6 @@ impl Capabilities {
         fixed_rate: Some(16_000),
         fixed_channels: None,
         fixed_recording_format: Some(RecordingFormat::Flac),
-        maximum_fir_output_rate: None,
     };
 }
 impl Validator for Capabilities {
@@ -164,27 +160,6 @@ impl Validator for Capabilities {
                 code: 2,
             });
         }
-        if let Some(maximum) = self.maximum_fir_output_rate {
-            use raylar_drivers::mic_array::MicrophoneMode;
-            let mode = if settings.audio.channel_count == 1 {
-                MicrophoneMode::Mono
-            } else {
-                MicrophoneMode::Hexaphonic
-            };
-            let profile =
-                raylar_audio_service::QualityProfile::new(settings.audio.sampling_rate_hz, mode)
-                    .map_err(|_| Error::InvalidValue(audio::SAMPLING_RATE))?;
-            // For cascaded /2 stages, Fs/2 + Fs/4 + ... = Fs - output.
-            // Very low output rates can cost MORE FIR work than 16 kHz.
-            let work = (profile.capture.sample_rate.hz() - profile.output_rate_hz)
-                * u32::from(settings.audio.channel_count);
-            if work > maximum {
-                return Err(Error::Unsupported {
-                    property: audio::SAMPLING_RATE,
-                    code: 3,
-                });
-            }
-        }
         Ok(())
     }
 }
@@ -221,7 +196,7 @@ mod tests {
     }
 
     #[test]
-    fn u5_rate_channel_matrix_respects_storage_and_filter_budgets() {
+    fn u5_rate_channel_matrix_respects_storage_budget() {
         for channels in [1, 4, 6] {
             for rate in raylar_audio_service::RATES {
                 let mut settings = Settings::compiled();
@@ -230,7 +205,7 @@ mod tests {
                 let supported = match channels {
                     1 => true,
                     4 => rate <= 16_000,
-                    6 => matches!(rate, 8_000 | 16_000),
+                    6 => rate <= 16_000,
                     _ => unreachable!(),
                 };
                 assert_eq!(

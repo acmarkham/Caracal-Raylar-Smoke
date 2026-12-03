@@ -1,5 +1,5 @@
-//! Stop/reconfigure/start adapter. The producer uses `QualityProfile` and the
-//! FIR decimator when forwarding DMA PCM to this source. Readers must be dropped
+//! Stop/reconfigure/start adapter. `QualityProfile` produces hardware-filtered
+//! DMA PCM at the output rate. Readers must be dropped
 //! between epochs so their codec metadata cannot describe a different rate.
 
 use crate::{AudioControl, QualityProfile};
