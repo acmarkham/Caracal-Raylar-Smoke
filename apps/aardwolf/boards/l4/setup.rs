@@ -89,10 +89,16 @@ async fn read_configuration<'a>(
 ) -> raylar_config_service::SdInput<'a> {
     use raylar_config_service::{Error, SdInput, CONFIG_PATH, MAX_CONFIG_BYTES};
     assert!(bytes.len() >= MAX_CONFIG_BYTES);
-    match Phase(fs.exists(CONFIG_PATH)).await {
+    // Prefer the user-facing spelling; retain existing deployed cards.
+    let path = match Phase(fs.exists("/caracal.config")).await {
+        Ok(true) => "/caracal.config",
+        Ok(false) => CONFIG_PATH,
+        Err(_) => return SdInput::Failed(Error::SdRead),
+    };
+    match Phase(fs.exists(path)).await {
         Ok(false) => SdInput::Missing,
         Err(_) => SdInput::Failed(Error::SdRead),
-        Ok(true) => match Phase(fs.open(CONFIG_PATH, OpenOptions::new().read(true))).await {
+        Ok(true) => match Phase(fs.open(path, OpenOptions::new().read(true))).await {
             Err(_) => SdInput::Failed(Error::SdRead),
             Ok(mut file) => {
                 let length = usize::try_from(file.metadata().len()).unwrap_or(usize::MAX);

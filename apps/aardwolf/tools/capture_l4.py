@@ -14,7 +14,7 @@ import re
 
 parser=argparse.ArgumentParser()
 parser.add_argument('stage',help='Evidence filename prefix, e.g. bench-03')
-parser.add_argument('--mode',choices=['bench','continuous','fault','inspect','scheduler','provision','scheduler-sd'],default='bench')
+parser.add_argument('--mode',choices=['bench','continuous','fault','inspect','scheduler','provision','scheduler-sd','startup'],default='bench')
 parser.add_argument('--expected-revision',type=int,help='Required schedule revision for the SD test')
 parser.add_argument('--board',choices=['l4','u5'],default='l4')
 parser.add_argument('--probe',help='Explicit VID:PID:serial for the selected board')
@@ -34,8 +34,8 @@ if args.timeout_seconds is not None and args.timeout_seconds <= 0:
     parser.error('--timeout-seconds must be positive')
 if args.segments <= 0:
     parser.error('--segments must be positive')
-if args.mode == 'scheduler-sd' and args.expected_revision is None:
-    parser.error('--expected-revision is required for scheduler-sd')
+if args.mode in ('scheduler-sd', 'startup') and args.expected_revision is None:
+    parser.error('--expected-revision is required for scheduler-sd/startup')
 journal_start,journal_end=(0x080FF000,0x08100000) if args.board=='l4' else (0x083FC000,0x08400000)
 out=args.evidence_dir;out.mkdir(parents=True,exist_ok=True)
 # Freeze the image before opening USB. Later builds cannot change the image
@@ -76,6 +76,8 @@ started=time.monotonic();passed=False;passed_at=None
 beeps=set()
 sd_selected=False
 flash_object=None
+gps_pps=False
+transition_seen=False
 try:
     with (out/(args.stage+'.log')).open('w',encoding='utf-8') as log:
         while time.monotonic()-started < timeout:
@@ -87,14 +89,17 @@ try:
             log.write(line);log.flush();print(line.rstrip(),flush=True)
             if 'configuration source="SdCard"' in line and 'sd_error="None"' in line and 'flash_error="None"' in line:
                 sd_selected=True
+            if 'source=GpsPps' in line: gps_pps=True
+            if 'SCHEDULER event="Transition' in line and 'result: Complete' in line: transition_seen=True
             match=re.search(r'SCHEDULER flash object address=0x([0-9a-fA-F]+) bytes=(\d+) revision=(\d+)',line)
             if match: flash_object={'address':int(match[1],16),'bytes':int(match[2]),'revision':int(match[3])}
-            marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE','provision':'SCHEDULER SD PROVISION PASS','scheduler-sd':'SCHEDULER SD COMPLETE'}[args.mode]
-            if args.mode in ('scheduler','scheduler-sd'):
+            marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE','provision':'SCHEDULER SD PROVISION PASS','scheduler-sd':'SCHEDULER SD COMPLETE','startup':'SCHEDULED STARTUP COMPLETE'}[args.mode]
+            if args.mode in ('scheduler','scheduler-sd','startup'):
                 for hz in (700,1000,1400):
                     if f'RPC BEEP hz={hz} ' in line: beeps.add(hz)
                 ready=len(beeps)==3
-                if args.mode == 'scheduler-sd':
+                if args.mode == 'startup': ready=gps_pps and transition_seen
+                if args.mode in ('scheduler-sd','startup'):
                     ready=ready and sd_selected and flash_object is not None and flash_object['revision']==args.expected_revision and journal_start<=flash_object['address']<journal_end
                 if ready and not passed: passed=True;passed_at=time.monotonic()
             elif marker in line:passed=True;passed_at=time.monotonic()
@@ -102,7 +107,7 @@ try:
                 passed=False;break
             if any(s in line for s in ['panicked at','AARDWOLF L4 FAIL','HardFault','AARDWOLF L4 panic']):
                 passed=False;break
-            if args.mode in ('scheduler','scheduler-sd','provision') and 'storage mount failed' in line:
+            if args.mode in ('scheduler','scheduler-sd','provision','startup') and 'storage mount failed' in line:
                 passed=False;break
             if passed_at and time.monotonic()-passed_at>(12 if args.mode=='fault' else 3):break
 finally:
@@ -118,7 +123,7 @@ finally:
         record['console_stop_completed']=False;process.terminate()
     try:process.wait(timeout=10)
     except subprocess.TimeoutExpired:process.kill();process.wait()
-record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps),'sd_selected':sd_selected,'flash_object':flash_object})
+record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps),'sd_selected':sd_selected,'flash_object':flash_object,'gps_pps':gps_pps,'transition_seen':transition_seen})
 (out/(args.stage+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(args.stage,'PASS' if passed else 'FAIL',flush=True)
 raise SystemExit(0 if passed else 1)

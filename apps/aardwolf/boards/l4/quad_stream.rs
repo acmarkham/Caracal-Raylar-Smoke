@@ -24,6 +24,7 @@ pub struct Recording {
     pub streaminfo_hashes: [u32; BENCH_SEGMENTS],
     pub frames: [u64; BENCH_SEGMENTS],
     active: [Option<Active>; 2],
+    admitted: bool,
 }
 impl Recording {
     pub fn new() -> Self {
@@ -35,11 +36,30 @@ impl Recording {
             streaminfo_hashes: [0; BENCH_SEGMENTS],
             frames: [0; BENCH_SEGMENTS],
             active: [None; 2],
+            admitted: false,
         }
     }
-    pub async fn prepare_at(&mut self, utc: UtcTimestamp) -> Result<(), RecordError> {
+    /// Scan the allocation bitmap while a scheduled recording is paused.
+    /// The budget includes the full log reserve and this recording's maximum
+    /// size; the only other writer during the pause is the bounded syslog.
+    pub async fn preflight(&mut self) -> Result<(), RecordError> {
         self.admit_audio_bytes(config::AUDIO_FILE_BYTES).await?;
-        for suffix in ["flac", "CRCL"] {
+        self.admitted = true;
+        Ok(())
+    }
+    pub async fn prepare_at(&mut self, utc: UtcTimestamp) -> Result<(), RecordError> {
+        if !self.admitted {
+            self.admit_audio_bytes(config::AUDIO_FILE_BYTES).await?;
+        }
+        self.admitted = false;
+        for suffix in ["flac", "CRCL"]
+            .into_iter()
+            .take(if crate::configuration::channels() == 1 {
+                1
+            } else {
+                2
+            })
+        {
             self.begin_audio_stream(StorageLayout::HourlyFolders, utc, suffix)
                 .await?;
         }
@@ -241,10 +261,10 @@ impl RecordingStorage for Recording {
         self.lengths[index][lane] = active.bytes as u32;
         self.hashes[index][lane] = active.hash;
         closed();
-        if lane == 1 {
+        if lane == 1 || crate::configuration::channels() == 1 {
             defmt::assert!(self.active[0].is_none());
             AUDIO_OPEN.store(false, Relaxed);
-            if !active.complete {
+            if lane == 1 && !active.complete {
                 log(format_args!(
                     "segment_incomplete index={} flac_bytes={} crcl_bytes={}",
                     self.opened, self.lengths[index][0], self.lengths[index][1]

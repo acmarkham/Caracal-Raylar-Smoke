@@ -1,0 +1,74 @@
+L4 integrated minute recording test — 2026-12-03
+
+Application pipeline: PASS.
+Independent SD readback/FLAC decoding: pending ST-Link USB reconnect.
+
+Installed SD file: /caracal.config (601 bytes), retained beside the older
+/config.caracal. The application gives /caracal.config precedence.
+Revision 2026120301; schedule CRC32 F0911D05; 60 hourly slots.
+Even UTC minutes: audio enabled, blue LED on.
+Odd UTC minutes: audio disabled, blue LED off.
+Audio: mono MIC1 (PB12), 16000 Hz, signed 32-bit FLAC containing the ADC's
+24 significant bits. No CRCL companion is created in mono mode.
+
+The initial image exposed a setup delay: its first file held 59.608 seconds.
+The final image scans free space during the disabled interval and establishes
+the mono reader before opening the SD file, preserving PCM during creation.
+It also starts scheduled recording in the current slot instead of waiting
+for another minute, and uses the configured channel count in its live RPC
+adapter and recorder. The default quad pipeline remains available.
+
+Final hardware run: l4-minute-live-02, real u-blox M10 GPS/PPS.
+STM32L476RGTx UID 3F001F001050525857323120, SD serial c29657b0.
+Features: board-l4,bench-sd-detect-bypass. No simulated clock feature.
+The explicit card-detect bypass is required because PC6 still reports absent
+despite successful SD access. Keep the card inserted. Off means recording
+disabled; the DMA drain and the rest of the application remain running.
+
+The run recovered the mono configuration from flash, then selected SD with
+Unchanged { generation: 2 }, without SD/flash errors. The runtime schedule
+is the 119-byte flash object at 0x080FF890, rather than an embedded fixture.
+The matching execution binary does not contain the schedule's canonical bytes.
+
+First GPS acquisition occurred within an already enabled minute; the first
+file is an expected 29.136-second prefix. The following full cycles produced:
+
+UTC start       Frames    Duration   FLAC bytes  CRCL bytes
+08:42:00        960000    60.000 s   1068909     0
+08:44:00        960000    60.000 s   1068953     0
+
+Both completed with finalized STREAMINFO written by the recorder. The blue
+GPIO output-state trace alternated with intervals 60.000465, 60.008586,
+59.996818 and 59.992954 seconds. Six scheduler transitions completed with
+no scheduler RPC faults. Boundary dispatch was within 1.9 ms of UTC.
+No audio fault, panic, stack-guard failure, dropped/truncated log message,
+or logging write failure occurred. Observed stack reserve: 2972 bytes.
+The LED was checked through its GPIO output register; no optical sensor
+was used. SD payload decoding is a separate verification step below.
+
+Validation: 74 L4-profile host tests and 70 default-profile host tests passed.
+Release builds succeeded for both U5 and L4.
+Final L4 ELF SHA256:
+a4fa7a53ae696bf49062d6f5f6b0c93a97240602de4bf42f67f07036f4ab8c4a
+
+Local ignored artifacts: evidence/l4-minute-live-02.{elf,log,json},
+evidence/l4-minute-live-02.verification.json. The verifier is
+scripts/verify_l4_minute.py; provisioning/export support is in
+scripts/l4_minute_test.py and apps/aardwolf/tools/scheduler_sd_l4.rs.
+
+Readback status: the monitor completed and released its process, but the
+next connection failed with "reset not supported by WinUSB". Windows still
+enumerates the ST-Link. A device-specific PnP restart returned Access denied.
+A physical ST-Link reconnect has been requested. The final application and
+the requested SD configuration remain installed.
+
+Reproduction (PowerShell, repository root):
+rtk proxy python scripts/l4_minute_test.py build-helper --config docs/scheduler/l4-minute/caracal.config
+rtk proxy python apps/aardwolf/tools/capture_l4.py minute-provision --mode provision --speed 1000 --elf target/thumbv7em-none-eabihf/release/scheduler-sd-l4-helper
+rtk proxy python scripts/build_aardwolf.py --l4-features bench-sd-detect-bypass --offline
+Use the L4 ELF from that invocation's manifest with capture_l4.py:
+--mode continuous --segments 3 --speed 1000 --timeout-seconds 600
+Then use l4_minute_test.py build-helper --export with the closed paths from
+the capture, plus /caracal.config and /syslog.txt; capture in --mode inspect,
+and reconstruct with l4_minute_test.py extract. Restore the exact app ELF
+with --mode startup --expected-revision 2026120301 after inspection.

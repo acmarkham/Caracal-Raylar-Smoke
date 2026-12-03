@@ -265,7 +265,7 @@ async fn run(spawner: Spawner) -> ! {
             version.as_str()
         }
     ));
-    streams::log(format_args!("policy channels={} rate=16000 reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",CHANNELS,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
+    streams::log(format_args!("policy channels={} rate=16000 reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
     if Phase(logging.drain()).await.is_err() || Phase(logging.flush()).await.is_err() {
         fault::park(fault::Fault::Storage).await;
     }
@@ -289,7 +289,16 @@ async fn run(spawner: Spawner) -> ! {
         ENCODED.take(), PCM.take(),
     ).unwrap();
     #[cfg(not(feature = "mono"))]
-    let mut recorder = quad::recorder(startup_pcm);
+    let mut recorder = {
+        AUDIO
+            .reconfigure_stopped(AudioFormat::new(
+                SAMPLE_RATE,
+                configuration::channels(),
+                1_000_000,
+            ))
+            .unwrap();
+        quad::recorder(startup_pcm)
+    };
     spawner.spawn(diagnostics::cpu_task().unwrap());
     spawner.spawn(configuration::scheduler_task(schedule).unwrap());
     #[cfg(feature = "mono")]
@@ -372,13 +381,42 @@ type Recorder = quad::Recorder;
 async fn recording_session(recorder: &mut Recorder) {
     let mut capture_started = false;
     loop {
+        // Scheduled recording must respond in the current slot. Waiting for
+        // another minute after the entry RPC misses a one-minute on/off slot.
+        // Warm the DMA pipeline once UTC is valid, including while disabled;
+        // start_at resets the reader so paused PCM is never written later.
+        if configuration::scheduled() && !capture_started {
+            while TIME.current_utc().is_err() {
+                Timer::after_millis(10).await;
+            }
+            audio::START.signal(Instant::now());
+            capture_started = true;
+            while audio::PUBLISHED_BLOCKS.load(Relaxed) == 0 {
+                if fault::active() {
+                    fault::park(fault::Fault::Audio).await;
+                }
+                Timer::after_millis(5).await;
+            }
+        }
+        #[cfg(not(feature = "mono"))]
+        if configuration::scheduled() && configuration::channels() == 1 {
+            if let Err(error) = Phase(recorder.storage_mut().preflight()).await {
+                defmt::error!("AARDWOLF L4 admission {}", error);
+                fault::park(fault::Fault::Storage).await;
+            }
+        }
         while TIME.current_utc().is_err() || !configuration::enabled() {
-            Timer::after_millis(100).await;
+            Timer::after_millis(5).await;
         }
         let time = TIME.time_state();
         let now = time.system_to_utc_holdover(Instant::now()).unwrap();
-        let mut next = policy::next_minute(now.as_micros());
-        if next - now.as_micros() < 4_000_000 {
+        let scheduled = configuration::scheduled();
+        let mut next = if scheduled {
+            now.as_micros()
+        } else {
+            policy::next_minute(now.as_micros())
+        };
+        if !scheduled && next - now.as_micros() < 4_000_000 {
             next += 60_000_000;
         }
         let start = time
@@ -390,6 +428,15 @@ async fn recording_session(recorder: &mut Recorder) {
         if initial_capture {
             audio::START.signal(start);
             capture_started = true;
+        }
+        // Establish the mono reader cursor before opening the SD stream. Its
+        // retained PCM covers file creation; the expensive free-space scan was
+        // already completed during the preceding disabled interval.
+        #[cfg(not(feature = "mono"))]
+        if scheduled && configuration::channels() == 1 {
+            Phase(recorder.start_at(UtcTimestamp::from_micros(next)))
+                .await
+                .unwrap();
         }
         if !cfg!(feature = "wav") {
             if let Err(error) = Phase(
@@ -406,7 +453,7 @@ async fn recording_session(recorder: &mut Recorder) {
         // After a scheduled pause DMA is already publishing. Reset the reader
         // at the chosen start, otherwise the minute wait would retain stale PCM
         // and turn the disabled interval into artificial retention-loss silence.
-        if !initial_capture {
+        if !initial_capture && !scheduled {
             Timer::at(start).await;
             if !configuration::enabled() {
                 ARMED.store(false, Relaxed);

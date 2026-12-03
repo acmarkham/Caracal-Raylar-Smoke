@@ -13,7 +13,7 @@ static SPATIAL: ConstStaticCell<[u8; SPATIAL_ENCODE_BYTES]> =
 static REFERENCE_PCM: ConstStaticCell<[i32; FLAC_BLOCK]> = ConstStaticCell::new([0; FLAC_BLOCK]);
 static REFERENCE: ConstStaticCell<[u8; FLAC_ENCODE_BYTES]> =
     ConstStaticCell::new([0; FLAC_ENCODE_BYTES]);
-pub type Recorder = aardwolf::recording::Session<
+type Paired = aardwolf::recording::Session<
     'static,
     streams::Recording,
     raylar_audio_recorder_service::TimeMetadataSource<'static, 2, 2>,
@@ -21,6 +21,62 @@ pub type Recorder = aardwolf::recording::Session<
     1,
     4,
 >;
+type Mono = raylar_audio_recorder_service::AudioRecorder<
+    'static,
+    streams::Recording,
+    raylar_audio_recorder_service::TimeMetadataSource<'static, 2, 2>,
+    AUDIO_CAPACITY,
+    1,
+    FLAC_ENCODE_BYTES,
+    FLAC_BLOCK,
+    raylar_audio_recorder_service::BorrowedBuffers<'static, FLAC_ENCODE_BYTES, FLAC_BLOCK>,
+>;
+pub enum Recorder {
+    Mono(Mono),
+    Quad(Paired),
+}
+type Error = raylar_audio_recorder_service::AudioRecorderError<streams::RecordError>;
+impl Recorder {
+    pub async fn start_at(&mut self, utc: raylar_time_service::UtcTimestamp) -> Result<(), Error> {
+        match self {
+            Self::Mono(r) => r.start_at(utc).await,
+            Self::Quad(r) => r.start_at(utc).await,
+        }
+    }
+    pub async fn stop(&mut self) -> Result<(), Error> {
+        match self {
+            Self::Mono(r) => r.stop().await,
+            Self::Quad(r) => r.stop().await,
+        }
+    }
+    pub async fn record_next_with_source_timeout(
+        &mut self,
+        timeout: embassy_time::Duration,
+    ) -> Result<raylar_audio_recorder_service::RecorderProgress, Error> {
+        match self {
+            Self::Mono(r) => r.record_next_with_source_timeout(timeout).await,
+            Self::Quad(r) => r.record_next_with_source_timeout(timeout).await,
+        }
+    }
+    pub fn storage(&self) -> &streams::Recording {
+        match self {
+            Self::Mono(r) => r.storage(),
+            Self::Quad(r) => r.storage(),
+        }
+    }
+    pub fn storage_mut(&mut self) -> &mut streams::Recording {
+        match self {
+            Self::Mono(r) => r.storage_mut(),
+            Self::Quad(r) => r.storage_mut(),
+        }
+    }
+    pub fn take_gap(&mut self) -> Option<aardwolf::recording::Gap> {
+        match self {
+            Self::Mono(_) => None,
+            Self::Quad(r) => r.take_gap(),
+        }
+    }
+}
 pub fn take_pcm() -> &'static mut [i32; SPATIAL_BLOCK * 4] {
     PCM.take()
 }
@@ -37,6 +93,23 @@ pub fn startup_bytes(pcm: &mut [i32; SPATIAL_BLOCK * 4]) -> &mut [u8] {
 // on the main task's stack during JSON parsing and journal recovery as well.
 #[inline(never)]
 pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
+    if super::configuration::channels() == 1 {
+        return Recorder::Mono(
+            raylar_audio_recorder_service::AudioRecorder::new_flac_with_buffers(
+                &AUDIO,
+                streams::Recording::new(),
+                streams::metadata(),
+                AudioRecorderConfig {
+                    recording_seconds: SEGMENT_SECONDS,
+                    storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
+                },
+                config::FLAC_CONFIG,
+                REFERENCE.take(),
+                REFERENCE_PCM.take(),
+            )
+            .unwrap(),
+        );
+    }
     let recorder = ChannelRecorder::new(
         &AUDIO,
         streams::Recording::new(),
@@ -68,7 +141,7 @@ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
         },
     )
     .unwrap();
-    aardwolf::recording::Session::new(recorder).unwrap()
+    Recorder::Quad(aardwolf::recording::Session::new(recorder).unwrap())
 }
 
 /// RNG is supplied by the existing 48 MHz PLLSAI1 clock. Poll only at boot.

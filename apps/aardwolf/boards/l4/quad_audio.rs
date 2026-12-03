@@ -299,7 +299,8 @@ pub async fn capture(
                     first + offset as u64 * 1_000_000 / u64::from(SAMPLE_RATE)
                 );
             }
-            let samples = (HALF - offset) * 4;
+            let channels = AUDIO.format().channels as usize;
+            let samples = (HALF - offset) * channels;
             let packet_first = first + offset as u64 * 1_000_000 / u64::from(SAMPLE_RATE);
             // A recorder call can copy PCM, then spend tens of milliseconds
             // finishing/writing it before returning its progress. Use the
@@ -317,12 +318,13 @@ pub async fn capture(
             crate::quad_fixture::pcm(&process, offset);
             let publication = timeline
                 .publish(&AUDIO, samples, packet_first, |i| {
-                    pcm24(process[i % 4][offset + i / 4])
+                    pcm24(process[i % channels][offset + i / channels])
                 })
                 .unwrap();
             if publication.missing_frames != 0 {
                 DMA_SILENCE_FRAMES.fetch_add(publication.missing_frames as u32, Relaxed);
-                PUBLISHED_SAMPLES.fetch_add(publication.missing_frames as u32 * 4, Relaxed);
+                PUBLISHED_SAMPLES
+                    .fetch_add(publication.missing_frames as u32 * channels as u32, Relaxed);
                 crate::streams::log(format_args!(
                     "audio_gap reason=dma first_source_frame={} frames={} fill=zero_all_channels",
                     publication.first_frame - publication.missing_frames,

@@ -22,6 +22,8 @@ pub fn clock(state: &TimeState, now: Instant) -> (Option<UtcTimestamp>, bool) {
 }
 
 pub fn log<const M: usize, const Q: usize>(logger: LoggerHandle<'_, M, Q>, event: Event) {
+    #[cfg(feature = "firmware")]
+    defmt::info!("SCHEDULER event={:?}", defmt::Debug2Format(&event));
     let level = match event {
         Event::RpcFault { fault, .. }
             if fault.severity == raylar_rpc_service::FaultSeverity::Hard =>

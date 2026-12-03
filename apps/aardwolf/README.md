@@ -62,9 +62,9 @@ unchanged.
 
 | Behavior | U5 Raylar | L4 Evo |
 | --- | --- | --- |
-| Capture | MIC1–MIC6 at 16 kHz | Four DFSDM lanes at 16 kHz |
+| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 kHz, selected at startup |
 | Reference | MIC1 lossless signed-32-bit mono FLAC | Same; the ADC's 24 significant bits remain right-justified in the signed word |
-| Companions | Five channels, cheap CRCL v2 | Three channels, same codec policy |
+| Companions | Five channels, cheap CRCL v2 | Three channels for quad; no companion for mono |
 | CRCL policy | Independent rounded shift, temporal Rice, 10 retained bits, minimum shift 6 | Same |
 | FLAC/CRCL blocks | 2048 samples / 1024 frames | 256 / 256, explicitly retained for RAM |
 | File rotation | Paired minute-long files plus concurrent syslog | Same |
@@ -126,7 +126,13 @@ The service crates continue to own codecs, containers, time estimation, GPS
 management, logging and filesystem services.
 
 Both common firmware variants also load persistent UTC RPC schedules from
-`config.caracal`. See the [scheduler service](../../crates/services/scheduler/README.md)
+`config.caracal`. L4 also accepts `/caracal.config`, with that spelling taking
+precedence when both files exist. Its `audio.channel_count` selects mono (`1`)
+or quad (`4`) FLAC at 16 kHz; no compile-time mono feature is required.
+See the [minute-cycle configuration](../../docs/scheduler/l4-minute/caracal.config).
+The L4 bench card-detect bypass can be used with real GPS; simulated time must
+be selected separately with `scheduler-sd-test`.
+See the [scheduler service](../../crates/services/scheduler/README.md)
 for configuration examples, limits, canonical checksums, GPS gating and current
 live capture-control capabilities. See the [scheduler test report](../../docs/scheduler/TESTING-20261202.md)
 for synthetic-clock builds, LED/beeper RPCs, test results and device failures.
@@ -139,6 +145,6 @@ rtk cargo test -p aardwolf --lib --features profile-l4 --target x86_64-pc-window
 rtk cargo test -p aardwolf --lib --features strict-audio --target x86_64-pc-windows-msvc --locked --offline
 ```
 
-Firmware uses the agreed paired profile; the retired mono/WAV reference modes
-are unsupported. See the historical [validation](VALIDATION-20261127.md) and
+Firmware defaults to the agreed paired profile; the retired compile-time
+mono/WAV reference modes are unsupported. See the historical [validation](VALIDATION-20261127.md) and
 the [common-app ADR](../../SpecAndDesign/Platform/ADR-AARDWOLF-COMMON-001.md).

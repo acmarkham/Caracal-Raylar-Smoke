@@ -78,10 +78,14 @@ An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
   Their live RPC adapters accept those current values and report other format
   requests as unsupported soft faults. U5 enable changes go through its existing
   capture, storage and energy policy. L4 enable changes close/pause recording;
-  after first activation its DMA drain remains running. Recording restarts use
-  the existing next-minute policy. The scheduler itself accepts any registered
+  its DMA drain remains running while a schedule is active. Scheduled L4
+  recording starts in the current enabled slot; unscheduled recording retains
+  the next-minute policy. Mono admission scans run during the preceding pause,
+  and its reader starts before SD file creation so retained PCM covers setup.
+  The scheduler itself accepts any registered
   operations, including future controls with coordinated format changes.
-- L4 startup configuration admits its fixed 16 kHz/four-channel/FLAC pipeline.
+- L4 startup configuration admits 16 kHz mono or four-channel FLAC. The L4 reads
+  `/caracal.config` first, falling back to `/config.caracal` when it is absent.
   Its final two 2 KiB flash pages hold the same transaction format used on U5.
   The linker reserves those pages. The SD read reuses the recorder's PCM buffer
   before construction, preserving capture and stack allocations.
@@ -142,5 +146,6 @@ The [L4 fix and device verification](../../../docs/scheduler/L4-FIX-20261203.md)
 records successful SD loading, flash execution and reboot checks after bounding
 configuration startup stack use. The explicitly authorized
 `bench-sd-detect-bypass` L4 feature skips the faulty card-detect input for bench
-testing only and implies `scheduler-sd-test`. Keep the card inserted when using
-that feature; standard builds retain removal detection.
+testing only. It is independent of clock selection: omit `scheduler-sd-test`
+for real GPS/PPS, or select it explicitly for laboratory time. Keep the card
+inserted when using that feature; standard builds retain removal detection.

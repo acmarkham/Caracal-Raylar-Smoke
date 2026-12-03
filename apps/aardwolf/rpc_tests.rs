@@ -255,3 +255,61 @@ fn fixed_pipeline_applies_enable_and_reports_unsupported_format_changes() {
     }
     assert!(enabled);
 }
+
+#[test]
+fn l4_minute_sd_config_gates_on_gps_and_dispatches_recording_across_hour_wrap() {
+    use crate::configuration::{manager, Capabilities, Settings};
+    use raylar_scheduler_service::{Event, ScheduleView, Scheduler};
+    use raylar_time_service::UtcTimestamp;
+    let snapshot = manager()
+        .resolve(
+            include_bytes!("../../docs/scheduler/l4-minute/caracal.config"),
+            &registry(),
+            &Capabilities::L4,
+        )
+        .unwrap();
+    let settings = Settings::from_snapshot(&snapshot).unwrap();
+    assert_eq!(
+        (
+            settings.audio.sampling_rate_hz,
+            settings.audio.channel_count
+        ),
+        (16_000, 1)
+    );
+    assert!(!settings.audio.enabled);
+    assert_eq!(settings.recording.format, RecordingFormat::Flac);
+    let bytes = snapshot.schedule().unwrap().encode().unwrap();
+    let schedule = ScheduleView::new(&bytes, &registry()).unwrap();
+    let mut observe = |event| assert!(!matches!(event, Event::RpcFault { .. } | Event::Stopped(_)));
+    let mut scheduler = Scheduler::new(Some(schedule), &registry(), &mut observe).unwrap();
+    let mut audio = Backend::default();
+    scheduler
+        .poll(
+            Some(UtcTimestamp::from_micros(0)),
+            false,
+            &registry(),
+            &mut Context {
+                audio: Some(&mut audio),
+                recording: None,
+            },
+            &mut observe,
+        )
+        .unwrap();
+    assert_eq!(audio.calls, 0);
+    for minute in 58..64 {
+        scheduler
+            .poll(
+                Some(UtcTimestamp::from_micros(minute * 60_000_000)),
+                true,
+                &registry(),
+                &mut Context {
+                    audio: Some(&mut audio),
+                    recording: None,
+                },
+                &mut observe,
+            )
+            .unwrap();
+        assert_eq!(audio.enabled, minute % 2 == 0);
+    }
+    assert_eq!(audio.calls, 6);
+}

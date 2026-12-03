@@ -75,7 +75,7 @@ def main():
         elf=run/f'aardwolf-{board}.elf'; binary=run/f'aardwolf-{board}.bin'
         shutil.copyfile(artifacts[0],elf)
         subprocess.run([objcopy,'-O','binary',str(elf),str(binary)],check=True)
-        laboratory=bool(set(features)&{'local-time','bench-local-time','bench-glitches','scheduler-test-clock','scheduler-sd-test','bench-sd-detect-bypass'})
+        laboratory=bool(set(features)&{'local-time','bench-local-time','bench-glitches','scheduler-test-clock','scheduler-sd-test'})
         images.append(dict(board=board,target=target,chip=chip,board_revision=revision,features=features,local_time=laboratory,
                            elf=str(elf.resolve()),bin=str(binary.resolve()),
                            elf_sha256=hashlib.sha256(elf.read_bytes()).hexdigest(),

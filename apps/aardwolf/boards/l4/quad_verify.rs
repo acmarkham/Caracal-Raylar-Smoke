@@ -16,7 +16,11 @@ pub async fn files(
     fs.mount().await.unwrap();
     let mut buffer = Aligned::<A4, _>([0u8; 1024]);
     for n in 0..recording.opened as usize {
-        for lane in 0..2 {
+        for lane in 0..if crate::configuration::channels() == 1 {
+            1
+        } else {
+            2
+        } {
             let start = recording.starts[n];
             let suffix = if lane == 0 { "flac" } else { "CRCL" };
             let mut path = String::<96>::new();

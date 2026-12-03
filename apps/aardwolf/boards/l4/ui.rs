@@ -20,6 +20,7 @@ pub async fn task(
     let mut card = sound::CardDebounce::default();
     let mut previous = (u32::MAX, 0);
     let mut requested_tone = (0, boot);
+    let mut previous_blue = None;
     #[cfg(feature = "bench-sd-detect-bypass")]
     defmt::warn!(
         "SCHEDULER BENCH card-detect bypass enabled raw_high={}",
@@ -103,6 +104,15 @@ pub async fn task(
             if let Some(on) = aardwolf::outputs::led(id) {
                 output.set_level(if on { Level::Low } else { Level::High });
             }
+        }
+        let blue_on = blue.is_set_low();
+        if previous_blue != Some(blue_on) {
+            defmt::info!(
+                "L4 BLUE led_on={} audio_open={}",
+                blue_on,
+                streams::AUDIO_OPEN.load(Relaxed)
+            );
+            previous_blue = Some(blue_on);
         }
         Timer::after_millis(10).await;
     }

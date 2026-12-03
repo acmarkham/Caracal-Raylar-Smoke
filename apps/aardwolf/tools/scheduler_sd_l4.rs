@@ -36,7 +36,14 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
 static HEAP: embedded_alloc::LlffHeap = embedded_alloc::LlffHeap::empty();
 static SDMMC: StaticCell<Sdmmc<'static>> = StaticCell::new();
 type Driver = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1>;
-const CONFIG: &[u8] = include_bytes!("../../../docs/scheduler/sd-config.caracal");
+const CONFIG: &[u8] = match option_env!("AARDWOLF_SD_CONFIG_JSON") {
+    Some(json) => json.as_bytes(),
+    None => include_bytes!("../../../docs/scheduler/sd-config.caracal"),
+};
+const CONFIG_PATH: &str = match option_env!("AARDWOLF_SD_CONFIG_PATH") {
+    Some(path) => path,
+    None => "/config.caracal",
+};
 const BACKUP: &str = "/scheduler-l4-sd-before.bin";
 
 // Keep filesystem operation polling frames separate on the 32 KiB SRAM2 stack.
@@ -101,9 +108,7 @@ async fn provision(driver: &mut Driver, original: &raylar_config_service::Snapsh
     } else {
         defmt::info!("SCHEDULER SD existing backup retained at {}", BACKUP);
     }
-    if let Some(length) =
-        unwrap!(Phase(driver.read_file_bounded("/config.caracal", &mut bytes)).await)
-    {
+    if let Some(length) = unwrap!(Phase(driver.read_file_bounded(CONFIG_PATH, &mut bytes)).await) {
         assert_eq!(
             &bytes[..length],
             CONFIG,
@@ -111,10 +116,10 @@ async fn provision(driver: &mut Driver, original: &raylar_config_service::Snapsh
         );
         defmt::info!("SCHEDULER SD existing matching config.caracal retained");
     } else {
-        Phase(save(driver, "/config.caracal", CONFIG)).await;
+        Phase(save(driver, CONFIG_PATH, CONFIG)).await;
         defmt::info!("SCHEDULER SD config.caracal written and closed");
     }
-    let length = unwrap!(Phase(driver.read_file_bounded("/config.caracal", &mut bytes)).await)
+    let length = unwrap!(Phase(driver.read_file_bounded(CONFIG_PATH, &mut bytes)).await)
         .expect("SD config present");
     assert_eq!(&bytes[..length], CONFIG);
     assert_eq!(
@@ -124,7 +129,8 @@ async fn provision(driver: &mut Driver, original: &raylar_config_service::Snapsh
         candidate
     );
     defmt::info!(
-        "SCHEDULER SD PROVISION PASS path=/config.caracal readback_bytes={} flash_unchanged=true",
+        "SCHEDULER SD PROVISION PASS path={} readback_bytes={} flash_unchanged=true",
+        CONFIG_PATH,
         length
     );
 }
@@ -166,6 +172,29 @@ async fn inspect(driver: &mut Driver) {
     }
     unwrap!(driver.close_read(handle));
     defmt::info!("SD SYSLOG END length={} scheduler_lines={}", total, matched);
+}
+
+// Optional read-only export from a fresh mount, for independent host decoding.
+async fn export(driver: &mut Driver, path: &str) {
+    let handle = unwrap!(Phase(driver.open_for_read(path)).await);
+    let mut bytes = [0u8; 256];
+    let mut offset = 0;
+    loop {
+        let count = unwrap!(Phase(driver.read(handle, &mut bytes)).await);
+        if count == 0 {
+            break;
+        }
+        defmt::info!(
+            "SD EXPORT path={} offset={} data={=[u8]:02x}",
+            path,
+            offset,
+            &bytes[..count]
+        );
+        offset += count;
+        Timer::after_millis(8).await;
+    }
+    unwrap!(driver.close_read(handle));
+    defmt::info!("SD EXPORT END path={} bytes={}", path, offset);
 }
 
 #[embassy_executor::main]
@@ -222,7 +251,14 @@ async fn main(_spawner: Spawner) -> ! {
     sd::WRITE_ALLOWED.store(true, Relaxed);
     let mut driver = make_driver(PartitionedBlockDevice::new(raw, volume));
     unwrap!(Phase(driver.mount()).await);
-    Phase(provision(&mut driver, &original)).await;
+    if option_env!("AARDWOLF_SD_INSPECT_ONLY").is_none() {
+        Phase(provision(&mut driver, &original)).await;
+    }
+    if let Some(paths) = option_env!("AARDWOLF_SD_EXPORT_PATHS") {
+        for path in paths.split(';').filter(|path| !path.is_empty()) {
+            Phase(export(&mut driver, path)).await;
+        }
+    }
     Phase(inspect(&mut driver)).await;
     stack_probe::check("sd_helper_complete");
     loop {

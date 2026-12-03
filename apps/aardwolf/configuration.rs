@@ -121,7 +121,7 @@ impl Capabilities {
         maximum_channels: 4,
         maximum_scalar_rate: 64_000,
         fixed_rate: Some(16_000),
-        fixed_channels: Some(4),
+        fixed_channels: None,
         fixed_recording_format: Some(RecordingFormat::Flac),
         maximum_fir_output_rate: None,
     };
@@ -192,6 +192,23 @@ impl Validator for Capabilities {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn l4_accepts_mono_and_quad_flac_only_at_16khz() {
+        for channels in [1, 4, 6] {
+            for rate in raylar_audio_service::RATES {
+                for format in [RecordingFormat::Flac, RecordingFormat::Wav] {
+                    let mut settings = Settings::compiled();
+                    settings.audio.channel_count = channels;
+                    settings.audio.sampling_rate_hz = rate;
+                    settings.recording.format = format;
+                    assert_eq!(
+                        Capabilities::L4.validate(&settings.snapshot()).is_ok(),
+                        channels <= 4 && rate == 16_000 && format == RecordingFormat::Flac
+                    );
+                }
+            }
+        }
+    }
     #[test]
     fn board_capabilities_are_checked_before_any_setter_executes() {
         let mut settings = Settings::compiled();

@@ -21,3 +21,4 @@ integrationtests/integration003_radiorange/radio_test_config.rs
 /apps/aardwolf/evidence
 /docs/audio/rpc-rates/recordings
 /docs/scheduler/evidence
+/docs/scheduler/l4-minute/evidence

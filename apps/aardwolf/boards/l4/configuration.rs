@@ -1,19 +1,30 @@
 //! L4 startup adapter for the shared Configuration Manager and RPC registry.
 use aardwolf::configuration::{self, Capabilities, Settings};
-use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use core::sync::atomic::{AtomicBool, AtomicU8, Ordering::Relaxed};
 use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
 use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
 use raylar_scheduler_service::ScheduleView;
 
 static ENABLED: AtomicBool = AtomicBool::new(true);
+static CHANNELS: AtomicU8 = AtomicU8::new(4);
+static SCHEDULED: AtomicBool = AtomicBool::new(false);
 static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
     static_cell::StaticCell::new();
 
 pub fn enabled() -> bool {
     ENABLED.load(Relaxed)
 }
+pub fn channels() -> u8 {
+    CHANNELS.load(Relaxed)
+}
+pub fn scheduled() -> bool {
+    SCHEDULED.load(Relaxed)
+}
 pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
-    ENABLED.store(enabled, Relaxed);
+    let previous = ENABLED.swap(enabled, Relaxed);
+    if previous != enabled {
+        defmt::info!("L4 RPC audio enabled={}", enabled);
+    }
     Ok(())
 }
 // Keep restoration scratch out of both the reader and configuration apply frames.
@@ -32,12 +43,24 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Reco
     let (settings, report) =
         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
     ENABLED.store(settings.audio.enabled, Relaxed);
+    CHANNELS.store(settings.audio.channel_count, Relaxed);
+    SCHEDULED.store(
+        report.snapshot.schedule().is_some_and(|s| s.enabled),
+        Relaxed,
+    );
     defmt::info!(
         "configuration source={:?} persistence={:?} sd_error={:?} flash_error={:?}",
         defmt::Debug2Format(&report.source),
         defmt::Debug2Format(&report.persistence),
         defmt::Debug2Format(&report.sd_error),
         defmt::Debug2Format(&report.flash_error)
+    );
+    defmt::info!(
+        "L4 configuration rate={} channels={} enabled={} format={:?}",
+        settings.audio.sampling_rate_hz,
+        settings.audio.channel_count,
+        settings.audio.enabled,
+        defmt::Debug2Format(&settings.recording.format)
     );
     let source = match report.source {
         Source::SdCard => "SD",
@@ -73,7 +96,7 @@ pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
     let audio = raylar_audio_service::FixedFormatAudio::new(
         raylar_audiosource::AudioFormat::new(
             settings.audio.sampling_rate_hz,
-            settings.audio.channel_count,
+            channels(),
             1_000_000,
         ),
         set_enabled,
