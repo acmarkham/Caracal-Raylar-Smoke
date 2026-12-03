@@ -22,3 +22,4 @@ integrationtests/integration003_radiorange/radio_test_config.rs
 /docs/audio/rpc-rates/recordings
 /docs/scheduler/evidence
 /docs/scheduler/l4-minute/evidence
+/docs/deployments

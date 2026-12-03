@@ -1,0 +1,65 @@
+{
+    "schema_version":  2,
+    "package":  "aardwolf",
+    "binary":  "aardwolf-u5",
+    "firmware_version":  "0.1.0",
+    "source_git":  "65b5aec4ecd265f9e55929aac4fe8c024e6f1c7e-dirty",
+    "source_tree_dirty":  true,
+    "build_timestamp_utc":  "2026-12-03T09:27:06.921607+00:00",
+    "build_profile":  "release",
+    "board_revision":  "RaylarV1p0",
+    "target":  "thumbv8m.main-none-eabihf",
+    "artifact_sha256":  "4bf08a554a333b1ad7b595cfdbb2bfbb96a280ca17d1b0e44e2e50b9b2eaf570",
+    "runtime_crc32":  null,
+    "features":  [
+                     "board-u5"
+                 ],
+    "local_time":  false,
+    "deployment_config":  "docs/deployments/u5-20261203/config.caracal",
+    "deployment_config_sha256":  "ca3181de6d9a90230f004a2a2e9d5791a40d92ef7cd057dcbcccda0abf77078d",
+    "chip":  "STM32U595VJ",
+    "flash_address":  "0x08000000",
+    "flash_image_bytes":  1354288,
+    "archive_record":  "firmware-builds/aardwolf/20261203T092706Z-65b5aec4ecd2-dirty-aardwolf-u5-release-4bf08a554a33/build.json",
+    "cargo_arguments":  [
+                            "build",
+                            "-p",
+                            "aardwolf",
+                            "--bin",
+                            "aardwolf",
+                            "--no-default-features",
+                            "--target",
+                            "thumbv8m.main-none-eabihf",
+                            "--features",
+                            "board-u5",
+                            "--locked",
+                            "--offline",
+                            "--release"
+                        ],
+    "rustc_version":  "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.0\nLLVM version: 22.1.2",
+    "cargo_version":  "cargo 1.96.0 (30a34c682 2026-05-25)",
+    "objcopy_version":  "llvm-objcopy, compatible with GNU objcopy",
+    "build_environment":  {
+                              "RUSTFLAGS":  null,
+                              "CARGO_ENCODED_RUSTFLAGS":  null,
+                              "CARGO_INCREMENTAL":  null,
+                              "DEFMT_LOG":  null
+                          },
+    "artifacts":  {
+                      "elf":  {
+                                  "path":  "firmware-builds/aardwolf/20261203T092706Z-65b5aec4ecd2-dirty-aardwolf-u5-release-4bf08a554a33/aardwolf-u5.elf",
+                                  "sha256":  "4bf08a554a333b1ad7b595cfdbb2bfbb96a280ca17d1b0e44e2e50b9b2eaf570",
+                                  "bytes":  15134568
+                              },
+                      "bin":  {
+                                  "path":  "firmware-builds/aardwolf/20261203T092706Z-65b5aec4ecd2-dirty-aardwolf-u5-release-4bf08a554a33/aardwolf-u5.bin",
+                                  "sha256":  "c06ecee32512b7c96285a0380c9e4e2d3b23859c9437c5e0f9aa1bab43d137d3",
+                                  "bytes":  1354288
+                              }
+                  },
+    "provenance":  {
+                       "cargo_lock_sha256":  "4b0605894d527b5bc265b55e8b9b4aeaa9afb6e27f6f113d16122c2f718dc2c6",
+                       "source_patch_sha256":  "d22e5404c7f19e312d5ac2c9ff927183bd1f3cc746a124e1be4cc97a33a84b9f",
+                       "untracked_source_sha256":  "e5c478de65a14cc6c420ab3c45998271469e131e34569f66679890c674fde494"
+                   }
+}

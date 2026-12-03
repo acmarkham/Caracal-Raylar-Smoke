@@ -365,7 +365,13 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             Timer::after_secs(1).await;
             continue;
         };
-        let next = policy::next_minute(now.as_micros());
+        // A scheduled enable has already selected the current recording slot.
+        // Waiting another minute here would turn a one-minute pause into two.
+        let next = if super::configuration::schedule_enabled() {
+            now.as_micros()
+        } else {
+            policy::next_minute(now.as_micros())
+        };
         let Ok(start) = time.utc_to_system_holdover(UtcTimestamp::from_micros(next)) else {
             Timer::after_secs(1).await;
             continue;

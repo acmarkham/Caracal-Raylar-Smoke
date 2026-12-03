@@ -26,6 +26,7 @@ parser.add_argument('--connect-under-reset',action='store_true',help='Recover a 
 parser.add_argument('--catch-hardfault',action='store_true',help='Stop at HardFault and retain a debugger stack trace')
 parser.add_argument('--attach',action='store_true',help='Collect RTT from the running image without flashing or resetting')
 parser.add_argument('--segments',type=int,default=2,help='Minute closures to observe in continuous mode')
+parser.add_argument('--require-audio-rotation',action='store_true',help='In startup mode, also require a lossless audio rotation')
 parser.add_argument('--timeout-seconds',type=int,help='Override the normal observation window for long cold starts')
 args=parser.parse_args()
 if Path(args.stage).name != args.stage:
@@ -78,6 +79,7 @@ sd_selected=False
 flash_object=None
 gps_pps=False
 transition_seen=False
+audio_rotation=False
 try:
     with (out/(args.stage+'.log')).open('w',encoding='utf-8') as log:
         while time.monotonic()-started < timeout:
@@ -91,6 +93,7 @@ try:
                 sd_selected=True
             if 'source=GpsPps' in line: gps_pps=True
             if 'SCHEDULER event="Transition' in line and 'result: Complete' in line: transition_seen=True
+            if re.search(r'audio rotation rate=\d+ channels=\d+ dropped=0\b',line): audio_rotation=True
             match=re.search(r'SCHEDULER flash object address=0x([0-9a-fA-F]+) bytes=(\d+) revision=(\d+)',line)
             if match: flash_object={'address':int(match[1],16),'bytes':int(match[2]),'revision':int(match[3])}
             marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE','provision':'SCHEDULER SD PROVISION PASS','scheduler-sd':'SCHEDULER SD COMPLETE','startup':'SCHEDULED STARTUP COMPLETE'}[args.mode]
@@ -98,7 +101,8 @@ try:
                 for hz in (700,1000,1400):
                     if f'RPC BEEP hz={hz} ' in line: beeps.add(hz)
                 ready=len(beeps)==3
-                if args.mode == 'startup': ready=gps_pps and transition_seen
+                if args.mode == 'startup':
+                    ready=gps_pps and transition_seen and (not args.require_audio_rotation or audio_rotation)
                 if args.mode in ('scheduler-sd','startup'):
                     ready=ready and sd_selected and flash_object is not None and flash_object['revision']==args.expected_revision and journal_start<=flash_object['address']<journal_end
                 if ready and not passed: passed=True;passed_at=time.monotonic()
@@ -123,7 +127,7 @@ finally:
         record['console_stop_completed']=False;process.terminate()
     try:process.wait(timeout=10)
     except subprocess.TimeoutExpired:process.kill();process.wait()
-record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps),'sd_selected':sd_selected,'flash_object':flash_object,'gps_pps':gps_pps,'transition_seen':transition_seen})
+record.update({'pass':passed,'host_seconds':time.monotonic()-started,'monitor_exit_code':process.returncode,'scheduler_beeps_hz':sorted(beeps),'sd_selected':sd_selected,'flash_object':flash_object,'gps_pps':gps_pps,'transition_seen':transition_seen,'audio_rotation':audio_rotation})
 (out/(args.stage+'.json')).write_text(json.dumps(record,indent=2)+'\n')
 print(args.stage,'PASS' if passed else 'FAIL',flush=True)
 raise SystemExit(0 if passed else 1)

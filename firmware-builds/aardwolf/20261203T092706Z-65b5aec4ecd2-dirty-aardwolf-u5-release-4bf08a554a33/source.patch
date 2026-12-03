@@ -1,0 +1,84 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index c2763f5..a763f1c 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,3 +1,7 @@
+ # Configuration filename
+ 
+ The device startup settings file is always named `config.caracal` at the SD card root (`/config.caracal`). Use this filename when creating, documenting, or installing a configuration file even if a request varies the order or extension, unless the user explicitly changes this convention.
++
++# Multichannel FLAC
++
++Requests for multichannel FLAC always mean the existing MIC1 FLAC reference plus CRCL companion channels.
+diff --git a/servicetests/config/scheduler_sd.rs b/servicetests/config/scheduler_sd.rs
+index 3635d72..3a89c98 100644
+--- a/servicetests/config/scheduler_sd.rs
++++ b/servicetests/config/scheduler_sd.rs
+@@ -18,7 +18,10 @@ use {defmt_rtt as _, panic_probe as _};
+ 
+ #[global_allocator]
+ static HEAP: embedded_alloc::LlffHeap = embedded_alloc::LlffHeap::empty();
+-const CONFIG: &[u8] = include_bytes!("../../docs/scheduler/sd-config.caracal");
++const CONFIG: &[u8] = match option_env!("AARDWOLF_SD_CONFIG_JSON") {
++    Some(json) => json.as_bytes(),
++    None => include_bytes!("../../docs/scheduler/sd-config.caracal"),
++};
+ const BACKUP: &str = "/scheduler-sd-before.bin";
+ 
+ async fn save(backend: &mut common::BoardStorageBackend, path: &str, bytes: &[u8]) {
+@@ -74,12 +77,39 @@ async fn main(_spawner: Spawner) -> ! {
+             .read_file_bounded("/config.caracal", &mut bytes)
+             .await
+     ) {
+-        assert_eq!(
+-            &bytes[..length],
+-            CONFIG,
+-            "existing config.caracal differs; preserved without overwrite"
+-        );
+-        defmt::info!("SCHEDULER SD existing matching config.caracal retained");
++        if bytes[..length].starts_with(CONFIG)
++            && bytes[CONFIG.len()..length].iter().all(u8::is_ascii_whitespace)
++        {
++            defmt::info!("SCHEDULER SD existing matching config.caracal retained");
++        } else {
++            let backup = option_env!("AARDWOLF_SD_CONFIG_BACKUP")
++                .expect("existing config differs; set a unique backup path to replace it");
++            assert!(backup.starts_with('/') && backup != raylar_config_service::CONFIG_PATH);
++            let mut saved = [0u8; raylar_config_service::MAX_CONFIG_BYTES];
++            if let Some(count) = unwrap!(backend.inner_mut().read_file_bounded(backup, &mut saved).await) {
++                assert_eq!(&saved[..count], &bytes[..length], "backup collision");
++            } else {
++                save(&mut backend, backup, &bytes[..length]).await;
++                let count = unwrap!(backend.inner_mut().read_file_bounded(backup, &mut saved).await)
++                    .expect("backup readback");
++                assert_eq!(&saved[..count], &bytes[..length]);
++            }
++            defmt::info!("SCHEDULER SD previous config backed up and verified at {} bytes={}", backup, length);
++            // Preserve the allocated file length with legal JSON whitespace.
++            // This uses existing bounded rewrite/append operations, without
++            // deleting the configuration or changing the storage driver API.
++            let final_length = length.max(CONFIG.len());
++            bytes[..final_length].fill(b' ');
++            bytes[..CONFIG.len()].copy_from_slice(CONFIG);
++            let handle = unwrap!(backend.open_for_append(raylar_config_service::CONFIG_PATH).await);
++            if final_length > length {
++                unwrap!(backend.append(handle, &bytes[length..final_length]).await);
++            }
++            assert!(unwrap!(backend.rewrite(handle, 0, &bytes[..final_length]).await));
++            unwrap!(backend.flush(handle).await);
++            unwrap!(backend.close(handle).await);
++            defmt::info!("SCHEDULER SD replacement config.caracal written and closed");
++        }
+     } else {
+         save(&mut backend, "/config.caracal", CONFIG).await;
+         defmt::info!("SCHEDULER SD config.caracal written and closed");
+@@ -91,7 +121,8 @@ async fn main(_spawner: Spawner) -> ! {
+             .await
+     )
+     .expect("SD config present");
+-    assert_eq!(&bytes[..length], CONFIG);
++    assert!(bytes[..length].starts_with(CONFIG));
++    assert!(bytes[CONFIG.len()..length].iter().all(u8::is_ascii_whitespace));
+     let restored = configuration::manager()
+         .resolve(&bytes[..length], &registry(), &Capabilities::U5)
+         .expect("readback config validation");

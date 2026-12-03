@@ -1,0 +1,14 @@
+aardwolf 0.1.0 - RaylarV1p0
+Built 2026-12-03T09:29:28.728448+00:00 from 65b5aec4ecd265f9e55929aac4fe8c024e6f1c7e-dirty
+
+STM32CubeProgrammer: select the board's USB DFU device, connect, and open
+aardwolf-u5.bin in Erasing & Programming. Set start address to
+0x08000000, enable verification, and program. Start the application
+after leaving the board's bootloader mode. Alternatively open aardwolf-u5.elf;
+the ELF carries its own load addresses. Use the board's documented BOOT0/reset
+procedure to enter USB DFU; this image does not add a USB DFU bootloader.
+
+BIN SHA256: f5ec86c59c926cd7a8d27af9e1eb701d14eb95827bd06ce9c1dead1ce9b9c3f6
+ELF SHA256: 92fc0bb70968a097719cb6f453452de537d5d0334e65545341f3bf3407296808
+Intended MCU: STM32U595VJ. This is the application image for the recorded board and
+security configuration; option bytes are not changed by this package.
