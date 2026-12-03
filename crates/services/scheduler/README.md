@@ -137,3 +137,10 @@ For a real SD configuration with laboratory time, build with
 path. It is mutually exclusive with `scheduler-test-clock`, which uses the
 compiled output fixture. See the [U5 SD test report](../../../docs/scheduler/SD-CONFIG-20261202.md)
 and [input configuration](../../../docs/scheduler/sd-config.caracal).
+
+The [L4 fix and device verification](../../../docs/scheduler/L4-FIX-20261203.md)
+records successful SD loading, flash execution and reboot checks after bounding
+configuration startup stack use. The explicitly authorized
+`bench-sd-detect-bypass` L4 feature skips the faulty card-detect input for bench
+testing only and implies `scheduler-sd-test`. Keep the card inserted when using
+that feature; standard builds retain removal detection.

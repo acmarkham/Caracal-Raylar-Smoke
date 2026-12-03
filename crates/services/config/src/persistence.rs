@@ -157,12 +157,17 @@ impl<F: FlashStorage> Journal<F> {
     pub fn latest(&mut self) -> Result<Option<Record>, Error> {
         // A media read error is not an erased slot. Never overwrite an unknown
         // previous generation on the assumption that a failed read was empty.
-        let first = self.read_slot(0)?;
-        let second = self.read_slot(1)?;
-        Ok(match (first, second) {
-            (Some(a), Some(b)) => Some(if a.generation >= b.generation { a } else { b }),
-            (a, b) => a.or(b),
-        })
+        // Avoid constructing/moving a tuple of two full payloads on the stack.
+        let mut latest = self.read_slot(0)?;
+        if let Some(next) = self.read_slot(1)? {
+            if latest
+                .as_ref()
+                .is_none_or(|old| next.generation > old.generation)
+            {
+                latest = Some(next);
+            }
+        }
+        Ok(latest)
     }
 
     pub fn persist(&mut self, payload: &[u8]) -> Result<(u64, bool), Error> {
@@ -281,6 +286,9 @@ impl Snapshot {
         Ok(bytes)
     }
 
+    // Recovery reads journal records before decoding. Keep decoder scratch out
+    // of the caller's record-selection frame on MCUs with small stacks.
+    #[inline(never)]
     pub fn decode<C: ?Sized>(bytes: &[u8], registry: &Registry<'_, C>) -> Result<Self, Error> {
         let (mut snapshot, schedule) = Self::decode_parts(bytes, registry)?;
         if let Some(bytes) = schedule {

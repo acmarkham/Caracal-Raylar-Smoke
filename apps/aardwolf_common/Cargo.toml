@@ -16,6 +16,13 @@ required-features = ["firmware"]
 test = false
 bench = false
 
+[[bin]]
+name = "scheduler-sd-l4-helper"
+path = "tools/scheduler_sd_l4.rs"
+required-features = ["board-l4"]
+test = false
+bench = false
+
 [features]
 default = []
 firmware = ["dep:embassy-stm32", "dep:embassy-executor", "dep:defmt", "dep:defmt-rtt", "dep:cortex-m", "dep:cortex-m-rt", "dep:static_cell", "dep:embedded-alloc", "raylar-audio-recorder-service/defmt", "raylar-audiosource/defmt", "raylar-drivers/defmt", "raylar-storage-service/defmt", "raylar-logging-service/defmt", "raylar-location-service/defmt", "raylar-time-service/defmt", "raylar-radio-service/defmt"]
@@ -33,6 +40,7 @@ software-dc-blocker = ["raylar-audio-service/software-dc-blocker"]
 local-time = []
 scheduler-test-clock = ["local-time"]
 scheduler-sd-test = ["local-time"]
+bench-sd-detect-bypass = ["scheduler-sd-test"]
 bench-external-power = []
 bench-rx-beep = []
 bench-gps-cycle = []

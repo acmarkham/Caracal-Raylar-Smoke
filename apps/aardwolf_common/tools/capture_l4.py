@@ -23,6 +23,7 @@ parser.add_argument('--probe-log',action='store_true',help='Retain a verbose pro
 parser.add_argument('--evidence-dir',type=Path,default=Path('apps/aardwolf_common/evidence'))
 parser.add_argument('--elf',type=Path,default=Path('target/thumbv7em-none-eabihf/release/aardwolf-common'))
 parser.add_argument('--connect-under-reset',action='store_true',help='Recover a target after an interrupted flash')
+parser.add_argument('--catch-hardfault',action='store_true',help='Stop at HardFault and retain a debugger stack trace')
 parser.add_argument('--attach',action='store_true',help='Collect RTT from the running image without flashing or resetting')
 parser.add_argument('--segments',type=int,default=2,help='Minute closures to observe in continuous mode')
 parser.add_argument('--timeout-seconds',type=int,help='Override the normal observation window for long cold starts')
@@ -35,6 +36,7 @@ if args.segments <= 0:
     parser.error('--segments must be positive')
 if args.mode == 'scheduler-sd' and args.expected_revision is None:
     parser.error('--expected-revision is required for scheduler-sd')
+journal_start,journal_end=(0x080FF000,0x08100000) if args.board=='l4' else (0x083FC000,0x08400000)
 out=args.evidence_dir;out.mkdir(parents=True,exist_ok=True)
 # Freeze the image before opening USB. Later builds cannot change the image
 # associated with this capture or its decode metadata.
@@ -46,6 +48,9 @@ cmd=['probe-rs','run','--chip','STM32L476RGTx','--probe','0483:3748','--speed','
 cmd[cmd.index('--chip')+1] = 'STM32L476RGTx' if args.board == 'l4' else 'STM32U595VJ'
 cmd[cmd.index('--probe')+1] = args.probe or ('0483:3748' if args.board == 'l4' else '0483:374b')
 cmd[cmd.index('--speed')+1] = str(args.speed)
+if args.catch_hardfault:
+    cmd.remove('--no-catch-hardfault')
+    cmd.insert(-1,'--always-print-stacktrace')
 if args.probe_log: cmd[-1:-1] = ['--log-file', str(out / (args.stage + '.probe.log'))]
 if args.connect_under_reset:cmd.insert(-1,'--connect-under-reset')
 if args.attach:
@@ -90,7 +95,7 @@ try:
                     if f'RPC BEEP hz={hz} ' in line: beeps.add(hz)
                 ready=len(beeps)==3
                 if args.mode == 'scheduler-sd':
-                    ready=ready and sd_selected and flash_object is not None and flash_object['revision']==args.expected_revision and 0x083FC000<=flash_object['address']<0x08400000
+                    ready=ready and sd_selected and flash_object is not None and flash_object['revision']==args.expected_revision and journal_start<=flash_object['address']<journal_end
                 if ready and not passed: passed=True;passed_at=time.monotonic()
             elif marker in line:passed=True;passed_at=time.monotonic()
             if args.mode != 'fault' and 'AARDWOLF L4 FAULT code=' in line:

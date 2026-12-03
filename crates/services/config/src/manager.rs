@@ -50,6 +50,8 @@ impl ConfigurationManager {
         &self.defaults
     }
 
+    // Keep the parser's scratch separate from restoration and persistence.
+    #[inline(never)]
     pub fn resolve<C: ?Sized>(
         &self,
         bytes: &[u8],
@@ -62,6 +64,39 @@ impl ConfigurationManager {
         // Reject oversized complete snapshots before applying any RPC setter.
         snapshot.encode().map_err(Error::Persistence)?;
         Ok(snapshot)
+    }
+
+    // Record buffers and decoded snapshots are needed only during recovery.
+    // Do not reserve their stack space while parsing an SD candidate as well.
+    #[inline(never)]
+    fn restore<C: ?Sized, F: FlashStorage>(
+        registry: &Registry<'_, C>,
+        validator: &impl Validator,
+        journal: &mut Journal<F>,
+    ) -> Result<Option<(Snapshot, RecordLocation)>> {
+        let Some(record) = journal.latest().map_err(Error::Persistence)? else {
+            return Ok(None);
+        };
+        let location = record.location();
+        let snapshot = Snapshot::decode(&record.payload, registry).map_err(Error::Persistence)?;
+        validator
+            .validate(&snapshot)
+            .map_err(|_| Error::Persistence(crate::persistence::Error::Incompatible))?;
+        Ok(Some((snapshot, location)))
+    }
+
+    // RPC plan, serialized payload and journal write scratch are transient;
+    // keeping them in this frame bounds the stack of every other boot phase.
+    #[inline(never)]
+    fn apply_and_persist<C: ?Sized, F: FlashStorage>(
+        snapshot: &Snapshot,
+        registry: &Registry<'_, C>,
+        context: &mut C,
+        journal: &mut Journal<F>,
+    ) -> Result<(RecordLocation, bool)> {
+        snapshot.plan(registry)?.execute(context)?;
+        let payload = snapshot.encode().map_err(Error::Persistence)?;
+        journal.persist_record(&payload).map_err(Error::Persistence)
     }
 
     pub fn boot<C: ?Sized, F: FlashStorage>(
@@ -77,25 +112,10 @@ impl ConfigurationManager {
         let mut flash_error = None;
         // Read/validate flash before applying an SD candidate so rollback never
         // depends on an interrupted new flash write or on partially changed state.
-        let saved = match journal.latest() {
-            Ok(Some(record)) => {
-                let location = record.location();
-                match Snapshot::decode(&record.payload, registry).and_then(|snapshot| {
-                    validator
-                        .validate(&snapshot)
-                        .map_err(|_| crate::persistence::Error::Incompatible)?;
-                    Ok(snapshot)
-                }) {
-                    Ok(snapshot) => Some((snapshot, location)),
-                    Err(error) => {
-                        flash_error = Some(Error::Persistence(error));
-                        None
-                    }
-                }
-            }
-            Ok(None) => None,
+        let saved = match Self::restore(registry, validator, journal) {
+            Ok(saved) => saved,
             Err(error) => {
-                flash_error = Some(Error::Persistence(error));
+                flash_error = Some(error);
                 None
             }
         };
@@ -115,29 +135,21 @@ impl ConfigurationManager {
             },
         };
         if let Some(snapshot) = proposed {
-            match snapshot.plan(registry)?.execute(context) {
-                Ok(()) => {
-                    let persisted = snapshot
-                        .encode()
-                        .and_then(|payload| journal.persist_record(&payload));
-                    match persisted {
-                        Ok((record, changed)) => {
-                            let generation = record.generation;
-                            return Ok(Report {
-                                record: Some(record),
-                                source: Source::SdCard,
-                                snapshot,
-                                persistence: if changed {
-                                    Persistence::Committed { generation }
-                                } else {
-                                    Persistence::Unchanged { generation }
-                                },
-                                sd_error,
-                                flash_error,
-                            });
-                        }
-                        Err(error) => sd_error = Some(Error::Persistence(error)),
-                    }
+            match Self::apply_and_persist(&snapshot, registry, context, journal) {
+                Ok((record, changed)) => {
+                    let generation = record.generation;
+                    return Ok(Report {
+                        record: Some(record),
+                        source: Source::SdCard,
+                        snapshot,
+                        persistence: if changed {
+                            Persistence::Committed { generation }
+                        } else {
+                            Persistence::Unchanged { generation }
+                        },
+                        sd_error,
+                        flash_error,
+                    });
                 }
                 Err(error) => sd_error = Some(error),
             }

@@ -33,6 +33,9 @@ pub fn startup_bytes(pcm: &mut [i32; SPATIAL_BLOCK * 4]) -> &mut [u8] {
     unsafe { core::slice::from_raw_parts_mut(pcm.as_mut_ptr().cast(), core::mem::size_of_val(pcm)) }
 }
 
+// Recorder construction happens after configuration; do not reserve its scratch
+// on the main task's stack during JSON parsing and journal recovery as well.
+#[inline(never)]
 pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
     let recorder = ChannelRecorder::new(
         &AUDIO,

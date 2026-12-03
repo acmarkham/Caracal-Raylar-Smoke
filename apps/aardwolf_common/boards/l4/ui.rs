@@ -20,8 +20,13 @@ pub async fn task(
     let mut card = sound::CardDebounce::default();
     let mut previous = (u32::MAX, 0);
     let mut requested_tone = (0, boot);
+    #[cfg(feature = "bench-sd-detect-bypass")]
+    defmt::warn!(
+        "SCHEDULER BENCH card-detect bypass enabled raw_high={}",
+        detect.is_high()
+    );
     loop {
-        if card.removed(detect.is_high()) {
+        if card.removed(detect.is_high()) && !cfg!(feature = "bench-sd-detect-bypass") {
             fault::latch(fault::Fault::SdRemoved);
         }
         let now = Instant::now();

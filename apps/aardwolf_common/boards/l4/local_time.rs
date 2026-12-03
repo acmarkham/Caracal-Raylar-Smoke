@@ -10,11 +10,16 @@ pub async fn task() {
     // These labels deliberately do not claim to be present-day UTC.
     let boot = crate::streams::BOOT_ID.load(core::sync::atomic::Ordering::Relaxed);
     let epoch = build
-        + i64::from(if cfg!(feature = "scheduler-test-clock") {
-            boot % 86_400
-        } else {
-            boot
-        }) * 180;
+        + i64::from(
+            if cfg!(any(
+                feature = "scheduler-test-clock",
+                feature = "scheduler-sd-test"
+            )) {
+                boot % 86_400
+            } else {
+                boot
+            },
+        ) * 180;
     crate::TIME
         .anchor_sender()
         .send(Anchor {

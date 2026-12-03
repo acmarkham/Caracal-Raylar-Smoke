@@ -20,7 +20,7 @@ pub struct Setup {
 type Fs = FileSystem<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1>;
 pub async fn storage(
     sdmmc: &'static mut Sdmmc<'static>,
-    journal: raylar_config_service::persistence::Journal<
+    mut journal: raylar_config_service::persistence::Journal<
         raylar_config_service::l4::L4Flash<'static>,
     >,
     configuration_bytes: &mut [u8],
@@ -34,7 +34,15 @@ pub async fn storage(
     let volume = detect_exfat_volume(&mut raw).await.unwrap();
     let mut fs: FileSystem<_, 512, 1> = FileSystem::new(PartitionedBlockDevice::new(raw, volume));
     Phase(fs.mount()).await.unwrap();
-    let schedule = Phase(load_configuration(&mut fs, journal, configuration_bytes)).await;
+    crate::stack_probe::check("configuration_mount");
+    // Drop the SD reader's polling frame before synchronous JSON/RPC processing.
+    // Combining them nests filesystem scratch beneath the configuration parser
+    // and overflows the L4's SRAM2 stack, even while no SD I/O is in flight.
+    let input = Phase(read_configuration(&mut fs, configuration_bytes)).await;
+    crate::stack_probe::check("configuration_read");
+    let selected = super::configuration::apply(input, &mut journal);
+    let schedule = super::configuration::finalize(journal, selected);
+    crate::stack_probe::check("configuration_loaded");
     let (_, free, cluster) = Phase(fs.space_info()).await.unwrap();
     defmt::assert!(
         aardwolf_common::policy::can_start_audio(free, cluster, 0),
@@ -75,27 +83,25 @@ pub async fn storage(
     }
 }
 
-async fn load_configuration(
+async fn read_configuration<'a>(
     fs: &mut Fs,
-    mut journal: raylar_config_service::persistence::Journal<
-        raylar_config_service::l4::L4Flash<'static>,
-    >,
-    bytes: &mut [u8],
-) -> Option<raylar_scheduler_service::ScheduleView<'static>> {
+    bytes: &'a mut [u8],
+) -> raylar_config_service::SdInput<'a> {
     use raylar_config_service::{Error, SdInput, CONFIG_PATH, MAX_CONFIG_BYTES};
     assert!(bytes.len() >= MAX_CONFIG_BYTES);
-    let input = match fs.exists(CONFIG_PATH).await {
+    match Phase(fs.exists(CONFIG_PATH)).await {
         Ok(false) => SdInput::Missing,
         Err(_) => SdInput::Failed(Error::SdRead),
-        Ok(true) => match fs.open(CONFIG_PATH, OpenOptions::new().read(true)).await {
+        Ok(true) => match Phase(fs.open(CONFIG_PATH, OpenOptions::new().read(true))).await {
             Err(_) => SdInput::Failed(Error::SdRead),
             Ok(mut file) => {
                 let length = usize::try_from(file.metadata().len()).unwrap_or(usize::MAX);
+                defmt::info!("SCHEDULER SD config bytes={}", length);
                 let mut offset = 0;
                 let mut failed = false;
                 if length <= MAX_CONFIG_BYTES {
                     while offset < length {
-                        match file.read(fs, &mut bytes[offset..length]).await {
+                        match Phase(file.read(fs, &mut bytes[offset..length])).await {
                             Ok(Some(count)) if count != 0 => offset += count,
                             _ => {
                                 failed = true;
@@ -104,7 +110,7 @@ async fn load_configuration(
                         }
                     }
                 }
-                if file.close(fs).await.is_err() {
+                if Phase(file.close(fs)).await.is_err() {
                     failed = true;
                 }
                 if length > MAX_CONFIG_BYTES {
@@ -116,9 +122,7 @@ async fn load_configuration(
                 }
             }
         },
-    };
-    let selected = super::configuration::apply(input, &mut journal);
-    super::configuration::finalize(journal, selected)
+    }
 }
 
 // File seek/read futures must not enlarge every setup poll, including the

@@ -16,7 +16,8 @@ capture = json.loads(args.capture.read_text())
 manifest = json.loads(args.manifest.read_text())
 image = next(item for item in manifest['images'] if Path(item['elf']).resolve() == Path(capture['source_elf']).resolve())
 assert image['elf_sha256'] == capture['elf_sha256']
-assert 'scheduler-sd-test' in image['features'] and 'scheduler-test-clock' not in image['features']
+assert set(image['features']) & {'scheduler-sd-test','bench-sd-detect-bypass'}
+assert 'scheduler-test-clock' not in image['features']
 expected = Path('docs/scheduler/sd-schedule-v1.bin').read_bytes()
 config = json.loads(Path('docs/scheduler/sd-config.caracal').read_text())
 binary = Path(image['bin']).read_bytes()
@@ -26,8 +27,9 @@ assert capture['pass'] and capture['sd_selected']
 obj = capture['flash_object']
 assert obj['revision'] == config['schedule']['revision']
 assert obj['bytes'] == len(expected)
-assert 0x083FC000 <= obj['address'] < 0x08400000
-base = 0x083FC000 + ((obj['address'] - 0x083FC000) // 8192) * 8192
+journal_start,journal_end,slot_bytes = (0x080FF000,0x08100000,2048) if image['board']=='l4' else (0x083FC000,0x08400000,8192)
+assert journal_start <= obj['address'] < journal_end
+base = journal_start + ((obj['address'] - journal_start) // slot_bytes) * slot_bytes
 record = args.record.read_bytes()
 assert len(record) == 1024 and record[:8] == b'CRLCFG01' and record[-16:] == b'CaracalCommitted'
 assert struct.unpack_from('<H', record, 8)[0] == 1

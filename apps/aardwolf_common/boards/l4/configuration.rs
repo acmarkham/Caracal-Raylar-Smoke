@@ -16,6 +16,8 @@ pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
     ENABLED.store(enabled, Relaxed);
     Ok(())
 }
+// Keep restoration scratch out of both the reader and configuration apply frames.
+#[inline(never)]
 pub fn finalize(
     journal: Journal<L4Flash<'static>>,
     selected: Option<RecordLocation>,
@@ -30,6 +32,13 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Reco
     let (settings, report) =
         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
     ENABLED.store(settings.audio.enabled, Relaxed);
+    defmt::info!(
+        "configuration source={:?} persistence={:?} sd_error={:?} flash_error={:?}",
+        defmt::Debug2Format(&report.source),
+        defmt::Debug2Format(&report.persistence),
+        defmt::Debug2Format(&report.sd_error),
+        defmt::Debug2Format(&report.flash_error)
+    );
     let source = match report.source {
         Source::SdCard => "SD",
         Source::Flash => "flash",
