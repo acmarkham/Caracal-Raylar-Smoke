@@ -1,0 +1,63 @@
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.03 V. Is your target device powered?
+     Finished in 71.03s
+0.000041 [INFO ] Corrected Embassy TIM5 1MHz prescaler: PSC 142 -> 143
+0.002784 [INFO ] Aardwolf boot node=941614212 boot=57010
+0.002801 [INFO ] Aardwolf radio_enabled=true sd_diagnostics=true radio_diagnostics=true
+0.002912 [INFO ] TEST ONLY: synthetic UTC anchor injected; source=Laboratory utc_seconds=1806569762
+0.002974 [INFO ] ADC frequency set to 35999997 Hz
+0.003902 [INFO ] ADC4 frequency set to 35999997 Hz
+0.010308 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+0.010376 [INFO ] SD init phase 1: disabling card power and checking card-detect
+0.010385 [INFO ] SD init phase 1 complete: card detected (SD_SW low)
+0.010394 [INFO ] SD init phase 2: constructing SDMMC 4-bit peripheral
+0.010412 [INFO ] SD init phase 2 complete: SDMMC peripheral constructed
+0.010420 [INFO ] SD init phase 3: enabling card power and waiting 1 second
+0.041026 [WARN ] UTC status changed: Invalid -> Degraded, uncertainty_us=9223372036854775807
+0.041048 [INFO ] mapping epoch initialized with first fix: system_ticks=2906 utc=1806569762s+0us source=Laboratory quality_us=9223372036854775807 scale_ppb=0 mapping_scale_ppb=1000000000
+1.010440 [INFO ] SD init phase 3 complete: card power settling delay elapsed
+1.010448 [INFO ] SD init phase 4: initializing SD card at 24000000 Hz
+1.223610 [INFO ] SD init phase 4 complete: card initialized, blocks=250347520 size_bytes=128177930240
+1.223631 [INFO ] SD init phase 5: wrapping card as a 512-byte block device
+1.223650 [INFO ] SD card identity: mid=27 oid=Some([83, 77]) product=Some([69, 68, 50, 83, 53]) revision=48 serial=2091930589 manufactured=2021-2 capacity_bytes=128177930240
+1.223706 [INFO ] SD init phase 5 complete: block device ready
+1.223714 [INFO ] SD init phase 6: detecting raw or MBR-partitioned exFAT volume
+1.225225 [INFO ] SD init phase 6 complete: exFAT volume start_lba=32768 block_count=250314752
+1.225243 [INFO ] SD init phase 7: constructing powered partitioned storage driver
+1.225572 [INFO ] SD init phase 7 complete: driver owns SD power pin and is ready to mount
+1.235053 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+1.237071 [INFO ] U5 MATRIX PROFILE rate=96000 channels=6 format=0 seconds=75 policy_admitted=false
+2.678667 [INFO ] MATRIX SYSLOG 0000000035 2.678 INFO  Scheduler  configuration source=Flash
+2.678833 [INFO ] MATRIX SYSLOG 0000000036 2.678 INFO  Aardwolf   storage ready total_bytes=128144375808 free_bytes=127023972352 cluster_bytes=131072 write_buffer_bytes=16384
+2.679037 [INFO ] MATRIX SYSLOG 0000000037 2.678 INFO  Aardwolf   versioning device=381fe484 node=941614212 board=Known("RaylarV1p0")
+2.679235 [INFO ] MATRIX SYSLOG 0000000038 2.678 INFO  Aardwolf   versioning firmware=Known("0.1.0") source_git=Known("770deee22f89e831617191d7b7b339e2fe792f87-dirty") build_utc=Known("2026-12-03T14:26:02.952324+00:00") build_profile=Known("release")
+2.679493 [INFO ] MATRIX SYSLOG 0000000039 2.678 INFO  Aardwolf   versioning sd_card=known mid=27 oem=Some([83, 77]) product=Some([69, 68, 50, 83, 53]) revision=48 serial=2091930589 manufactured=2021-02 capacity_bytes=128177930240
+2.679723 [INFO ] MATRIX SYSLOG 0000000040 2.678 INFO  Aardwolf   versioning gps_module=Unknown radio_module=Unknown
+2.751044 [INFO ] SCHEDULER event="Disabled"
+2.757799 [INFO ] MATRIX SYSLOG 0000000041 2.751 INFO  Scheduler  Disabled
+2.757989 [INFO ] MATRIX SYSLOG 0000000042 2.752 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854775833 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=2 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+2.779258 [INFO ] audio filter channels=6 input_frames=1600 output_scalars=9600 elapsed_us=9643
+2.782986 [INFO ] paired audio admission frames=5759833 worst_bytes=67976884
+2.783016 [INFO ] paired audio admission complete
+2.795926 [INFO ] audio filter channels=6 input_frames=1600 output_scalars=9600 elapsed_us=9644
+2.813704 [INFO ] audio filter channels=6 input_frames=1600 output_scalars=9600 elapsed_us=9651
+2.864056 [INFO ] MATRIX SYSLOG 0000000043 2.758 INFO  Audio      audio started utc_us=1806569764748252 ticks=2751158
+3.049988 [INFO ] paired audio streams created
+3.691561 [WARN ] array capture discontinuity counts=[56, 56, 56, 56, 56, 56] status=0x00000000 reasons=3 deltas=[2, 2, 2, 2, 2, 2] interval_ticks=33334 expected_half_ticks=16666
+3.704096 [WARN ] array capture discontinuity counts=[57, 57, 57, 57, 57, 57] status=0x00000408 reasons=1 deltas=[1, 1, 1, 1, 1, 1] interval_ticks=11295 expected_half_ticks=16666
+3.797484 [INFO ] MATRIX SYSLOG 0000000044 3.691 WARN  Audio      capture fault count=1 reasons=3 dma_deltas=[2, 2, 2, 2, 2, 2] status=0 completed_ticks=3686248 interval_ticks=33334 clock_error_ticks=16717
+3.870496 [INFO ] U5 MATRIX BUFFER producer_peak_scalars=192000 capacity_scalars=192000
+3.870649 [INFO ] MATRIX SYSLOG 0000000045 3.693 WARN  Audio      capture restarted; unquantified epoch change closes current prefix
+3.870847 [INFO ] MATRIX SYSLOG 0000000046 3.704 WARN  Audio      capture fault count=2 reasons=1 dma_deltas=[1, 1, 1, 1, 1, 1] status=1032 completed_ticks=3702954 interval_ticks=11295 clock_error_ticks=-5371
+3.871065 [INFO ] MATRIX SYSLOG 0000000047 3.705 WARN  Audio      capture restarted; unquantified epoch change closes current prefix
+3.871249 [INFO ] MATRIX SYSLOG 0000000048 3.870 WARN  Audio      audio discontinuity dropped=211201; closed FLAC prefix
+3.871445 [INFO ] MATRIX SYSLOG 0000000049 3.870 INFO  Audio      audio lifecycle open_max_us=267558 finish_max_us=139624 final_ref_max_us=2 backlog_before=9600 backlog_after=157056 first_sample_ticks=2752901 first_source_frame=0
+3.871674 [INFO ] MATRIX SYSLOG 0000000050 3.870 INFO  Audio      audio stopped losses=309505
+6.772311 [INFO ] MATRIX SYSLOG 0000000051 6.764 INFO  Storage    storage sd id=1 op=open_ref start_ticks=2783031 end_ticks=3033340 wait_us=1 execution_us=250313 ok=true dir_calls=1 dir_us=221975
+6.772541 [INFO ] MATRIX SYSLOG 0000000052 6.764 INFO  Storage    storage sd_io id=1 phase=directory rw=read calls=4 sectors=4 single=4 err=0 us=1901 poll_us=100 max_us=950 lba=65536 blocks=1 max_poll_us=16 seq=0
+6.772780 [INFO ] MATRIX SYSLOG 0000000053 6.764 INFO  Storage    storage sd_io id=1 phase=directory rw=write calls=19 sectors=259 single=3 err=0 us=218224 poll_us=44563 max_us=16873 lba=2254000 blocks=16 max_poll_us=3137 seq=1
+6.773019 [INFO ] MATRIX SYSLOG 0000000054 6.764 INFO  Storage    storage sd_io id=1 phase=file rw=read calls=1 sectors=1 single=1 err=0 us=11122 poll_us=24 max_us=11122 lba=2253824 blocks=1 max_poll_us=15 seq=0
+6.773250 [INFO ] MATRIX SYSLOG 0000000055 6.764 INFO  Storage    storage sd_io id=1 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=15531 poll_us=2387 max_us=15531 lba=2253824 blocks=1 max_poll_us=2372 seq=1
+6.870525 [INFO ] U5 MATRIX COMPLETE errors=1 losses=309505 capture_restarts=2 missing_capture_frames=0 encoded_frames=18432 closed_files=2 backend_bytes=23071 flags=0
+7.886092 [INFO ] MATRIX SYSLOG 0000000056 7.785 INFO  Storage    storage sd id=2 op=open_crcl start_ticks=3033368 end_ticks=3049967 wait_us=2 execution_us=16603 ok=true dir_calls=0 dir_us=0
+7.886334 [INFO ] MATRIX SYSLOG 0000000057 7.786 INFO  Storage    storage sd_io id=2 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=14931 poll_us=2288 max_us=14931 lba=2253824 blocks=1 max_poll_us=2272 seq=1

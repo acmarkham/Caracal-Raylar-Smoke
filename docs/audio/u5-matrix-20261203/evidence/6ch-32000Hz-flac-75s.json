@@ -1,0 +1,241 @@
+{
+  "name": "6ch-32000Hz-flac-75s",
+  "started_utc": "2026-12-03T15:11:22.411034+00:00",
+  "rate_hz": 32000,
+  "channels": 6,
+  "format": "flac",
+  "requested_seconds": 75,
+  "elf_sha256": "bc800d1e12048ce1cd33ef9d06ae698f83c3a496ae054d039f98ed6dc8892a25",
+  "parameter_file_offset": 394104,
+  "command": [
+    "probe-rs",
+    "run",
+    "--chip",
+    "STM32U595VJ",
+    "--probe",
+    "0483:374b:0667FF505277504867014435",
+    "--speed",
+    "8000",
+    "--verify",
+    "--preverify",
+    "--non-interactive",
+    "--no-catch-reset",
+    "--disable-progressbars",
+    "--no-location",
+    "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-32000Hz-flac-75s.elf"
+  ],
+  "setup_commands": [],
+  "elapsed_host_seconds": 160.045999999973,
+  "policy_admitted": false,
+  "completed": true,
+  "clean": true,
+  "rotations": 1,
+  "rtt_rotation_markers": 0,
+  "completion": {
+    "errors": 0,
+    "losses": 0,
+    "capture_restarts": 0,
+    "missing_capture_frames": 0,
+    "encoded_frames": 2399177,
+    "closed_files": 4,
+    "backend_bytes": 9316147,
+    "flags": 0
+  },
+  "cpu_percent_samples": [
+    86.5,
+    85.8,
+    85.8,
+    86.0,
+    86.7,
+    87.4
+  ],
+  "cpu_mean_percent": 86.40415923747312,
+  "recording_started_uptime_s": 2.782,
+  "recording_stopped_uptime_s": 77.862,
+  "cpu_max_percent": 87.4,
+  "backlog_max_scalars": 32256,
+  "source_capacity_scalars": 192000,
+  "producer_peak_scalars": 32256,
+  "backlog_max_percent": 16.8,
+  "codec_max_us": 67368,
+  "write_max_us": 79435,
+  "open_max_us": 10515,
+  "finish_max_us": 36868,
+  "radio_last": {
+    "battery_mv": 4204,
+    "solar_mv": 148,
+    "ext_dc_mv": 181,
+    "uncertainty_us": 9223372036854776606,
+    "holdover_s": 79,
+    "tx": 0,
+    "rx": 0,
+    "misses": 0,
+    "errors": 0,
+    "storage_flags": 0
+  },
+  "logging_last": {
+    "reacq_attempts": 0,
+    "fixes": 0,
+    "pps": 0,
+    "pps_timeouts": 0,
+    "uart_errors": 0,
+    "lat_e7": 0,
+    "lon_e7": 0,
+    "audio_losses": 0,
+    "log_drops": 2,
+    "log_truncated": 12,
+    "log_failures": 0,
+    "radio_conflicts": 0,
+    "radio_queue_drops": 0
+  },
+  "log_drops_increase": 0,
+  "health": [
+    {
+      "encoded_frames": 638976,
+      "backend_bytes": 2375680,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 123385
+    },
+    {
+      "encoded_frames": 959488,
+      "backend_bytes": 3522560,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 137371
+    },
+    {
+      "encoded_frames": 1280000,
+      "backend_bytes": 4669440,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 122457
+    },
+    {
+      "encoded_frames": 1600512,
+      "backend_bytes": 5963776,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 124223
+    },
+    {
+      "encoded_frames": 2243529,
+      "backend_bytes": 8707273,
+      "closed_files": 2,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 100217
+    }
+  ],
+  "timing": [
+    {
+      "codec_max_us": 56227,
+      "write_max_us": 68010,
+      "frame_budget_us": 32000,
+      "backlog_max_samples": 21888,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 55934,
+      "write_max_us": 79435,
+      "frame_budget_us": 32000,
+      "backlog_max_samples": 26880,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 55904,
+      "write_max_us": 66081,
+      "frame_budget_us": 32000,
+      "backlog_max_samples": 19968,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 33767,
+      "write_max_us": 66573,
+      "frame_budget_us": 32000,
+      "backlog_max_samples": 20736,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 57860,
+      "write_max_us": 66178,
+      "frame_budget_us": 32000,
+      "backlog_max_samples": 20736,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 67368,
+      "write_max_us": 68968,
+      "frame_budget_us": 32000,
+      "backlog_max_samples": 24906,
+      "source_capacity_samples": 192000
+    }
+  ],
+  "lifecycle": [
+    {
+      "open_max_us": 10515,
+      "finish_max_us": 0,
+      "final_ref_max_us": 0,
+      "backlog_before": 13386,
+      "backlog_after": 13386,
+      "first_sample_ticks": 62775232,
+      "first_source_frame": 1919945
+    },
+    {
+      "open_max_us": 0,
+      "finish_max_us": 36868,
+      "final_ref_max_us": 2,
+      "backlog_before": 4938,
+      "backlog_after": 14538,
+      "first_sample_ticks": 0,
+      "first_source_frame": 0
+    }
+  ],
+  "faults": [],
+  "flash_parameters": [
+    1429556568,
+    1112556337,
+    32000,
+    6,
+    0,
+    75,
+    2271560481,
+    271136839
+  ],
+  "backlog_max_ms": 168.0,
+  "source_retention_ms": 1000.0,
+  "backend_KiB_per_second": 121.17474433520911,
+  "audio_errors": 0,
+  "missing_capture_frames": 0,
+  "reader_dropped_scalars": 0,
+  "capture_restarts": 0,
+  "storage_flags": 0,
+  "scheduling_assessment": "Experimental; policy blocked",
+  "encoding_description": "MIC1 FLAC + five CRCL channels",
+  "recording_wall_seconds": 75.08,
+  "sd_paths": [
+    "/1806271200/aud_1806272944.flac",
+    "/1806271200/aud_1806272944.CRCL",
+    "/1806271200/aud_1806273004.flac",
+    "/1806271200/aud_1806273004.CRCL"
+  ]
+}

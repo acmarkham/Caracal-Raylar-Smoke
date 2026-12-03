@@ -1,0 +1,37 @@
+{
+  "w3": {
+    "source": ".trialdata/realworld/wytham/20261203/W3/syslog.txt",
+    "firmware_source": "e6557299ee9bd2fdf1f9aea6730695cd1d2bb73b-dirty",
+    "firmware_build_utc": "2026-11-26T11:05:42Z",
+    "cpu_samples": 10059,
+    "cpu_weighted_mean_percent": 30.196491501091554,
+    "cpu_median_percent": 33.5,
+    "cpu_p95_percent": 34.5,
+    "cpu_max_percent": 35.5,
+    "hardware_capture_rate_hz": 16000,
+    "output_rate_hz": 16000,
+    "hardware_cic_decimation": 50,
+    "hardware_reshape_decimation": 4,
+    "pdm_clock_hz": 3200000,
+    "software_fir_decimation": 1
+  },
+  "matrix": {
+    "run": "6ch-16000Hz-flac-605s",
+    "firmware_source": "770deee22f89e831617191d7b7b339e2fe792f87-dirty",
+    "firmware_build_utc": "2026-12-03T14:26:02.952324+00:00",
+    "cpu_mean_percent": 84.6201922996795,
+    "cpu_max_percent": 85.8,
+    "hardware_capture_rate_hz": 32000,
+    "output_rate_hz": 16000,
+    "hardware_cic_decimation": 25,
+    "hardware_reshape_decimation": 4,
+    "pdm_clock_hz": 3200000,
+    "software_fir_decimation": 2,
+    "fir_taps": 95,
+    "first_three_filter_packet_elapsed_us": [25494, 25505, 25482],
+    "capture_packet_interval_us": 50000,
+    "estimated_filter_elapsed_duty_percent": 50.98733333333334,
+    "cpu_mean_minus_estimated_filter_duty_percent": 33.63285896634616
+  },
+  "interpretation": "The capture/DSP profiles differ despite matching output rate and encoding. The new FIR stage is the dominant supported explanation for the CPU increase. Filter timings are elapsed spans over the first three packets, including possible preemption; subtraction is an estimate, not a controlled A/B stage CPU measurement. The report plots logged CPU percentages directly. W3 uses 60-second CPU windows; the bench uses 10-second windows."
+}

@@ -1,0 +1,248 @@
+{
+  "name": "1ch-04000Hz-wav-75s",
+  "started_utc": "2026-12-03T14:33:01.369330+00:00",
+  "rate_hz": 4000,
+  "channels": 1,
+  "format": "wav",
+  "requested_seconds": 75,
+  "elf_sha256": "0ce333b580cd5f069717de7cd37e9582c3178621277f819c438f2a408fc7d68f",
+  "parameter_file_offset": 394104,
+  "command": [
+    "probe-rs",
+    "run",
+    "--chip",
+    "STM32U595VJ",
+    "--probe",
+    "0483:374b:0667FF505277504867014435",
+    "--speed",
+    "8000",
+    "--verify",
+    "--preverify",
+    "--non-interactive",
+    "--no-catch-reset",
+    "--disable-progressbars",
+    "--no-location",
+    "docs\\audio\\u5-matrix-20261203\\evidence\\1ch-04000Hz-wav-75s.elf"
+  ],
+  "elapsed_host_seconds": 137.31200000003446,
+  "policy_admitted": true,
+  "completed": true,
+  "clean": true,
+  "rotations": 1,
+  "completion": {
+    "errors": 0,
+    "losses": 0,
+    "capture_restarts": 0,
+    "missing_capture_frames": 0,
+    "encoded_frames": 301680,
+    "closed_files": 2,
+    "backend_bytes": 1207744,
+    "flags": 0
+  },
+  "cpu_percent_samples": [
+    16.5,
+    16.5,
+    16.4,
+    16.3,
+    16.5,
+    16.7
+  ],
+  "cpu_mean_percent": 16.542218073935796,
+  "recording_started_uptime_s": 2.904,
+  "recording_stopped_uptime_s": 78.266,
+  "cpu_max_percent": 16.7,
+  "backlog_max_scalars": 2248,
+  "source_capacity_scalars": 192000,
+  "producer_peak_scalars": 2248,
+  "backlog_max_percent": 1.1708333333333334,
+  "codec_max_us": 0,
+  "write_max_us": 67851,
+  "open_max_us": 0,
+  "finish_max_us": 0,
+  "health": [
+    {
+      "encoded_frames": 41120,
+      "backend_bytes": 163840,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 557380
+    },
+    {
+      "encoded_frames": 82240,
+      "backend_bytes": 327680,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 617737
+    },
+    {
+      "encoded_frames": 123360,
+      "backend_bytes": 491520,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 556508
+    },
+    {
+      "encoded_frames": 164480,
+      "backend_bytes": 655360,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 614447
+    },
+    {
+      "encoded_frames": 205600,
+      "backend_bytes": 819200,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 556584
+    },
+    {
+      "encoded_frames": 246168,
+      "backend_bytes": 976896,
+      "closed_files": 1,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 559450
+    },
+    {
+      "encoded_frames": 287288,
+      "backend_bytes": 1140736,
+      "closed_files": 1,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 560277
+    }
+  ],
+  "timing": [
+    {
+      "codec_max_us": 0,
+      "write_max_us": 11762,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 192,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 0,
+      "write_max_us": 67851,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 344,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 0,
+      "write_max_us": 10359,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 192,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 0,
+      "write_max_us": 64547,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 368,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 0,
+      "write_max_us": 10132,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 192,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 0,
+      "write_max_us": 9535,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 200,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 0,
+      "write_max_us": 10457,
+      "frame_budget_us": 512000,
+      "backlog_max_samples": 192,
+      "source_capacity_samples": 192000
+    }
+  ],
+  "lifecycle": [],
+  "faults": [],
+  "flash_parameters": [
+    1429556568,
+    1112556337,
+    4000,
+    1,
+    1,
+    75,
+    2271560481,
+    271136839
+  ],
+  "backlog_max_ms": 562.0,
+  "source_retention_ms": 48000.0,
+  "scheduling_assessment": "Provisional candidate; short pass",
+  "encoding_description": "Mono WAV",
+  "radio_last": {
+    "battery_mv": 3794,
+    "solar_mv": 142,
+    "ext_dc_mv": 181,
+    "uncertainty_us": 9223372036854776597,
+    "holdover_s": 79,
+    "tx": 0,
+    "rx": 0,
+    "misses": 0,
+    "errors": 0,
+    "storage_flags": 0
+  },
+  "logging_last": {
+    "reacq_attempts": 0,
+    "fixes": 0,
+    "pps": 0,
+    "pps_timeouts": 0,
+    "uart_errors": 0,
+    "lat_e7": 0,
+    "lon_e7": 0,
+    "audio_losses": 0,
+    "log_drops": 2,
+    "log_truncated": 12,
+    "log_failures": 0,
+    "radio_conflicts": 0,
+    "radio_queue_drops": 0
+  },
+  "log_drops_increase": 0,
+  "backend_KiB_per_second": 15.650294578169367,
+  "rtt_rotation_markers": 1,
+  "audio_errors": 0,
+  "missing_capture_frames": 0,
+  "reader_dropped_scalars": 0,
+  "capture_restarts": 0,
+  "storage_flags": 0,
+  "recording_wall_seconds": 75.36200000000001,
+  "sd_paths": [
+    "/1798981200/aud_1798982224.wav",
+    "/1798981200/aud_1798982284.wav"
+  ]
+}

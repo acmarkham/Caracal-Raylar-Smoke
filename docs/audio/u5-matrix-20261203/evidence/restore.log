@@ -1,0 +1,208 @@
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.03 V. Is your target device powered?
+     Finished in 73.61s
+0.000041 [INFO ] Corrected Embassy TIM5 1MHz prescaler: PSC 142 -> 143
+0.002774 [INFO ] Aardwolf boot node=941614212 boot=20086
+0.002791 [INFO ] Aardwolf radio_enabled=true sd_diagnostics=true radio_diagnostics=true
+0.003056 [INFO ] ADC frequency set to 35999997 Hz
+0.003983 [INFO ] ADC4 frequency set to 35999997 Hz
+0.010239 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+0.010305 [INFO ] SD init phase 1: disabling card power and checking card-detect
+0.010314 [INFO ] SD init phase 1 complete: card detected (SD_SW low)
+0.010323 [INFO ] SD init phase 2: constructing SDMMC 4-bit peripheral
+0.010341 [INFO ] SD init phase 2 complete: SDMMC peripheral constructed
+0.010350 [INFO ] SD init phase 3: enabling card power and waiting 1 second
+0.040986 [INFO ] GPS enter_low_power: sending standby command
+1.010370 [INFO ] SD init phase 3 complete: card power settling delay elapsed
+1.010378 [INFO ] SD init phase 4: initializing SD card at 24000000 Hz
+1.145173 [INFO ] SD init phase 4 complete: card initialized, blocks=250347520 size_bytes=128177930240
+1.145195 [INFO ] SD init phase 5: wrapping card as a 512-byte block device
+1.145222 [INFO ] SD card identity: mid=27 oid=Some([83, 77]) product=Some([69, 68, 50, 83, 53]) revision=48 serial=2091930589 manufactured=2021-2 capacity_bytes=128177930240
+1.145278 [INFO ] SD init phase 5 complete: block device ready
+1.145287 [INFO ] SD init phase 6: detecting raw or MBR-partitioned exFAT volume
+1.146748 [INFO ] SD init phase 6 complete: exFAT volume start_lba=32768 block_count=250314752
+1.146766 [INFO ] SD init phase 7: constructing powered partitioned storage driver
+1.147075 [INFO ] SD init phase 7 complete: driver owns SD power pin and is ready to mount
+1.156640 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+2.711158 [INFO ] SCHEDULER flash object address=0x083fc090 bytes=291 revision=2026120201
+2.711766 [INFO ] SCHEDULER event="Loaded { format_version: 1, revision: 2026120201, checksum_crc32: 2069459761, enabled: true, repeat: Hourly, slots: 240, states: 3 }"
+2.711948 [INFO ] SCHEDULER event="WaitingForUtc"
+4.778832 [INFO ] GPS waiting for Time Service frequency calibration lock
+7.708229 [WARN ] UTC status changed: Invalid -> Synchronized, uncertainty_us=100
+7.708251 [INFO ] mapping epoch initialized with first fix: system_ticks=7461184 utc=1796312806s+0us source=GpsPps quality_us=100 scale_ppb=0 mapping_scale_ppb=1000000000
+7.749697 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312806, microseconds: 288240 }, slot: 187, previous: None, next: 1, result: Complete }"
+7.799351 [INFO ] RPC BEEP hz=1000 duration_ms=150
+21.461758 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312820, microseconds: 17 }, slot: 188, previous: Some(1), next: 2, result: Complete }"
+21.506823 [INFO ] RPC BEEP hz=1400 duration_ms=150
+36.461706 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312835, microseconds: 48 }, slot: 189, previous: Some(2), next: 0, result: Complete }"
+36.461963 [INFO ] RPC BEEP hz=700 duration_ms=150
+51.461593 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312850, microseconds: 17 }, slot: 190, previous: Some(0), next: 1, result: Complete }"
+51.493962 [INFO ] RPC BEEP hz=1000 duration_ms=150
+66.461776 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312865, microseconds: 17 }, slot: 191, previous: Some(1), next: 2, result: Complete }"
+66.498112 [INFO ] RPC BEEP hz=1400 duration_ms=150
+68.001213 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+68.879172 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+69.894964 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+70.853525 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+71.872847 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+72.831944 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+73.880914 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+74.841289 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+75.860197 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+76.919970 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+77.882044 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+79.010032 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+79.897142 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+80.918993 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+81.461700 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312880, microseconds: 15 }, slot: 192, previous: Some(2), next: 0, result: Complete }"
+81.501052 [INFO ] RPC BEEP hz=700 duration_ms=150
+82.005141 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+82.880975 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+83.989268 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+84.860687 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+85.882042 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+86.844006 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+87.860247 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+89.020363 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+89.892104 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+90.811080 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+91.850552 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+92.911274 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+93.876158 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+94.899045 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+95.882455 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+96.461664 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312895, microseconds: 53 }, slot: 193, previous: Some(0), next: 1, result: Complete }"
+96.483865 [INFO ] RPC BEEP hz=1000 duration_ms=150
+96.864755 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+97.830939 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+98.854572 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+99.894394 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+100.843655 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+101.867529 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+102.816457 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+103.850255 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+104.899522 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+105.840958 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+106.868618 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+107.817466 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+108.829457 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+109.877625 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+110.827456 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+111.461809 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312910, microseconds: 17 }, slot: 194, previous: Some(1), next: 2, result: Complete }"
+111.487431 [INFO ] RPC BEEP hz=1400 duration_ms=150
+111.849878 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+112.920785 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+113.882254 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+114.892883 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+115.860031 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+116.866739 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+117.835181 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+118.857754 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+119.829279 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+120.960211 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+121.834895 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+122.953070 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+123.841374 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+124.958929 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+125.839282 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+126.461727 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312925, microseconds: 16 }, slot: 195, previous: Some(2), next: 0, result: Complete }"
+126.492235 [INFO ] RPC BEEP hz=700 duration_ms=150
+126.853867 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=-333
+127.921018 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+128.890057 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+129.888793 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+130.837468 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+131.841615 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+132.791285 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+133.832920 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+134.890767 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+135.837863 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+136.849646 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+137.899504 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+138.850542 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+139.898644 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+140.831650 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+141.461648 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312940, microseconds: 15 }, slot: 196, previous: Some(0), next: 1, result: Complete }"
+141.472154 [INFO ] RPC BEEP hz=1000 duration_ms=150
+141.855443 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+142.905314 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+143.855481 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+144.976606 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+145.854482 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+146.857980 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+147.826338 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+148.851345 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+149.919396 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+150.888979 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+151.835298 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+152.972199 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+153.846116 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+154.876280 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+155.844152 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+156.461826 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312955, microseconds: 16 }, slot: 197, previous: Some(1), next: 2, result: Complete }"
+156.476462 [INFO ] RPC BEEP hz=1400 duration_ms=150
+156.988458 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+157.860787 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+158.975994 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+159.852145 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+160.974304 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+161.858192 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+162.995869 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+163.878008 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+164.815061 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+165.956426 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+166.825757 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+167.966386 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+168.826270 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+169.852498 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+170.897635 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+171.461774 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312970, microseconds: 43 }, slot: 198, previous: Some(2), next: 0, result: Complete }"
+171.532136 [INFO ] RPC BEEP hz=700 duration_ms=150
+171.852519 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+172.873975 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+173.830663 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+174.962665 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+175.837665 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+176.868109 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+178.032253 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+178.916797 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+179.847216 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+180.879033 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+181.840326 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+182.961360 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+183.823650 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+184.951681 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+185.825616 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+186.461663 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796312985, microseconds: 16 }, slot: 199, previous: Some(0), next: 1, result: Complete }"
+186.463279 [INFO ] RPC BEEP hz=1000 duration_ms=150
+186.952885 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=120 calibrated_ppb=-349
+187.827872 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+188.948766 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+189.821607 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+190.831090 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+191.884722 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+192.939580 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+194.002987 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+194.867530 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+195.992725 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+196.866030 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+197.991581 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+198.880455 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+199.980607 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+200.866517 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+201.461974 [INFO ] SCHEDULER event="Transition { utc: UtcTimestamp { seconds: 1796313000, microseconds: 145 }, slot: 200, previous: Some(1), next: 2, result: Complete }"
+201.466329 [INFO ] RPC BEEP hz=1400 duration_ms=150
+201.992753 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+202.893521 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+203.828337 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+204.981470 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+205.862037 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+206.985352 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+207.869710 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+209.005214 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+209.895182 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+210.823423 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+211.985494 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+212.877771 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+213.992500 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363
+214.884451 [INFO ] robust frequency regression: samples=4 valid_slopes=6 span_s=180 calibrated_ppb=-363

@@ -1,0 +1,430 @@
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.03 V. Is your target device powered?
+     Finished in 74.73s
+0.000041 [INFO ] Corrected Embassy TIM5 1MHz prescaler: PSC 142 -> 143
+0.002784 [INFO ] Aardwolf boot node=941614212 boot=50189
+0.002801 [INFO ] Aardwolf radio_enabled=true sd_diagnostics=true radio_diagnostics=true
+0.002912 [INFO ] TEST ONLY: synthetic UTC anchor injected; source=Laboratory utc_seconds=1805341982
+0.002975 [INFO ] ADC frequency set to 35999997 Hz
+0.003903 [INFO ] ADC4 frequency set to 35999997 Hz
+0.010310 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+0.010378 [INFO ] SD init phase 1: disabling card power and checking card-detect
+0.010387 [INFO ] SD init phase 1 complete: card detected (SD_SW low)
+0.010395 [INFO ] SD init phase 2: constructing SDMMC 4-bit peripheral
+0.010413 [INFO ] SD init phase 2 complete: SDMMC peripheral constructed
+0.010422 [INFO ] SD init phase 3: enabling card power and waiting 1 second
+0.041027 [WARN ] UTC status changed: Invalid -> Degraded, uncertainty_us=9223372036854775807
+0.041050 [INFO ] mapping epoch initialized with first fix: system_ticks=2906 utc=1805341982s+0us source=Laboratory quality_us=9223372036854775807 scale_ppb=0 mapping_scale_ppb=1000000000
+1.010441 [INFO ] SD init phase 3 complete: card power settling delay elapsed
+1.010449 [INFO ] SD init phase 4: initializing SD card at 24000000 Hz
+1.237173 [INFO ] SD init phase 4 complete: card initialized, blocks=250347520 size_bytes=128177930240
+1.237194 [INFO ] SD init phase 5: wrapping card as a 512-byte block device
+1.237214 [INFO ] SD card identity: mid=27 oid=Some([83, 77]) product=Some([69, 68, 50, 83, 53]) revision=48 serial=2091930589 manufactured=2021-2 capacity_bytes=128177930240
+1.237269 [INFO ] SD init phase 5 complete: block device ready
+1.237278 [INFO ] SD init phase 6: detecting raw or MBR-partitioned exFAT volume
+1.238798 [INFO ] SD init phase 6 complete: exFAT volume start_lba=32768 block_count=250314752
+1.238816 [INFO ] SD init phase 7: constructing powered partitioned storage driver
+1.239144 [INFO ] SD init phase 7 complete: driver owns SD power pin and is ready to mount
+1.248615 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+1.250633 [INFO ] U5 MATRIX PROFILE rate=48000 channels=1 format=0 seconds=305 policy_admitted=true
+2.694106 [INFO ] MATRIX SYSLOG 0000000040 2.692 INFO  Aardwolf   versioning gps_module=Unknown radio_module=Unknown
+2.766282 [INFO ] SCHEDULER event="Disabled"
+2.768021 [INFO ] mono microphone DMA started: requested=48000Hz actual=48000Hz clock=1920000Hz decimation=10 total_decimation=40 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400
+2.772977 [INFO ] MATRIX SYSLOG 0000000041 2.766 INFO  Scheduler  Disabled
+2.773167 [INFO ] MATRIX SYSLOG 0000000042 2.768 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854775833 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=2 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+2.803187 [INFO ] audio filter channels=1 input_frames=1600 output_scalars=1600 elapsed_us=1747
+2.838472 [INFO ] audio filter channels=1 input_frames=1600 output_scalars=1600 elapsed_us=1747
+2.871881 [INFO ] audio filter channels=1 input_frames=1600 output_scalars=1600 elapsed_us=1746
+2.873467 [INFO ] MATRIX SYSLOG 0000000043 2.773 INFO  Audio      audio started utc_us=1805341984763462 ticks=2766368
+5.883295 [INFO ] MATRIX SYSLOG 0000000044 5.789 INFO  Storage    storage sd id=1 op=open_ref start_ticks=2803786 end_ticks=2922826 wait_us=2 execution_us=119045 ok=true dir_calls=1 dir_us=110906
+5.883524 [INFO ] MATRIX SYSLOG 0000000045 5.789 INFO  Storage    storage sd_io id=1 phase=directory rw=read calls=4 sectors=4 single=4 err=0 us=1913 poll_us=100 max_us=954 lba=65536 blocks=1 max_poll_us=16 seq=0
+5.883764 [INFO ] MATRIX SYSLOG 0000000046 5.789 INFO  Storage    storage sd_io id=1 phase=directory rw=write calls=19 sectors=259 single=3 err=0 us=107114 poll_us=49527 max_us=9999 lba=2255632 blocks=16 max_poll_us=5518 seq=1
+5.884008 [INFO ] MATRIX SYSLOG 0000000047 5.789 INFO  Storage    storage sd_io id=1 phase=file rw=read calls=1 sectors=1 single=1 err=0 us=822 poll_us=25 max_us=822 lba=2255616 blocks=1 max_poll_us=16 seq=0
+5.884243 [INFO ] MATRIX SYSLOG 0000000048 5.790 INFO  Storage    storage sd_io id=1 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=5614 poll_us=3165 max_us=5614 lba=2255616 blocks=1 max_poll_us=3149 seq=1
+10.084778 [INFO ] MATRIX SYSLOG 0000000049 10.016 INFO  Radio      summary active=true soc=Some(93) battery_mv=4084 solar_mv=142 ext_dc_mv=174 source=Usb charging=true time=Degraded uncertainty_us=9223372036854775903 holdover_s=9 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+10.085083 [INFO ] MATRIX SYSLOG 0000000050 10.016 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+10.085404 [INFO ] MATRIX SYSLOG 0000000051 10.084 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=1144811 due_ticks=1536487 observed_ticks=2681298
+12.782924 [INFO ] audio progress rate=48000 channels=1 encoded_frames=479232 errors=0 missing_capture_frames=0 dropped_scalars=0
+12.833090 [INFO ] MATRIX SYSLOG 0000000052 12.770 INFO  Cpu        cpu usage=41.0% active_ms=4102 idle_ms=5900 window_ms=10002 cadence_s=60 basis=executors
+12.833307 [INFO ] MATRIX SYSLOG 0000000053 12.782 INFO  Audio      audio health encoded_frames=479232 backend_bytes=589824 closed_files=0 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=149181
+12.833565 [INFO ] MATRIX SYSLOG 0000000054 12.783 INFO  Audio      audio capture sequence=300 origin_ticks=2768079 completed_ticks=12768080 nominal_clock_error_ticks=0 forwarded_packets=300 backlog=768
+12.833796 [INFO ] MATRIX SYSLOG 0000000055 12.783 INFO  Audio      audio timing codec_max_us=14293 write_max_us=69440 frame_budget_us=42666 backlog_max_samples=4800 source_capacity_samples=192000
+13.050581 [INFO ] MATRIX SYSLOG 0000000056 12.948 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=2 execution_max_us=119045 total_max_us=119047
+13.050783 [INFO ] MATRIX SYSLOG 0000000057 12.948 INFO  Storage    storage timing op=append calls=238 wait_max_us=2 execution_max_us=69432 total_max_us=69433
+13.050984 [INFO ] MATRIX SYSLOG 0000000058 12.948 INFO  Storage    storage timing op=log_append calls=54 wait_max_us=50675 execution_max_us=23 total_max_us=50680
+13.051187 [INFO ] MATRIX SYSLOG 0000000059 12.948 INFO  Storage    storage timing op=log_checkpoint calls=2 wait_max_us=2 execution_max_us=71297 total_max_us=71298
+20.114984 [INFO ] MATRIX SYSLOG 0000000060 20.016 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=142 ext_dc_mv=174 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776003 holdover_s=19 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+20.115290 [INFO ] MATRIX SYSLOG 0000000061 20.016 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+20.216242 [INFO ] MATRIX SYSLOG 0000000062 20.115 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24912 due_ticks=17020495 observed_ticks=17045407
+22.783358 [INFO ] audio progress rate=48000 channels=1 encoded_frames=958464 errors=0 missing_capture_frames=0 dropped_scalars=0
+22.874701 [INFO ] MATRIX SYSLOG 0000000063 22.770 INFO  Cpu        cpu usage=40.5% active_ms=4051 idle_ms=5948 window_ms=9999 cadence_s=60 basis=executors
+22.874918 [INFO ] MATRIX SYSLOG 0000000064 22.783 INFO  Audio      audio health encoded_frames=958464 backend_bytes=1196032 closed_files=0 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=100032
+22.875176 [INFO ] MATRIX SYSLOG 0000000065 22.783 INFO  Audio      audio capture sequence=600 origin_ticks=2768079 completed_ticks=22768081 nominal_clock_error_ticks=0 forwarded_packets=600 backlog=0
+22.875406 [INFO ] MATRIX SYSLOG 0000000066 22.783 INFO  Audio      audio timing codec_max_us=13934 write_max_us=67236 frame_budget_us=42666 backlog_max_samples=3392 source_capacity_samples=192000
+22.983417 [INFO ] MATRIX SYSLOG 0000000067 22.951 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=67229 total_max_us=67231
+22.983617 [INFO ] MATRIX SYSLOG 0000000068 22.951 INFO  Storage    storage timing op=log_append calls=11 wait_max_us=2 execution_max_us=19 total_max_us=20
+22.983812 [INFO ] MATRIX SYSLOG 0000000069 22.951 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=11180 total_max_us=11182
+30.030602 [INFO ] MATRIX SYSLOG 0000000070 30.016 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=142 ext_dc_mv=174 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776103 holdover_s=29 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+30.030908 [INFO ] MATRIX SYSLOG 0000000071 30.016 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+30.131243 [INFO ] MATRIX SYSLOG 0000000072 30.130 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23531 due_ticks=26234399 observed_ticks=26257930
+32.803767 [INFO ] audio progress rate=48000 channels=1 encoded_frames=1439744 errors=0 missing_capture_frames=0 dropped_scalars=0
+32.818098 [INFO ] MATRIX SYSLOG 0000000073 32.771 INFO  Cpu        cpu usage=40.7% active_ms=4072 idle_ms=5927 window_ms=10000 cadence_s=60 basis=executors
+32.818316 [INFO ] MATRIX SYSLOG 0000000074 32.803 INFO  Audio      audio health encoded_frames=1439744 backend_bytes=1802240 closed_files=0 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=113000
+32.818574 [INFO ] MATRIX SYSLOG 0000000075 32.803 INFO  Audio      audio capture sequence=901 origin_ticks=2768079 completed_ticks=32801413 nominal_clock_error_ticks=0 forwarded_packets=901 backlog=0
+32.818805 [INFO ] MATRIX SYSLOG 0000000076 32.803 INFO  Audio      audio timing codec_max_us=14617 write_max_us=66965 frame_budget_us=42666 backlog_max_samples=4480 source_capacity_samples=192000
+33.031352 [INFO ] MATRIX SYSLOG 0000000077 32.951 INFO  Storage    storage timing op=append calls=236 wait_max_us=2 execution_max_us=66957 total_max_us=66958
+33.031552 [INFO ] MATRIX SYSLOG 0000000078 32.951 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=19 total_max_us=20
+33.031752 [INFO ] MATRIX SYSLOG 0000000079 32.951 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=12288 total_max_us=12290
+40.083416 [INFO ] MATRIX SYSLOG 0000000080 40.017 INFO  Radio      summary active=true soc=Some(98) battery_mv=4172 solar_mv=142 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776203 holdover_s=39 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+40.083722 [INFO ] MATRIX SYSLOG 0000000081 40.018 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+40.284070 [INFO ] MATRIX SYSLOG 0000000082 40.183 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23586 due_ticks=34430340 observed_ticks=34453926
+42.816123 [INFO ] audio progress rate=48000 channels=1 encoded_frames=1921024 errors=0 missing_capture_frames=0 dropped_scalars=0
+42.850097 [INFO ] MATRIX SYSLOG 0000000083 42.770 INFO  Cpu        cpu usage=40.7% active_ms=4070 idle_ms=5929 window_ms=9999 cadence_s=60 basis=executors
+42.850314 [INFO ] MATRIX SYSLOG 0000000084 42.816 INFO  Audio      audio health encoded_frames=1921024 backend_bytes=2424832 closed_files=0 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=104496
+42.850566 [INFO ] MATRIX SYSLOG 0000000085 42.816 INFO  Audio      audio capture sequence=1201 origin_ticks=2768079 completed_ticks=42801413 nominal_clock_error_ticks=0 forwarded_packets=1201 backlog=576
+42.850799 [INFO ] MATRIX SYSLOG 0000000086 42.816 INFO  Audio      audio timing codec_max_us=14146 write_max_us=58619 frame_budget_us=42666 backlog_max_samples=4736 source_capacity_samples=192000
+42.958860 [INFO ] MATRIX SYSLOG 0000000087 42.952 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=58612 total_max_us=58614
+42.959060 [INFO ] MATRIX SYSLOG 0000000088 42.952 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=15 total_max_us=16
+50.116430 [INFO ] MATRIX SYSLOG 0000000089 50.018 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=142 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776304 holdover_s=49 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+50.116737 [INFO ] MATRIX SYSLOG 0000000090 50.018 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+50.217086 [INFO ] MATRIX SYSLOG 0000000091 50.216 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24697 due_ticks=49788110 observed_ticks=49812807
+52.816412 [INFO ] audio progress rate=48000 channels=1 encoded_frames=2400256 errors=0 missing_capture_frames=0 dropped_scalars=0
+52.886544 [INFO ] MATRIX SYSLOG 0000000092 52.770 INFO  Cpu        cpu usage=40.4% active_ms=4041 idle_ms=5957 window_ms=9999 cadence_s=60 basis=executors
+52.886757 [INFO ] MATRIX SYSLOG 0000000093 52.816 INFO  Audio      audio health encoded_frames=2400256 backend_bytes=3014656 closed_files=0 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=99716
+52.887015 [INFO ] MATRIX SYSLOG 0000000094 52.816 INFO  Audio      audio capture sequence=1501 origin_ticks=2768079 completed_ticks=52801413 nominal_clock_error_ticks=0 forwarded_packets=1501 backlog=0
+52.887241 [INFO ] MATRIX SYSLOG 0000000095 52.816 INFO  Audio      audio timing codec_max_us=37157 write_max_us=66735 frame_budget_us=42666 backlog_max_samples=4032 source_capacity_samples=192000
+52.995938 [INFO ] MATRIX SYSLOG 0000000096 52.960 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=66727 total_max_us=66728
+52.996138 [INFO ] MATRIX SYSLOG 0000000097 52.960 INFO  Storage    storage timing op=log_append calls=9 wait_max_us=2 execution_max_us=19 total_max_us=21
+52.996340 [INFO ] MATRIX SYSLOG 0000000098 52.960 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=7816 total_max_us=7818
+60.054508 [INFO ] MATRIX SYSLOG 0000000099 60.018 INFO  Radio      summary active=true soc=Some(95) battery_mv=4116 solar_mv=142 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776404 holdover_s=59 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+60.054804 [INFO ] MATRIX SYSLOG 0000000100 60.018 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+60.255153 [INFO ] MATRIX SYSLOG 0000000101 60.254 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24541 due_ticks=52862826 observed_ticks=52887367
+62.832249 [INFO ] MATRIX SYSLOG 0000000110 62.818 INFO  Audio      audio rotated samples=512 dropped=0
+63.094137 [INFO ] MATRIX SYSLOG 0000000111 62.983 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=1 execution_max_us=11795 total_max_us=11796
+63.094336 [INFO ] MATRIX SYSLOG 0000000112 62.983 INFO  Storage    storage timing op=append calls=237 wait_max_us=2 execution_max_us=66924 total_max_us=66925
+63.094531 [INFO ] MATRIX SYSLOG 0000000113 62.984 INFO  Storage    storage timing op=rewrite calls=1 wait_max_us=1 execution_max_us=19958 total_max_us=19959
+63.094729 [INFO ] MATRIX SYSLOG 0000000114 62.984 INFO  Storage    storage timing op=close_ref calls=1 wait_max_us=1 execution_max_us=8707 total_max_us=8708
+63.094929 [INFO ] MATRIX SYSLOG 0000000115 62.984 INFO  Storage    storage timing op=log_append calls=15 wait_max_us=14002 execution_max_us=19 total_max_us=14010
+63.095126 [INFO ] MATRIX SYSLOG 0000000116 62.984 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8453 total_max_us=8455
+63.795470 [INFO ] MATRIX SYSLOG 0000000117 63.718 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854776444 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=63 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+64.995946 [INFO ] MATRIX SYSLOG 0000000118 64.984 INFO  Storage    storage sd id=2 op=rewrite start_ticks=62789191 end_ticks=62809146 wait_us=1 execution_us=19958 ok=true dir_calls=0 dir_us=0
+64.996172 [INFO ] MATRIX SYSLOG 0000000119 64.984 INFO  Storage    storage sd_io id=2 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1615 poll_us=52 max_us=844 lba=2255872 blocks=1 max_poll_us=16 seq=0
+64.996407 [INFO ] MATRIX SYSLOG 0000000120 64.984 INFO  Storage    storage sd_io id=2 phase=file rw=write calls=4 sectors=10 single=3 err=0 us=16664 poll_us=5229 max_us=4529 lba=2262951 blocks=1 max_poll_us=1442 seq=1
+65.996803 [INFO ] MATRIX SYSLOG 0000000121 65.984 INFO  Storage    storage sd id=3 op=close_ref start_ticks=62809171 end_ticks=62817874 wait_us=1 execution_us=8707 ok=true dir_calls=0 dir_us=0
+65.997029 [INFO ] MATRIX SYSLOG 0000000122 65.984 INFO  Storage    storage sd_io id=3 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=8049 poll_us=2371 max_us=4279 lba=2255872 blocks=1 max_poll_us=1231 seq=1
+67.016775 [INFO ] MATRIX SYSLOG 0000000123 66.984 INFO  Storage    storage sd id=4 op=open_ref start_ticks=62818820 end_ticks=62830611 wait_us=1 execution_us=11795 ok=true dir_calls=0 dir_us=0
+67.017009 [INFO ] MATRIX SYSLOG 0000000124 66.984 INFO  Storage    storage sd_io id=4 phase=file rw=read calls=8 sectors=8 single=8 err=0 us=2946 poll_us=202 max_us=829 lba=66048 blocks=1 max_poll_us=16 seq=0
+67.017243 [INFO ] MATRIX SYSLOG 0000000125 66.984 INFO  Storage    storage sd_io id=4 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=7069 poll_us=3902 max_us=7069 lba=2255616 blocks=1 max_poll_us=3886 seq=1
+70.090761 [INFO ] MATRIX SYSLOG 0000000126 70.018 INFO  Radio      summary active=true soc=Some(64) battery_mv=3830 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776504 holdover_s=69 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+70.091058 [INFO ] MATRIX SYSLOG 0000000127 70.018 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+70.401396 [INFO ] MATRIX SYSLOG 0000000128 70.301 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23520 due_ticks=68230466 observed_ticks=68253986
+72.837099 [INFO ] audio progress rate=48000 channels=1 encoded_frames=3361280 errors=0 missing_capture_frames=0 dropped_scalars=0
+72.851276 [INFO ] MATRIX SYSLOG 0000000129 72.770 INFO  Cpu        cpu usage=40.7% active_ms=4070 idle_ms=5926 window_ms=9997 cadence_s=60 basis=executors
+72.851487 [INFO ] MATRIX SYSLOG 0000000130 72.837 INFO  Audio      audio health encoded_frames=3361280 backend_bytes=4214675 closed_files=1 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=112458
+72.851745 [INFO ] MATRIX SYSLOG 0000000131 72.837 INFO  Audio      audio capture sequence=2102 origin_ticks=2768079 completed_ticks=72834747 nominal_clock_error_ticks=0 forwarded_packets=2102 backlog=0
+72.851975 [INFO ] MATRIX SYSLOG 0000000132 72.837 INFO  Audio      audio timing codec_max_us=13292 write_max_us=67037 frame_budget_us=42666 backlog_max_samples=4608 source_capacity_samples=192000
+73.052226 [INFO ] MATRIX SYSLOG 0000000133 72.985 INFO  Storage    storage timing op=append calls=234 wait_max_us=45811 execution_max_us=67029 total_max_us=67030
+73.052426 [INFO ] MATRIX SYSLOG 0000000134 72.985 INFO  Storage    storage timing op=log_append calls=22 wait_max_us=2 execution_max_us=18 total_max_us=19
+73.052625 [INFO ] MATRIX SYSLOG 0000000135 72.985 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=61677 total_max_us=61679
+80.021448 [INFO ] MATRIX SYSLOG 0000000136 80.018 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776604 holdover_s=79 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+80.021745 [INFO ] MATRIX SYSLOG 0000000137 80.019 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+80.422124 [INFO ] MATRIX SYSLOG 0000000138 80.322 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23589 due_ticks=79497646 observed_ticks=79521235
+82.794893 [INFO ] MATRIX SYSLOG 0000000139 82.770 INFO  Cpu        cpu usage=40.5% active_ms=4056 idle_ms=5942 window_ms=9999 cadence_s=60 basis=executors
+82.849172 [INFO ] audio progress rate=48000 channels=1 encoded_frames=3842560 errors=0 missing_capture_frames=0 dropped_scalars=0
+82.895124 [INFO ] MATRIX SYSLOG 0000000140 82.849 INFO  Audio      audio health encoded_frames=3842560 backend_bytes=4820883 closed_files=1 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=112732
+82.895375 [INFO ] MATRIX SYSLOG 0000000141 82.849 INFO  Audio      audio capture sequence=2402 origin_ticks=2768079 completed_ticks=82834747 nominal_clock_error_ticks=0 forwarded_packets=2402 backlog=640
+82.895606 [INFO ] MATRIX SYSLOG 0000000142 82.849 INFO  Audio      audio timing codec_max_us=35958 write_max_us=67390 frame_budget_us=42666 backlog_max_samples=4608 source_capacity_samples=192000
+82.995840 [INFO ] MATRIX SYSLOG 0000000143 82.985 INFO  Storage    storage timing op=append calls=234 wait_max_us=9 execution_max_us=67382 total_max_us=67384
+82.996039 [INFO ] MATRIX SYSLOG 0000000144 82.985 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=13 total_max_us=14
+82.996232 [INFO ] MATRIX SYSLOG 0000000145 82.985 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8271 total_max_us=8273
+90.061767 [INFO ] MATRIX SYSLOG 0000000146 90.019 INFO  Radio      summary active=true soc=Some(45) battery_mv=3728 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776704 holdover_s=89 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+90.062072 [INFO ] MATRIX SYSLOG 0000000147 90.019 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+90.362427 [INFO ] MATRIX SYSLOG 0000000148 90.361 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23609 due_ticks=83594855 observed_ticks=83618464
+90.738400 [WARN ] UTC holdover warning: duration_ms=90735 uncertainty_us=9223372036854776714 status=Degraded
+90.785403 [INFO ] MATRIX SYSLOG 0000000149 90.738 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854776714 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=90 warning=true accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+92.832553 [INFO ] MATRIX SYSLOG 0000000150 92.771 INFO  Cpu        cpu usage=40.6% active_ms=4061 idle_ms=5938 window_ms=10000 cadence_s=60 basis=executors
+92.882534 [INFO ] audio progress rate=48000 channels=1 encoded_frames=4323840 errors=0 missing_capture_frames=0 dropped_scalars=0
+92.932793 [INFO ] MATRIX SYSLOG 0000000151 92.882 INFO  Audio      audio health encoded_frames=4323840 backend_bytes=5443475 closed_files=1 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=91602
+92.933065 [INFO ] MATRIX SYSLOG 0000000152 92.882 INFO  Audio      audio capture sequence=2703 origin_ticks=2768079 completed_ticks=92868080 nominal_clock_error_ticks=0 forwarded_packets=2703 backlog=960
+92.933296 [INFO ] MATRIX SYSLOG 0000000153 92.882 INFO  Audio      audio timing codec_max_us=36254 write_max_us=58102 frame_budget_us=42666 backlog_max_samples=4160 source_capacity_samples=192000
+93.033552 [INFO ] MATRIX SYSLOG 0000000154 92.985 INFO  Storage    storage timing op=append calls=235 wait_max_us=10 execution_max_us=58094 total_max_us=58095
+93.033751 [INFO ] MATRIX SYSLOG 0000000155 92.985 INFO  Storage    storage timing op=log_append calls=11 wait_max_us=2 execution_max_us=18 total_max_us=19
+93.033949 [INFO ] MATRIX SYSLOG 0000000156 92.985 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8540 total_max_us=8542
+100.099226 [INFO ] MATRIX SYSLOG 0000000157 100.019 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776804 holdover_s=99 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+100.099532 [INFO ] MATRIX SYSLOG 0000000158 100.019 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+100.399898 [INFO ] MATRIX SYSLOG 0000000159 100.399 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24757 due_ticks=98951967 observed_ticks=98976724
+102.851121 [INFO ] MATRIX SYSLOG 0000000160 102.770 INFO  Cpu        cpu usage=40.6% active_ms=4066 idle_ms=5933 window_ms=9999 cadence_s=60 basis=executors
+102.920639 [INFO ] audio progress rate=48000 channels=1 encoded_frames=4805120 errors=0 missing_capture_frames=0 dropped_scalars=0
+102.951381 [INFO ] MATRIX SYSLOG 0000000161 102.920 INFO  Audio      audio health encoded_frames=4805120 backend_bytes=6066067 closed_files=1 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=99735
+102.951640 [INFO ] MATRIX SYSLOG 0000000162 102.920 INFO  Audio      audio capture sequence=3004 origin_ticks=2768079 completed_ticks=102901413 nominal_clock_error_ticks=0 forwarded_packets=3004 backlog=1280
+102.951874 [INFO ] MATRIX SYSLOG 0000000163 102.920 INFO  Audio      audio timing codec_max_us=37048 write_max_us=66199 frame_budget_us=42666 backlog_max_samples=4288 source_capacity_samples=192000
+103.074476 [INFO ] MATRIX SYSLOG 0000000164 103.050 INFO  Storage    storage timing op=append calls=236 wait_max_us=2 execution_max_us=66191 total_max_us=66192
+103.074677 [INFO ] MATRIX SYSLOG 0000000165 103.050 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=18 total_max_us=19
+103.074878 [INFO ] MATRIX SYSLOG 0000000166 103.050 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8401 total_max_us=8403
+110.118778 [INFO ] MATRIX SYSLOG 0000000167 110.019 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776904 holdover_s=109 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+110.119085 [INFO ] MATRIX SYSLOG 0000000168 110.019 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+110.449960 [INFO ] MATRIX SYSLOG 0000000169 110.449 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24719 due_ticks=100999269 observed_ticks=101023988
+112.789591 [INFO ] MATRIX SYSLOG 0000000170 112.770 INFO  Cpu        cpu usage=40.6% active_ms=4067 idle_ms=5931 window_ms=9999 cadence_s=60 basis=executors
+112.937099 [INFO ] audio progress rate=48000 channels=1 encoded_frames=5286400 errors=0 missing_capture_frames=0 dropped_scalars=0
+112.989839 [INFO ] MATRIX SYSLOG 0000000171 112.937 INFO  Audio      audio health encoded_frames=5286400 backend_bytes=6655891 closed_files=1 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=113363
+112.990098 [INFO ] MATRIX SYSLOG 0000000172 112.937 INFO  Audio      audio capture sequence=3305 origin_ticks=2768079 completed_ticks=112934747 nominal_clock_error_ticks=0 forwarded_packets=3305 backlog=0
+112.990330 [INFO ] MATRIX SYSLOG 0000000173 112.937 INFO  Audio      audio timing codec_max_us=35844 write_max_us=67292 frame_budget_us=42666 backlog_max_samples=4736 source_capacity_samples=192000
+113.090567 [INFO ] MATRIX SYSLOG 0000000174 113.051 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=67285 total_max_us=67287
+113.090768 [INFO ] MATRIX SYSLOG 0000000175 113.051 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=18 total_max_us=19
+113.090969 [INFO ] MATRIX SYSLOG 0000000176 113.051 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=7790 total_max_us=7792
+120.056285 [INFO ] MATRIX SYSLOG 0000000177 120.019 INFO  Radio      summary active=true soc=Some(97) battery_mv=4150 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854777004 holdover_s=119 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+120.056591 [INFO ] MATRIX SYSLOG 0000000178 120.020 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+120.479907 [INFO ] MATRIX SYSLOG 0000000179 120.479 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24902 due_ticks=113289505 observed_ticks=113314407
+122.815329 [INFO ] audio rotation rate=48000 channels=1 dropped=0
+122.828297 [INFO ] MATRIX SYSLOG 0000000180 122.771 INFO  Sensor     acceleration x_mg=113 y_mg=-26 z_mg=987
+122.828466 [INFO ] MATRIX SYSLOG 0000000181 122.772 INFO  Sensor     die_temperature origin=Accelerometer milli_celsius=24750
+122.828644 [INFO ] MATRIX SYSLOG 0000000182 122.773 INFO  Sensor     magnetic_field x_nt=-5100 y_nt=-4500 z_nt=-54900
+122.828817 [INFO ] MATRIX SYSLOG 0000000183 122.773 INFO  Sensor     die_temperature origin=Magnetometer milli_celsius=22625
+122.829000 [INFO ] MATRIX SYSLOG 0000000184 122.773 INFO  Cpu        cpu usage=40.4% active_ms=4045 idle_ms=5958 window_ms=10003 cadence_s=60 basis=executors
+122.829187 [INFO ] MATRIX SYSLOG 0000000185 122.815 INFO  Audio      audio rotated samples=512 dropped=0
+122.982468 [INFO ] audio progress rate=48000 channels=1 encoded_frames=5768192 errors=0 missing_capture_frames=0 dropped_scalars=0
+123.029417 [INFO ] MATRIX SYSLOG 0000000186 122.982 INFO  Audio      audio health encoded_frames=5768192 backend_bytes=7251696 closed_files=2 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=106458
+123.029676 [INFO ] MATRIX SYSLOG 0000000187 122.982 INFO  Audio      audio capture sequence=3606 origin_ticks=2768079 completed_ticks=122968080 nominal_clock_error_ticks=0 forwarded_packets=3606 backlog=1408
+123.029904 [INFO ] MATRIX SYSLOG 0000000188 122.982 INFO  Audio      audio timing codec_max_us=36268 write_max_us=61349 frame_budget_us=42666 backlog_max_samples=4544 source_capacity_samples=192000
+123.130147 [INFO ] MATRIX SYSLOG 0000000189 123.051 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=1 execution_max_us=9077 total_max_us=9078
+123.130344 [INFO ] MATRIX SYSLOG 0000000190 123.052 INFO  Storage    storage timing op=append calls=237 wait_max_us=2 execution_max_us=61342 total_max_us=61344
+123.130545 [INFO ] MATRIX SYSLOG 0000000191 123.052 INFO  Storage    storage timing op=rewrite calls=1 wait_max_us=1 execution_max_us=16910 total_max_us=16911
+123.130741 [INFO ] MATRIX SYSLOG 0000000192 123.052 INFO  Storage    storage timing op=close_ref calls=1 wait_max_us=2 execution_max_us=8489 total_max_us=8491
+123.130942 [INFO ] MATRIX SYSLOG 0000000193 123.052 INFO  Storage    storage timing op=log_append calls=15 wait_max_us=2 execution_max_us=19 total_max_us=20
+123.131138 [INFO ] MATRIX SYSLOG 0000000194 123.052 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8877 total_max_us=8879
+125.084430 [INFO ] MATRIX SYSLOG 0000000195 125.052 INFO  Storage    storage sd id=5 op=rewrite start_ticks=122789600 end_ticks=122806507 wait_us=1 execution_us=16910 ok=true dir_calls=0 dir_us=0
+125.084659 [INFO ] MATRIX SYSLOG 0000000196 125.052 INFO  Storage    storage sd_io id=5 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1605 poll_us=50 max_us=833 lba=2263040 blocks=1 max_poll_us=16 seq=0
+125.084897 [INFO ] MATRIX SYSLOG 0000000197 125.052 INFO  Storage    storage sd_io id=5 phase=file rw=write calls=4 sectors=14 single=3 err=0 us=13575 poll_us=6182 max_us=3727 lba=65538 blocks=1 max_poll_us=1682 seq=1
+126.116747 [INFO ] MATRIX SYSLOG 0000000198 126.052 INFO  Storage    storage sd id=6 op=close_ref start_ticks=122806532 end_ticks=122815018 wait_us=2 execution_us=8489 ok=true dir_calls=0 dir_us=0
+126.116977 [INFO ] MATRIX SYSLOG 0000000199 126.052 INFO  Storage    storage sd_io id=6 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=7831 poll_us=2811 max_us=4193 lba=2263040 blocks=1 max_poll_us=1447 seq=1
+127.130129 [INFO ] MATRIX SYSLOG 0000000200 127.052 INFO  Storage    storage sd id=7 op=open_ref start_ticks=122815718 end_ticks=122824791 wait_us=1 execution_us=9077 ok=true dir_calls=0 dir_us=0
+127.130357 [INFO ] MATRIX SYSLOG 0000000201 127.052 INFO  Storage    storage sd_io id=7 phase=file rw=read calls=8 sectors=8 single=8 err=0 us=3118 poll_us=199 max_us=854 lba=66048 blocks=1 max_poll_us=16 seq=0
+127.130594 [INFO ] MATRIX SYSLOG 0000000202 127.052 INFO  Storage    storage sd_io id=7 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=4158 poll_us=1294 max_us=4158 lba=2255616 blocks=1 max_poll_us=1278 seq=1
+130.084847 [INFO ] MATRIX SYSLOG 0000000203 130.020 INFO  Radio      summary active=true soc=Some(57) battery_mv=3786 solar_mv=142 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854777104 holdover_s=129 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+130.085154 [INFO ] MATRIX SYSLOG 0000000204 130.020 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+130.485537 [INFO ] MATRIX SYSLOG 0000000205 130.484 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23617 due_ticks=127630018 observed_ticks=127653635
+132.794536 [INFO ] MATRIX SYSLOG 0000000206 132.779 INFO  Cpu        cpu usage=40.6% active_ms=4069 idle_ms=5935 window_ms=10005 cadence_s=60 basis=executors
+132.982738 [INFO ] audio progress rate=48000 channels=1 encoded_frames=6249472 errors=0 missing_capture_frames=0 dropped_scalars=0
+132.994799 [INFO ] MATRIX SYSLOG 0000000207 132.982 INFO  Audio      audio health encoded_frames=6249472 backend_bytes=7841520 closed_files=2 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=112597
+132.995051 [INFO ] MATRIX SYSLOG 0000000208 132.982 INFO  Audio      audio capture sequence=3906 origin_ticks=2768079 completed_ticks=132968080 nominal_clock_error_ticks=0 forwarded_packets=3906 backlog=128
+132.995284 [INFO ] MATRIX SYSLOG 0000000209 132.982 INFO  Audio      audio timing codec_max_us=13995 write_max_us=66902 frame_budget_us=42666 backlog_max_samples=4416 source_capacity_samples=192000
+133.095529 [INFO ] MATRIX SYSLOG 0000000210 133.054 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=66894 total_max_us=66895
+133.095730 [INFO ] MATRIX SYSLOG 0000000211 133.054 INFO  Storage    storage timing op=log_append calls=21 wait_max_us=2 execution_max_us=18 total_max_us=19
+133.095930 [INFO ] MATRIX SYSLOG 0000000212 133.054 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=7981 total_max_us=7983
+140.049589 [INFO ] MATRIX SYSLOG 0000000213 140.020 INFO  Radio      summary active=true soc=Some(77) battery_mv=3928 solar_mv=142 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854777205 holdover_s=139 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+140.049887 [INFO ] MATRIX SYSLOG 0000000214 140.020 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+140.651290 [INFO ] MATRIX SYSLOG 0000000215 140.551 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23555 due_ticks=135828365 observed_ticks=135851920
+142.795023 [INFO ] MATRIX SYSLOG 0000000216 142.770 INFO  Cpu        cpu usage=40.3% active_ms=4035 idle_ms=5956 window_ms=9991 cadence_s=60 basis=executors
+143.039767 [INFO ] audio progress rate=48000 channels=1 encoded_frames=6730752 errors=0 missing_capture_frames=0 dropped_scalars=0
+143.118673 [INFO ] MATRIX SYSLOG 0000000217 143.039 INFO  Audio      audio health encoded_frames=6730752 backend_bytes=8464112 closed_files=2 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=97058
+143.118933 [INFO ] MATRIX SYSLOG 0000000218 143.039 INFO  Audio      audio capture sequence=4208 origin_ticks=2768079 completed_ticks=143034747 nominal_clock_error_ticks=0 forwarded_packets=4208 backlog=2048
+143.119162 [INFO ] MATRIX SYSLOG 0000000219 143.039 INFO  Audio      audio timing codec_max_us=36394 write_max_us=63917 frame_budget_us=42666 backlog_max_samples=3648 source_capacity_samples=192000
+143.119383 [INFO ] MATRIX SYSLOG 0000000220 143.054 INFO  Storage    storage timing op=append calls=235 wait_max_us=2 execution_max_us=63910 total_max_us=63912
+143.119580 [INFO ] MATRIX SYSLOG 0000000221 143.055 INFO  Storage    storage timing op=log_append calls=7 wait_max_us=2 execution_max_us=19 total_max_us=21
+143.119780 [INFO ] MATRIX SYSLOG 0000000222 143.055 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=9883 total_max_us=9885
+150.064596 [INFO ] MATRIX SYSLOG 0000000223 150.020 INFO  Radio      summary active=true soc=Some(54) battery_mv=3774 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854777305 holdover_s=149 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+150.064902 [INFO ] MATRIX SYSLOG 0000000224 150.020 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+150.589534 [INFO ] MATRIX SYSLOG 0000000225 150.589 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24120 due_ticks=150165120 observed_ticks=150189240
+150.889849 [INFO ] MATRIX SYSLOG 0000000226 150.817 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854777315 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=150 warning=true accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+152.849720 [INFO ] MATRIX SYSLOG 0000000227 152.771 INFO  Cpu        cpu usage=41.0% active_ms=4104 idle_ms=5895 window_ms=10000 cadence_s=60 basis=executors
+153.049875 [INFO ] audio progress rate=48000 channels=1 encoded_frames=7212032 errors=0 missing_capture_frames=0 dropped_scalars=0
+153.050546 [INFO ] MATRIX SYSLOG 0000000228 153.049 INFO  Audio      audio health encoded_frames=7212032 backend_bytes=9086704 closed_files=2 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=109131
+153.050806 [INFO ] MATRIX SYSLOG 0000000229 153.049 INFO  Audio      audio capture sequence=4508 origin_ticks=2768079 completed_ticks=153034747 nominal_clock_error_ticks=0 forwarded_packets=4508 backlog=768
+153.051035 [INFO ] MATRIX SYSLOG 0000000230 153.050 INFO  Audio      audio timing codec_max_us=13558 write_max_us=63964 frame_budget_us=42666 backlog_max_samples=4736 source_capacity_samples=192000
+153.151270 [INFO ] MATRIX SYSLOG 0000000231 153.117 INFO  Storage    storage timing op=append calls=235 wait_max_us=2 execution_max_us=63956 total_max_us=63957
+153.151470 [INFO ] MATRIX SYSLOG 0000000232 153.117 INFO  Storage    storage timing op=log_append calls=14 wait_max_us=2 execution_max_us=19 total_max_us=20
+153.151669 [INFO ] MATRIX SYSLOG 0000000233 153.117 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=9224 total_max_us=9226
+160.116952 [INFO ] MATRIX SYSLOG 0000000234 160.020 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854777405 holdover_s=159 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+160.117274 [INFO ] MATRIX SYSLOG 0000000235 160.021 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+160.628807 [INFO ] MATRIX SYSLOG 0000000236 160.628 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=26006 due_ticks=157333666 observed_ticks=157359672
+162.784229 [INFO ] MATRIX SYSLOG 0000000237 162.770 INFO  Cpu        cpu usage=41.2% active_ms=4121 idle_ms=5878 window_ms=9999 cadence_s=60 basis=executors
+163.083351 [INFO ] audio progress rate=48000 channels=1 encoded_frames=7693312 errors=0 missing_capture_frames=0 dropped_scalars=0
+163.084510 [INFO ] MATRIX SYSLOG 0000000238 163.083 INFO  Audio      audio health encoded_frames=7693312 backend_bytes=9725680 closed_files=2 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=121378
+163.084778 [INFO ] MATRIX SYSLOG 0000000239 163.083 INFO  Audio      audio capture sequence=4809 origin_ticks=2768079 completed_ticks=163068080 nominal_clock_error_ticks=0 forwarded_packets=4809 backlog=1088
+163.085013 [INFO ] MATRIX SYSLOG 0000000240 163.083 INFO  Audio      audio timing codec_max_us=37118 write_max_us=76173 frame_budget_us=42666 backlog_max_samples=2816 source_capacity_samples=192000
+163.185248 [INFO ] MATRIX SYSLOG 0000000241 163.118 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=76166 total_max_us=76168
+163.185448 [INFO ] MATRIX SYSLOG 0000000242 163.118 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=18 total_max_us=19
+163.185647 [INFO ] MATRIX SYSLOG 0000000243 163.118 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=6560 total_max_us=6562
+170.050927 [INFO ] MATRIX SYSLOG 0000000244 170.021 INFO  Radio      summary active=true soc=Some(100) battery_mv=4202 solar_mv=142 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854777505 holdover_s=169 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+170.051225 [INFO ] MATRIX SYSLOG 0000000245 170.021 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+170.666264 [INFO ] MATRIX SYSLOG 0000000246 170.666 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23590 due_ticks=168595316 observed_ticks=168618906
+172.817643 [INFO ] MATRIX SYSLOG 0000000247 172.770 INFO  Cpu        cpu usage=41.4% active_ms=4148 idle_ms=5851 window_ms=9999 cadence_s=60 basis=executors
+180.083853 [INFO ] MATRIX SYSLOG 0000000254 180.021 INFO  Radio      summary active=true soc=Some(93) battery_mv=4084 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854777605 holdover_s=179 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+180.084151 [INFO ] MATRIX SYSLOG 0000000255 180.021 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+180.684628 [INFO ] MATRIX SYSLOG 0000000256 180.684 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23555 due_ticks=171666256 observed_ticks=171689811
+182.812915 [INFO ] audio rotation rate=48000 channels=1 dropped=0
+182.830505 [INFO ] MATRIX SYSLOG 0000000257 182.771 INFO  Sensor     acceleration x_mg=112 y_mg=-27 z_mg=985
+182.830675 [INFO ] MATRIX SYSLOG 0000000258 182.772 INFO  Sensor     die_temperature origin=Accelerometer milli_celsius=24750
+182.830852 [INFO ] MATRIX SYSLOG 0000000259 182.773 INFO  Sensor     magnetic_field x_nt=-6000 y_nt=-4200 z_nt=-54600
+182.831026 [INFO ] MATRIX SYSLOG 0000000260 182.773 INFO  Sensor     die_temperature origin=Magnetometer milli_celsius=23000
+182.831208 [INFO ] MATRIX SYSLOG 0000000261 182.773 INFO  Cpu        cpu usage=41.2% active_ms=4122 idle_ms=5880 window_ms=10003 cadence_s=60 basis=executors
+182.831396 [INFO ] MATRIX SYSLOG 0000000262 182.812 INFO  Audio      audio rotated samples=512 dropped=0
+183.156664 [INFO ] MATRIX SYSLOG 0000000270 183.150 INFO  Audio      audio capture sequence=5411 origin_ticks=2768079 completed_ticks=183134747 nominal_clock_error_ticks=0 forwarded_packets=5411 backlog=1216
+183.156897 [INFO ] MATRIX SYSLOG 0000000271 183.150 INFO  Audio      audio timing codec_max_us=16492 write_max_us=47976 frame_budget_us=42666 backlog_max_samples=2496 source_capacity_samples=192000
+185.218244 [INFO ] MATRIX SYSLOG 0000000272 185.118 INFO  Storage    storage sd id=8 op=rewrite start_ticks=182790574 end_ticks=182805616 wait_us=1 execution_us=15045 ok=true dir_calls=0 dir_us=0
+185.218471 [INFO ] MATRIX SYSLOG 0000000273 185.119 INFO  Storage    storage sd_io id=8 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1707 poll_us=50 max_us=934 lba=2270208 blocks=1 max_poll_us=16 seq=0
+185.218707 [INFO ] MATRIX SYSLOG 0000000274 185.119 INFO  Storage    storage sd_io id=8 phase=file rw=write calls=4 sectors=34 single=3 err=0 us=11354 poll_us=4622 max_us=3884 lba=2255616 blocks=1 max_poll_us=1266 seq=1
+186.130220 [INFO ] MATRIX SYSLOG 0000000275 186.119 INFO  Storage    storage sd id=9 op=close_ref start_ticks=182805641 end_ticks=182812601 wait_us=1 execution_us=6963 ok=true dir_calls=0 dir_us=0
+186.130443 [INFO ] MATRIX SYSLOG 0000000276 186.119 INFO  Storage    storage sd_io id=9 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=6304 poll_us=3992 max_us=3371 lba=2270208 blocks=1 max_poll_us=2027 seq=1
+187.153952 [INFO ] MATRIX SYSLOG 0000000277 187.119 INFO  Storage    storage sd id=10 op=open_ref start_ticks=182813304 end_ticks=182820421 wait_us=1 execution_us=7121 ok=true dir_calls=0 dir_us=0
+187.154180 [INFO ] MATRIX SYSLOG 0000000278 187.119 INFO  Storage    storage sd_io id=10 phase=file rw=read calls=5 sectors=5 single=5 err=0 us=1885 poll_us=126 max_us=807 lba=66048 blocks=1 max_poll_us=16 seq=0
+187.154416 [INFO ] MATRIX SYSLOG 0000000279 187.119 INFO  Storage    storage sd_io id=10 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=3450 poll_us=1891 max_us=3450 lba=2255616 blocks=1 max_poll_us=1875 seq=1
+190.130455 [INFO ] MATRIX SYSLOG 0000000280 190.021 INFO  Radio      summary active=true soc=Some(88) battery_mv=4034 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854777705 holdover_s=189 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+190.130762 [INFO ] MATRIX SYSLOG 0000000281 190.021 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+190.831207 [INFO ] MATRIX SYSLOG 0000000282 190.731 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23637 due_ticks=182930366 observed_ticks=182954003
+192.784356 [INFO ] MATRIX SYSLOG 0000000283 192.770 INFO  Cpu        cpu usage=41.7% active_ms=4178 idle_ms=5818 window_ms=9997 cadence_s=60 basis=executors
+193.183133 [INFO ] audio progress rate=48000 channels=1 encoded_frames=9137664 errors=0 missing_capture_frames=0 dropped_scalars=0
+193.207740 [INFO ] MATRIX SYSLOG 0000000284 193.183 INFO  Audio      audio health encoded_frames=9137664 backend_bytes=11724022 closed_files=3 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=98158
+193.207992 [INFO ] MATRIX SYSLOG 0000000285 193.183 INFO  Audio      audio capture sequence=5712 origin_ticks=2768079 completed_ticks=193168080 nominal_clock_error_ticks=0 forwarded_packets=5712 backlog=1536
+193.208225 [INFO ] MATRIX SYSLOG 0000000286 193.183 INFO  Audio      audio timing codec_max_us=13964 write_max_us=64677 frame_budget_us=42666 backlog_max_samples=4032 source_capacity_samples=192000
+193.208445 [INFO ] MATRIX SYSLOG 0000000287 193.183 INFO  Storage    storage timing op=append calls=236 wait_max_us=2 execution_max_us=64669 total_max_us=64671
+193.208644 [INFO ] MATRIX SYSLOG 0000000288 193.183 INFO  Storage    storage timing op=log_append calls=21 wait_max_us=2 execution_max_us=18 total_max_us=19
+193.208844 [INFO ] MATRIX SYSLOG 0000000289 193.183 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=11386 total_max_us=11388
+200.052072 [INFO ] MATRIX SYSLOG 0000000290 200.021 INFO  Radio      summary active=true soc=Some(45) battery_mv=3728 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854777805 holdover_s=199 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+200.052378 [INFO ] MATRIX SYSLOG 0000000291 200.022 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+200.883337 [INFO ] MATRIX SYSLOG 0000000292 200.783 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24711 due_ticks=193184264 observed_ticks=193208975
+202.824130 [INFO ] MATRIX SYSLOG 0000000293 202.770 INFO  Cpu        cpu usage=40.2% active_ms=4029 idle_ms=5970 window_ms=9999 cadence_s=60 basis=executors
+210.090849 [INFO ] MATRIX SYSLOG 0000000300 210.022 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854777905 holdover_s=209 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+210.091155 [INFO ] MATRIX SYSLOG 0000000301 210.022 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+210.816748 [INFO ] MATRIX SYSLOG 0000000302 210.816 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24853 due_ticks=209565791 observed_ticks=209590644
+210.917031 [INFO ] MATRIX SYSLOG 0000000303 210.889 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854777915 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=210 warning=true accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+212.861625 [INFO ] MATRIX SYSLOG 0000000304 212.771 INFO  Cpu        cpu usage=40.5% active_ms=4050 idle_ms=5949 window_ms=10000 cadence_s=60 basis=executors
+220.031421 [INFO ] MATRIX SYSLOG 0000000311 220.022 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778005 holdover_s=219 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+220.034370 [INFO ] MATRIX SYSLOG 0000000312 220.022 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+220.955121 [INFO ] MATRIX SYSLOG 0000000313 220.854 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24825 due_ticks=216732494 observed_ticks=216757319
+222.784835 [INFO ] MATRIX SYSLOG 0000000314 222.770 INFO  Cpu        cpu usage=39.8% active_ms=3989 idle_ms=6010 window_ms=9999 cadence_s=60 basis=executors
+223.205496 [INFO ] MATRIX SYSLOG 0000000315 223.185 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=17865 total_max_us=17866
+223.205692 [INFO ] MATRIX SYSLOG 0000000316 223.185 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2643 execution_max_us=18 total_max_us=2659
+223.205894 [INFO ] MATRIX SYSLOG 0000000317 223.185 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2155 execution_max_us=6454 total_max_us=8609
+223.249635 [INFO ] audio progress rate=48000 channels=1 encoded_frames=10581504 errors=0 missing_capture_frames=0 dropped_scalars=0
+223.306179 [INFO ] MATRIX SYSLOG 0000000318 223.249 INFO  Audio      audio health encoded_frames=10581504 backend_bytes=13493494 closed_files=3 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=63451
+223.306439 [INFO ] MATRIX SYSLOG 0000000319 223.249 INFO  Audio      audio capture sequence=6614 origin_ticks=2768079 completed_ticks=223234747 nominal_clock_error_ticks=0 forwarded_packets=6614 backlog=896
+223.306671 [INFO ] MATRIX SYSLOG 0000000320 223.249 INFO  Audio      audio timing codec_max_us=12784 write_max_us=17873 frame_budget_us=42666 backlog_max_samples=1984 source_capacity_samples=192000
+230.070191 [INFO ] MATRIX SYSLOG 0000000321 230.022 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778106 holdover_s=229 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+230.070498 [INFO ] MATRIX SYSLOG 0000000322 230.022 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+230.984773 [INFO ] MATRIX SYSLOG 0000000323 230.884 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24787 due_ticks=225952051 observed_ticks=225976838
+232.818699 [INFO ] MATRIX SYSLOG 0000000324 232.770 INFO  Cpu        cpu usage=40.8% active_ms=4080 idle_ms=5919 window_ms=9999 cadence_s=60 basis=executors
+233.242276 [INFO ] MATRIX SYSLOG 0000000325 233.185 INFO  Storage    storage timing op=append calls=234 wait_max_us=2 execution_max_us=28339 total_max_us=28341
+233.242479 [INFO ] MATRIX SYSLOG 0000000326 233.185 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=18 total_max_us=19
+233.242680 [INFO ] MATRIX SYSLOG 0000000327 233.185 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=5729 total_max_us=5730
+233.282788 [INFO ] audio progress rate=48000 channels=1 encoded_frames=11062784 errors=0 missing_capture_frames=0 dropped_scalars=0
+233.349786 [INFO ] MATRIX SYSLOG 0000000328 233.282 INFO  Audio      audio health encoded_frames=11062784 backend_bytes=14116086 closed_files=3 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=74902
+233.350046 [INFO ] MATRIX SYSLOG 0000000329 233.282 INFO  Audio      audio capture sequence=6915 origin_ticks=2768079 completed_ticks=233268080 nominal_clock_error_ticks=0 forwarded_packets=6915 backlog=1216
+233.350279 [INFO ] MATRIX SYSLOG 0000000330 233.282 INFO  Audio      audio timing codec_max_us=36298 write_max_us=28347 frame_budget_us=42666 backlog_max_samples=2944 source_capacity_samples=192000
+240.085482 [INFO ] MATRIX SYSLOG 0000000331 240.022 INFO  Radio      summary active=true soc=Some(98) battery_mv=4178 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778206 holdover_s=239 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+240.085789 [INFO ] MATRIX SYSLOG 0000000332 240.023 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+241.016870 [INFO ] MATRIX SYSLOG 0000000333 240.916 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23588 due_ticks=232094895 observed_ticks=232118483
+242.819343 [INFO ] audio rotation rate=48000 channels=1 dropped=0
+242.849585 [INFO ] MATRIX SYSLOG 0000000334 242.771 INFO  Sensor     acceleration x_mg=114 y_mg=-25 z_mg=983
+242.849766 [INFO ] MATRIX SYSLOG 0000000335 242.772 INFO  Sensor     die_temperature origin=Accelerometer milli_celsius=24750
+242.849939 [INFO ] MATRIX SYSLOG 0000000336 242.773 INFO  Sensor     magnetic_field x_nt=-5100 y_nt=-4350 z_nt=-54750
+242.850113 [INFO ] MATRIX SYSLOG 0000000337 242.773 INFO  Sensor     die_temperature origin=Magnetometer milli_celsius=23125
+242.850299 [INFO ] MATRIX SYSLOG 0000000338 242.773 INFO  Cpu        cpu usage=40.7% active_ms=4080 idle_ms=5923 window_ms=10003 cadence_s=60 basis=executors
+242.850498 [INFO ] MATRIX SYSLOG 0000000339 242.819 INFO  Audio      audio rotated samples=512 dropped=0
+243.250733 [INFO ] MATRIX SYSLOG 0000000340 243.239 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=1 execution_max_us=9540 total_max_us=9541
+243.250954 [INFO ] MATRIX SYSLOG 0000000341 243.239 INFO  Storage    storage timing op=append calls=238 wait_max_us=2 execution_max_us=66393 total_max_us=66395
+243.251150 [INFO ] MATRIX SYSLOG 0000000342 243.239 INFO  Storage    storage timing op=rewrite calls=1 wait_max_us=2 execution_max_us=16959 total_max_us=16961
+243.251349 [INFO ] MATRIX SYSLOG 0000000343 243.239 INFO  Storage    storage timing op=close_ref calls=1 wait_max_us=1 execution_max_us=7274 total_max_us=7275
+243.251548 [INFO ] MATRIX SYSLOG 0000000344 243.239 INFO  Storage    storage timing op=log_append calls=15 wait_max_us=2 execution_max_us=19 total_max_us=20
+243.251747 [INFO ] MATRIX SYSLOG 0000000345 243.239 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=9027 total_max_us=9028
+243.315860 [INFO ] audio progress rate=48000 channels=1 encoded_frames=11544576 errors=0 missing_capture_frames=0 dropped_scalars=0
+243.351990 [INFO ] MATRIX SYSLOG 0000000346 243.315 INFO  Audio      audio health encoded_frames=11544576 backend_bytes=14723087 closed_files=4 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=109808
+243.359718 [INFO ] MATRIX SYSLOG 0000000347 243.315 INFO  Audio      audio capture sequence=7216 origin_ticks=2768079 completed_ticks=243301413 nominal_clock_error_ticks=0 forwarded_packets=7216 backlog=1024
+243.359951 [INFO ] MATRIX SYSLOG 0000000348 243.316 INFO  Audio      audio timing codec_max_us=36371 write_max_us=66401 frame_budget_us=42666 backlog_max_samples=4736 source_capacity_samples=192000
+245.283264 [INFO ] MATRIX SYSLOG 0000000349 245.249 INFO  Storage    storage sd id=11 op=rewrite start_ticks=242794780 end_ticks=242811735 wait_us=2 execution_us=16959 ok=true dir_calls=0 dir_us=0
+245.283492 [INFO ] MATRIX SYSLOG 0000000350 245.249 INFO  Storage    storage sd_io id=11 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1599 poll_us=50 max_us=830 lba=2277632 blocks=1 max_poll_us=16 seq=0
+245.283744 [INFO ] MATRIX SYSLOG 0000000351 245.249 INFO  Storage    storage sd_io id=11 phase=file rw=write calls=4 sectors=4 single=4 err=0 us=13732 poll_us=6889 max_us=4511 lba=65538 blocks=1 max_poll_us=2044 seq=1
+246.284140 [INFO ] MATRIX SYSLOG 0000000352 246.249 INFO  Storage    storage sd id=12 op=close_ref start_ticks=242811760 end_ticks=242819030 wait_us=1 execution_us=7274 ok=true dir_calls=0 dir_us=0
+246.284365 [INFO ] MATRIX SYSLOG 0000000353 246.249 INFO  Storage    storage sd_io id=12 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=6615 poll_us=3337 max_us=3579 lba=2277632 blocks=1 max_poll_us=1703 seq=1
+247.284819 [INFO ] MATRIX SYSLOG 0000000354 247.249 INFO  Storage    storage sd id=13 op=open_ref start_ticks=242819732 end_ticks=242829268 wait_us=1 execution_us=9540 ok=true dir_calls=0 dir_us=0
+247.285047 [INFO ] MATRIX SYSLOG 0000000355 247.249 INFO  Storage    storage sd_io id=13 phase=file rw=read calls=9 sectors=9 single=9 err=0 us=3088 poll_us=225 max_us=814 lba=66048 blocks=1 max_poll_us=16 seq=0
+247.285283 [INFO ] MATRIX SYSLOG 0000000356 247.249 INFO  Storage    storage sd_io id=13 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=4590 poll_us=1422 max_us=4590 lba=2255617 blocks=1 max_poll_us=1406 seq=1
+250.034447 [INFO ] MATRIX SYSLOG 0000000357 250.023 INFO  Radio      summary active=true soc=Some(56) battery_mv=3780 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778306 holdover_s=249 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+250.034763 [INFO ] MATRIX SYSLOG 0000000358 250.023 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+250.958136 [INFO ] MATRIX SYSLOG 0000000359 250.957 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23637 due_ticks=247463349 observed_ticks=247486986
+252.858981 [INFO ] MATRIX SYSLOG 0000000360 252.770 INFO  Cpu        cpu usage=40.3% active_ms=4030 idle_ms=5966 window_ms=9997 cadence_s=60 basis=executors
+253.259251 [INFO ] MATRIX SYSLOG 0000000361 253.251 INFO  Storage    storage timing op=append calls=235 wait_max_us=2 execution_max_us=57704 total_max_us=57706
+253.259451 [INFO ] MATRIX SYSLOG 0000000362 253.251 INFO  Storage    storage timing op=log_append calls=21 wait_max_us=7469 execution_max_us=19 total_max_us=7483
+253.259653 [INFO ] MATRIX SYSLOG 0000000363 253.251 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=9130 total_max_us=9132
+253.349030 [INFO ] audio progress rate=48000 channels=1 encoded_frames=12025856 errors=0 missing_capture_frames=0 dropped_scalars=0
+253.359896 [INFO ] MATRIX SYSLOG 0000000364 253.349 INFO  Audio      audio health encoded_frames=12025856 backend_bytes=15312911 closed_files=4 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=102979
+253.360157 [INFO ] MATRIX SYSLOG 0000000365 253.349 INFO  Audio      audio capture sequence=7517 origin_ticks=2768079 completed_ticks=253334747 nominal_clock_error_ticks=0 forwarded_packets=7517 backlog=1344
+253.360390 [INFO ] MATRIX SYSLOG 0000000366 253.349 INFO  Audio      audio timing codec_max_us=13417 write_max_us=57712 frame_budget_us=42666 backlog_max_samples=4416 source_capacity_samples=192000
+260.084430 [INFO ] MATRIX SYSLOG 0000000367 260.023 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778406 holdover_s=259 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+260.088154 [INFO ] MATRIX SYSLOG 0000000368 260.023 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+261.096779 [INFO ] MATRIX SYSLOG 0000000369 260.996 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23581 due_ticks=257700997 observed_ticks=257724578
+262.844105 [INFO ] MATRIX SYSLOG 0000000370 262.770 INFO  Cpu        cpu usage=40.4% active_ms=4044 idle_ms=5954 window_ms=9999 cadence_s=60 basis=executors
+270.116415 [INFO ] MATRIX SYSLOG 0000000377 270.030 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778507 holdover_s=270 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+270.116722 [INFO ] MATRIX SYSLOG 0000000378 270.031 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+271.042307 [INFO ] MATRIX SYSLOG 0000000379 271.016 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=24793 due_ticks=265896802 observed_ticks=265921595
+271.042576 [INFO ] MATRIX SYSLOG 0000000380 271.042 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854778517 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=271 warning=true accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+272.865865 [INFO ] MATRIX SYSLOG 0000000381 272.771 INFO  Cpu        cpu usage=40.7% active_ms=4076 idle_ms=5923 window_ms=10000 cadence_s=60 basis=executors
+273.289466 [INFO ] MATRIX SYSLOG 0000000382 273.251 INFO  Storage    storage timing op=append calls=235 wait_max_us=2 execution_max_us=57917 total_max_us=57919
+273.289666 [INFO ] MATRIX SYSLOG 0000000383 273.251 INFO  Storage    storage timing op=log_append calls=11 wait_max_us=2 execution_max_us=18 total_max_us=19
+273.289865 [INFO ] MATRIX SYSLOG 0000000384 273.251 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=12196 total_max_us=12198
+273.349625 [INFO ] audio progress rate=48000 channels=1 encoded_frames=12986368 errors=0 missing_capture_frames=0 dropped_scalars=0
+273.390101 [INFO ] MATRIX SYSLOG 0000000385 273.349 INFO  Audio      audio health encoded_frames=12986368 backend_bytes=16525327 closed_files=4 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=91150
+273.390360 [INFO ] MATRIX SYSLOG 0000000386 273.349 INFO  Audio      audio capture sequence=8117 origin_ticks=2768079 completed_ticks=273334747 nominal_clock_error_ticks=0 forwarded_packets=8117 backlog=0
+273.390592 [INFO ] MATRIX SYSLOG 0000000387 273.349 INFO  Audio      audio timing codec_max_us=13244 write_max_us=57925 frame_budget_us=42666 backlog_max_samples=3712 source_capacity_samples=192000
+280.032624 [INFO ] MATRIX SYSLOG 0000000388 280.031 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=148 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778607 holdover_s=280 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+280.032923 [INFO ] MATRIX SYSLOG 0000000389 280.031 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+281.056419 [INFO ] MATRIX SYSLOG 0000000390 281.056 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23610 due_ticks=277161563 observed_ticks=277185173
+282.806049 [INFO ] MATRIX SYSLOG 0000000391 282.770 INFO  Cpu        cpu usage=40.4% active_ms=4040 idle_ms=5958 window_ms=9999 cadence_s=60 basis=executors
+283.328424 [INFO ] MATRIX SYSLOG 0000000392 283.304 INFO  Storage    storage timing op=append calls=235 wait_max_us=2 execution_max_us=64162 total_max_us=64163
+283.328623 [INFO ] MATRIX SYSLOG 0000000393 283.304 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=2 execution_max_us=18 total_max_us=19
+283.328822 [INFO ] MATRIX SYSLOG 0000000394 283.304 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=5705 total_max_us=5706
+283.382948 [INFO ] audio progress rate=48000 channels=1 encoded_frames=13467648 errors=0 missing_capture_frames=0 dropped_scalars=0
+283.429057 [INFO ] MATRIX SYSLOG 0000000395 283.382 INFO  Audio      audio health encoded_frames=13467648 backend_bytes=17115151 closed_files=4 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=97058
+283.429317 [INFO ] MATRIX SYSLOG 0000000396 283.383 INFO  Audio      audio capture sequence=8418 origin_ticks=2768079 completed_ticks=283368080 nominal_clock_error_ticks=0 forwarded_packets=8418 backlog=1152
+283.429550 [INFO ] MATRIX SYSLOG 0000000397 283.383 INFO  Audio      audio timing codec_max_us=36689 write_max_us=64170 frame_budget_us=42666 backlog_max_samples=4160 source_capacity_samples=192000
+290.083374 [INFO ] MATRIX SYSLOG 0000000398 290.031 INFO  Radio      summary active=true soc=Some(92) battery_mv=4074 solar_mv=148 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854778707 holdover_s=290 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+290.083689 [INFO ] MATRIX SYSLOG 0000000399 290.031 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+291.097168 [INFO ] MATRIX SYSLOG 0000000400 291.096 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23610 due_ticks=287399307 observed_ticks=287422917
+292.850260 [INFO ] MATRIX SYSLOG 0000000401 292.770 INFO  Cpu        cpu usage=40.5% active_ms=4050 idle_ms=5948 window_ms=9999 cadence_s=60 basis=executors
+293.351706 [INFO ] MATRIX SYSLOG 0000000402 293.317 INFO  Storage    storage timing op=append calls=235 wait_max_us=2 execution_max_us=64185 total_max_us=64186
+293.351906 [INFO ] MATRIX SYSLOG 0000000403 293.317 INFO  Storage    storage timing op=log_append calls=10 wait_max_us=9 execution_max_us=18 total_max_us=19
+293.352105 [INFO ] MATRIX SYSLOG 0000000404 293.317 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=6539 total_max_us=6541
+293.480178 [INFO ] audio progress rate=48000 channels=1 encoded_frames=13948928 errors=0 missing_capture_frames=0 dropped_scalars=0
+293.567936 [INFO ] MATRIX SYSLOG 0000000405 293.480 INFO  Audio      audio health encoded_frames=13948928 backend_bytes=17721359 closed_files=4 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=109736
+293.568200 [INFO ] MATRIX SYSLOG 0000000406 293.480 INFO  Audio      audio capture sequence=8721 origin_ticks=2768079 completed_ticks=293468080 nominal_clock_error_ticks=0 forwarded_packets=8721 backlog=4672
+293.568433 [INFO ] MATRIX SYSLOG 0000000407 293.480 INFO  Audio      audio timing codec_max_us=13745 write_max_us=64420 frame_budget_us=42666 backlog_max_samples=4672 source_capacity_samples=192000
+300.116349 [INFO ] MATRIX SYSLOG 0000000408 300.031 INFO  Radio      summary active=true soc=Some(69) battery_mv=3872 solar_mv=148 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854778807 holdover_s=300 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+300.116670 [INFO ] MATRIX SYSLOG 0000000409 300.031 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+301.134843 [INFO ] MATRIX SYSLOG 0000000410 301.134 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23492 due_ticks=291497072 observed_ticks=291520564
+302.784930 [INFO ] MATRIX SYSLOG 0000000411 302.782 INFO  Sensor     acceleration x_mg=114 y_mg=-28 z_mg=983
+302.785100 [INFO ] MATRIX SYSLOG 0000000412 302.783 INFO  Sensor     die_temperature origin=Accelerometer milli_celsius=25125
+302.785277 [INFO ] MATRIX SYSLOG 0000000413 302.784 INFO  Sensor     magnetic_field x_nt=-5550 y_nt=-4350 z_nt=-54450
+302.785447 [INFO ] MATRIX SYSLOG 0000000414 302.784 INFO  Sensor     die_temperature origin=Magnetometer milli_celsius=23375
+302.785634 [INFO ] MATRIX SYSLOG 0000000415 302.784 INFO  Cpu        cpu usage=40.1% active_ms=4023 idle_ms=5990 window_ms=10014 cadence_s=60 basis=executors
+302.839101 [INFO ] audio rotation rate=48000 channels=1 dropped=0
+302.885841 [INFO ] MATRIX SYSLOG 0000000416 302.839 INFO  Audio      audio rotated samples=512 dropped=0
+303.386092 [INFO ] MATRIX SYSLOG 0000000417 303.318 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=2 execution_max_us=7448 total_max_us=7450
+303.386291 [INFO ] MATRIX SYSLOG 0000000418 303.318 INFO  Storage    storage timing op=append calls=236 wait_max_us=2 execution_max_us=64413 total_max_us=64414
+303.386491 [INFO ] MATRIX SYSLOG 0000000419 303.318 INFO  Storage    storage timing op=rewrite calls=1 wait_max_us=1 execution_max_us=23937 total_max_us=23938
+303.386690 [INFO ] MATRIX SYSLOG 0000000420 303.318 INFO  Storage    storage timing op=close_ref calls=1 wait_max_us=2 execution_max_us=11386 total_max_us=11388
+303.386885 [INFO ] MATRIX SYSLOG 0000000421 303.318 INFO  Storage    storage timing op=log_append calls=15 wait_max_us=2 execution_max_us=19 total_max_us=20
+303.387080 [INFO ] MATRIX SYSLOG 0000000422 303.318 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8103 total_max_us=8105
+303.482889 [INFO ] audio progress rate=48000 channels=1 encoded_frames=14432768 errors=0 missing_capture_frames=0 dropped_scalars=0
+303.487310 [INFO ] MATRIX SYSLOG 0000000423 303.482 INFO  Audio      audio health encoded_frames=14432768 backend_bytes=18305841 closed_files=5 dropped_scalars=0 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=90557
+303.487570 [INFO ] MATRIX SYSLOG 0000000424 303.483 INFO  Audio      audio capture sequence=9021 origin_ticks=2768079 completed_ticks=303468080 nominal_clock_error_ticks=0 forwarded_packets=9021 backlog=832
+303.487803 [INFO ] MATRIX SYSLOG 0000000425 303.483 INFO  Audio      audio timing codec_max_us=13403 write_max_us=57637 frame_budget_us=42666 backlog_max_samples=4288 source_capacity_samples=192000
+305.351725 [INFO ] MATRIX SYSLOG 0000000426 305.319 INFO  Storage    storage sd id=14 op=rewrite start_ticks=302803446 end_ticks=302827380 wait_us=1 execution_us=23937 ok=true dir_calls=0 dir_us=0
+305.354850 [INFO ] MATRIX SYSLOG 0000000427 305.319 INFO  Storage    storage sd_io id=14 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1592 poll_us=49 max_us=821 lba=2285056 blocks=1 max_poll_us=16 seq=0
+305.355088 [INFO ] MATRIX SYSLOG 0000000428 305.319 INFO  Storage    storage sd_io id=14 phase=file rw=write calls=5 sectors=25 single=4 err=0 us=20396 poll_us=6233 max_us=4508 lba=2292256 blocks=21 max_poll_us=1420 seq=1
+306.364782 [INFO ] MATRIX SYSLOG 0000000429 306.319 INFO  Storage    storage sd id=15 op=close_ref start_ticks=302827405 end_ticks=302838787 wait_us=2 execution_us=11386 ok=true dir_calls=0 dir_us=0
+306.365011 [INFO ] MATRIX SYSLOG 0000000430 306.319 INFO  Storage    storage sd_io id=15 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=10725 poll_us=5422 max_us=7135 lba=2285056 blocks=1 max_poll_us=3954 seq=1
+307.388505 [INFO ] MATRIX SYSLOG 0000000431 307.319 INFO  Storage    storage sd id=16 op=open_ref start_ticks=302839576 end_ticks=302847019 wait_us=2 execution_us=7448 ok=true dir_calls=0 dir_us=0
+307.388727 [INFO ] MATRIX SYSLOG 0000000432 307.319 INFO  Storage    storage sd_io id=16 phase=file rw=read calls=9 sectors=9 single=9 err=0 us=3286 poll_us=226 max_us=837 lba=66048 blocks=1 max_poll_us=16 seq=0
+307.388957 [INFO ] MATRIX SYSLOG 0000000433 307.319 INFO  Storage    storage sd_io id=16 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=2283 poll_us=1353 max_us=2283 lba=2255617 blocks=1 max_poll_us=1337 seq=1
+307.800069 [INFO ] U5 MATRIX BUFFER producer_peak_scalars=4800 capacity_scalars=192000
+307.911997 [INFO ] MATRIX SYSLOG 0000000434 307.800 INFO  Audio      audio stopped losses=0
+310.059420 [INFO ] MATRIX SYSLOG 0000000435 310.031 INFO  Radio      summary active=true soc=Some(100) battery_mv=4204 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854778907 holdover_s=310 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+310.059718 [INFO ] MATRIX SYSLOG 0000000436 310.032 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+310.360077 [INFO ] MATRIX SYSLOG 0000000437 310.319 INFO  Storage    storage sd id=17 op=rewrite start_ticks=307782877 end_ticks=307795092 wait_us=1 execution_us=12219 ok=true dir_calls=0 dir_us=0
+310.360313 [INFO ] MATRIX SYSLOG 0000000438 310.319 INFO  Storage    storage sd_io id=17 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1587 poll_us=51 max_us=819 lba=2292480 blocks=1 max_poll_us=16 seq=0
+310.360550 [INFO ] MATRIX SYSLOG 0000000439 310.319 INFO  Storage    storage sd_io id=17 phase=file rw=write calls=4 sectors=24 single=3 err=0 us=8770 poll_us=5019 max_us=2582 lba=2293024 blocks=21 max_poll_us=1401 seq=1
+310.800099 [INFO ] U5 MATRIX COMPLETE errors=0 losses=0 capture_restarts=0 missing_capture_frames=0 encoded_frames=14639616 closed_files=6 backend_bytes=18562703 flags=0
+311.283091 [INFO ] MATRIX SYSLOG 0000000440 311.182 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=26452 due_ticks=302758360 observed_ticks=302784812
+311.383375 [INFO ] MATRIX SYSLOG 0000000441 311.320 INFO  Storage    storage sd id=18 op=close_ref start_ticks=307795117 end_ticks=307800021 wait_us=1 execution_us=4907 ok=true dir_calls=0 dir_us=0
+311.383604 [INFO ] MATRIX SYSLOG 0000000442 311.320 INFO  Storage    storage sd_io id=18 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=4248 poll_us=2197 max_us=2350 lba=2292480 blocks=1 max_poll_us=1144 seq=1
+312.806997 [INFO ] MATRIX SYSLOG 0000000443 312.768 INFO  Cpu        cpu usage=21.8% active_ms=2186 idle_ms=7797 window_ms=9983 cadence_s=60 basis=executors

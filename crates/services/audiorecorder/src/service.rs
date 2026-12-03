@@ -52,8 +52,9 @@ pub enum AudioRecorderError<E> {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct RecorderProgress {
     pub pcm_samples: usize,
-    /// Frames encoded into both paired streams during this call. May be zero
-    /// while aligning or collecting a partial block; not a durability promise.
+    /// PCM frames encoded or submitted to recording streams during this call.
+    /// May be zero while aligning or collecting a partial codec block;
+    /// not a durability promise.
     pub encoded_frames: usize,
     pub dropped_samples: u64,
     pub rotated: bool,
@@ -418,6 +419,7 @@ where
             })
             .map_err(AudioRecorderError::AudioSource)?;
 
+        let write_started = embassy_time::Instant::now();
         self.storage
             .append_audio(
                 stream,
@@ -425,6 +427,7 @@ where
             )
             .await
             .map_err(AudioRecorderError::Storage)?;
+        let storage_elapsed_us = write_started.elapsed().as_micros();
         self.samples_in_recording += status.consumed_samples;
 
         let rotated = if self.samples_in_recording == self.samples_per_recording {
@@ -437,8 +440,10 @@ where
 
         Ok(RecorderProgress {
             pcm_samples: status.consumed_samples,
+            encoded_frames: status.consumed_samples / self.frame_samples,
             dropped_samples: status.dropped_since_last_read,
             rotated,
+            storage_elapsed_us,
             backlog_samples: self.reader.stats().available_samples,
             ..RecorderProgress::default()
         })

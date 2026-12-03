@@ -1,0 +1,40 @@
+{
+  "started_utc": "2026-12-03T15:45:23.743118+00:00",
+  "command": [
+    "probe-rs",
+    "run",
+    "--chip",
+    "STM32U595VJ",
+    "--probe",
+    "0483:374b:0667FF505277504867014435",
+    "--speed",
+    "8000",
+    "--verify",
+    "--preverify",
+    "--non-interactive",
+    "--no-catch-reset",
+    "--no-catch-hardfault",
+    "--disable-progressbars",
+    "--no-location",
+    "docs\\audio\\u5-matrix-20261203\\evidence\\restore.elf"
+  ],
+  "mode": "inspect",
+  "source_elf": "target\\aardwolf\\firmware\\20261203T143859171550Z-insbcf58\\aardwolf-u5.elf",
+  "elf_sha256": "b26e06e42c1b21b9e323e0344ec0f62653fc60c84cc8f508d91db56d90e754b8",
+  "timeout_seconds": 600,
+  "runner_pid": 15416,
+  "console_stop_completed": true,
+  "pass": false,
+  "host_seconds": 290.5,
+  "monitor_exit_code": 3221225786,
+  "scheduler_beeps_hz": [],
+  "sd_selected": false,
+  "flash_object": {
+    "address": 138395792,
+    "bytes": 291,
+    "revision": 2026120201
+  },
+  "gps_pps": true,
+  "transition_seen": true,
+  "audio_rotation": false
+}

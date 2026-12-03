@@ -1,0 +1,3 @@
+evidence/*.elf
+evidence/*.probe.log
+evidence/*.parameter-page.bin

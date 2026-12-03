@@ -1,0 +1,215 @@
+{
+  "name": "6ch-16000Hz-flac-75s",
+  "started_utc": "2026-12-03T15:00:04.591219+00:00",
+  "rate_hz": 16000,
+  "channels": 6,
+  "format": "flac",
+  "requested_seconds": 75,
+  "elf_sha256": "cb61d2e59907ebdd744f79cc211b5a47971a1e8160bc07dfb69a883e143b5c1b",
+  "parameter_file_offset": 394104,
+  "command": [
+    "probe-rs",
+    "attach",
+    "--chip",
+    "STM32U595VJ",
+    "--probe",
+    "0483:374b:0667FF505277504867014435",
+    "--speed",
+    "8000",
+    "--non-interactive",
+    "--no-catch-reset",
+    "--no-location",
+    "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-16000Hz-flac-75s.elf"
+  ],
+  "setup_commands": [
+    [
+      "probe-rs",
+      "download",
+      "--chip",
+      "STM32U595VJ",
+      "--probe",
+      "0483:374b:0667FF505277504867014435",
+      "--speed",
+      "8000",
+      "--binary-format",
+      "bin",
+      "--base-address",
+      "0x8060000",
+      "--verify",
+      "--disable-progressbars",
+      "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-16000Hz-flac-75s.parameter-page.bin"
+    ],
+    [
+      "probe-rs",
+      "reset",
+      "--chip",
+      "STM32U595VJ",
+      "--probe",
+      "0483:374b:0667FF505277504867014435",
+      "--speed",
+      "8000"
+    ]
+  ],
+  "elapsed_host_seconds": 83.93800000008196,
+  "policy_admitted": true,
+  "completed": true,
+  "clean": true,
+  "rotations": 1,
+  "completion": {
+    "errors": 0,
+    "losses": 0,
+    "capture_restarts": 0,
+    "missing_capture_frames": 0,
+    "encoded_frames": 1199589,
+    "closed_files": 4,
+    "backend_bytes": 2634844,
+    "flags": 0
+  },
+  "cpu_percent_samples": [
+    84.1,
+    84.0,
+    83.9,
+    84.2,
+    83.6,
+    83.8,
+    84.5
+  ],
+  "cpu_mean_percent": 84.08788948097775,
+  "recording_started_uptime_s": 2.779,
+  "recording_stopped_uptime_s": 77.906,
+  "cpu_max_percent": 84.5,
+  "backlog_max_scalars": 24000,
+  "source_capacity_scalars": 192000,
+  "producer_peak_scalars": 24000,
+  "backlog_max_percent": 12.5,
+  "codec_max_us": 70576,
+  "write_max_us": 80850,
+  "open_max_us": 0,
+  "finish_max_us": 83964,
+  "health": [
+    {
+      "encoded_frames": 320512,
+      "backend_bytes": 688128,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 148974
+    },
+    {
+      "encoded_frames": 803840,
+      "backend_bytes": 1736704,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 160685
+    },
+    {
+      "encoded_frames": 1123813,
+      "backend_bytes": 2454907,
+      "closed_files": 2,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 149912
+    }
+  ],
+  "timing": [
+    {
+      "codec_max_us": 70093,
+      "write_max_us": 80850,
+      "frame_budget_us": 64000,
+      "backlog_max_samples": 13248,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 69471,
+      "write_max_us": 66165,
+      "frame_budget_us": 64000,
+      "backlog_max_samples": 13632,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 70576,
+      "write_max_us": 66546,
+      "frame_budget_us": 64000,
+      "backlog_max_samples": 13986,
+      "source_capacity_samples": 192000
+    }
+  ],
+  "lifecycle": [
+    {
+      "open_max_us": 0,
+      "finish_max_us": 83964,
+      "final_ref_max_us": 1,
+      "backlog_before": 2466,
+      "backlog_after": 12066,
+      "first_sample_ticks": 0,
+      "first_source_frame": 0
+    }
+  ],
+  "faults": [],
+  "rtt_rotation_markers": 1,
+  "radio_last": {
+    "battery_mv": 4176,
+    "solar_mv": 148,
+    "ext_dc_mv": 187,
+    "uncertainty_us": 9223372036854776606,
+    "holdover_s": 79,
+    "tx": 0,
+    "rx": 0,
+    "misses": 0,
+    "errors": 0,
+    "storage_flags": 0
+  },
+  "logging_last": {
+    "reacq_attempts": 0,
+    "fixes": 0,
+    "pps": 0,
+    "pps_timeouts": 0,
+    "uart_errors": 0,
+    "lat_e7": 0,
+    "lon_e7": 0,
+    "audio_losses": 0,
+    "log_drops": 2,
+    "log_truncated": 12,
+    "log_failures": 0,
+    "radio_conflicts": 0,
+    "radio_queue_drops": 0
+  },
+  "log_drops_increase": 0,
+  "flash_parameters": [
+    1429556568,
+    1112556337,
+    16000,
+    6,
+    0,
+    75,
+    2271560481,
+    271136839
+  ],
+  "backlog_max_ms": 250.0,
+  "source_retention_ms": 2000.0,
+  "backend_KiB_per_second": 34.24986813994968,
+  "audio_errors": 0,
+  "missing_capture_frames": 0,
+  "reader_dropped_scalars": 0,
+  "capture_restarts": 0,
+  "storage_flags": 0,
+  "scheduling_assessment": "Limited CPU reserve; short check passed",
+  "encoding_description": "MIC1 FLAC + five CRCL channels",
+  "recording_wall_seconds": 75.12700000000001,
+  "sd_paths": [
+    "/1801382400/aud_1801382524.flac",
+    "/1801382400/aud_1801382524.CRCL",
+    "/1801382400/aud_1801382584.flac",
+    "/1801382400/aud_1801382584.CRCL"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "verified_utc": "2026-12-03T15:51:45.905740+00:00",
+  "normal_gps_firmware_restored": true,
+  "elf_sha256": "b26e06e42c1b21b9e323e0344ec0f62653fc60c84cc8f508d91db56d90e754b8",
+  "gps_pps_observed": true,
+  "saved_scheduler_transitions_observed": true,
+  "user_choice": "Keep current settings, audio off",
+  "configuration_modified": false,
+  "stored_configuration": {
+    "source": "Flash",
+    "schedule_revision": 2026120201,
+    "repeat": "Hourly",
+    "slots": 240,
+    "states": 3,
+    "purpose": "LED/beeper test",
+    "audio_enabled": false,
+    "sampling_rate_hz": 16000,
+    "channels": 6,
+    "encoding": "MIC1 FLAC + five CRCL channels"
+  },
+  "normal_recording_tested": false,
+  "capture_marker_note": "Raw restore capture expected an audio rotation and reports pass=false. It was stopped gracefully after confirming GPS and the existing test schedule; audio remains disabled by user choice.",
+  "capture": "evidence/restore.json",
+  "log": "evidence/restore.log"
+}

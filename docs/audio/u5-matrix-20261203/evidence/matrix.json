@@ -1,0 +1,1352 @@
+[
+  {
+    "name": "6ch-16000Hz-flac-605s",
+    "started_utc": "2026-12-03T15:31:06.204468+00:00",
+    "rate_hz": 16000,
+    "channels": 6,
+    "format": "flac",
+    "requested_seconds": 605,
+    "elf_sha256": "a870bd50bf7e436bc1e18b7e57d72adf8b593561cce9ccbcd7ddc1ef80ed0f78",
+    "parameter_file_offset": 394104,
+    "command": [
+      "probe-rs",
+      "run",
+      "--chip",
+      "STM32U595VJ",
+      "--probe",
+      "0483:374b:0667FF505277504867014435",
+      "--speed",
+      "8000",
+      "--verify",
+      "--preverify",
+      "--non-interactive",
+      "--no-catch-reset",
+      "--disable-progressbars",
+      "--no-location",
+      "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-16000Hz-flac-605s.elf"
+    ],
+    "setup_commands": [],
+    "elapsed_host_seconds": 671.0320000000065,
+    "policy_admitted": true,
+    "completed": true,
+    "clean": true,
+    "rotations": 10,
+    "rtt_rotation_markers": 10,
+    "completion": {
+      "errors": 0,
+      "losses": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "encoded_frames": 9679845,
+      "closed_files": 22,
+      "backend_bytes": 24442304,
+      "flags": 0
+    },
+    "cpu_percent_samples": [
+      85.6,
+      85.2,
+      85.8,
+      85.4,
+      85.2,
+      85.1,
+      85.2,
+      84.7,
+      85.8,
+      84.6,
+      84.3,
+      84.2,
+      84.6,
+      83.7,
+      84.1,
+      84.1,
+      84.1,
+      84.8,
+      84.7,
+      84.3,
+      84.0,
+      84.6,
+      84.0,
+      84.3,
+      84.8,
+      84.1,
+      84.4,
+      84.4,
+      84.3,
+      84.6,
+      84.8,
+      84.5,
+      84.5,
+      84.5,
+      84.4,
+      84.2,
+      84.9,
+      84.2,
+      84.4,
+      84.4,
+      84.7,
+      84.3,
+      84.7,
+      84.8,
+      84.7,
+      84.5,
+      84.7,
+      84.3,
+      85.1,
+      84.6,
+      84.7,
+      84.4,
+      84.2,
+      84.4,
+      84.7,
+      84.3,
+      84.1,
+      84.7,
+      84.1,
+      84.4
+    ],
+    "cpu_mean_percent": 84.6201922996795,
+    "recording_started_uptime_s": 2.786,
+    "recording_stopped_uptime_s": 607.918,
+    "cpu_max_percent": 85.8,
+    "backlog_max_scalars": 22818,
+    "source_capacity_scalars": 192000,
+    "producer_peak_scalars": 22818,
+    "backlog_max_percent": 11.884375,
+    "codec_max_us": 98949,
+    "write_max_us": 118688,
+    "open_max_us": 222745,
+    "finish_max_us": 154711,
+    "radio_last": {
+      "battery_mv": 4208,
+      "solar_mv": 148,
+      "ext_dc_mv": 194,
+      "uncertainty_us": 9223372036854781909,
+      "holdover_s": 610,
+      "tx": 0,
+      "rx": 0,
+      "misses": 0,
+      "errors": 0,
+      "storage_flags": 0
+    },
+    "logging_last": {
+      "reacq_attempts": 0,
+      "fixes": 0,
+      "pps": 0,
+      "pps_timeouts": 0,
+      "uart_errors": 0,
+      "lat_e7": 0,
+      "lon_e7": 0,
+      "audio_losses": 0,
+      "log_drops": 2,
+      "log_truncated": 12,
+      "log_failures": 0,
+      "radio_conflicts": 0,
+      "radio_queue_drops": 0
+    },
+    "log_drops_increase": 0,
+    "health": [
+      {
+        "encoded_frames": 159744,
+        "backend_bytes": 557056,
+        "closed_files": 0,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 295054
+      },
+      {
+        "encoded_frames": 319488,
+        "backend_bytes": 1064960,
+        "closed_files": 0,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 156240
+      },
+      {
+        "encoded_frames": 479232,
+        "backend_bytes": 1671168,
+        "closed_files": 0,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 138284
+      },
+      {
+        "encoded_frames": 640000,
+        "backend_bytes": 2211840,
+        "closed_files": 0,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 141710
+      },
+      {
+        "encoded_frames": 800768,
+        "backend_bytes": 2736128,
+        "closed_files": 0,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 139637
+      },
+      {
+        "encoded_frames": 959973,
+        "backend_bytes": 3262676,
+        "closed_files": 2,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 159270
+      },
+      {
+        "encoded_frames": 1121765,
+        "backend_bytes": 3737812,
+        "closed_files": 2,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 127116
+      },
+      {
+        "encoded_frames": 1282533,
+        "backend_bytes": 4163796,
+        "closed_files": 2,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 114057
+      },
+      {
+        "encoded_frames": 1443301,
+        "backend_bytes": 4786388,
+        "closed_files": 2,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 149387
+      },
+      {
+        "encoded_frames": 1604069,
+        "backend_bytes": 5179604,
+        "closed_files": 2,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 151713
+      },
+      {
+        "encoded_frames": 1764837,
+        "backend_bytes": 5589204,
+        "closed_files": 2,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 139224
+      },
+      {
+        "encoded_frames": 1926117,
+        "backend_bytes": 5942099,
+        "closed_files": 4,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 152672
+      },
+      {
+        "encoded_frames": 2086885,
+        "backend_bytes": 6286163,
+        "closed_files": 4,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 139013
+      },
+      {
+        "encoded_frames": 2246629,
+        "backend_bytes": 6630227,
+        "closed_files": 4,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 140967
+      },
+      {
+        "encoded_frames": 2407397,
+        "backend_bytes": 6974291,
+        "closed_files": 4,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 130160
+      },
+      {
+        "encoded_frames": 2568165,
+        "backend_bytes": 7334739,
+        "closed_files": 4,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 140414
+      },
+      {
+        "encoded_frames": 2728933,
+        "backend_bytes": 7695187,
+        "closed_files": 4,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 153287
+      },
+      {
+        "encoded_frames": 2890213,
+        "backend_bytes": 8158017,
+        "closed_files": 6,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 199791
+      },
+      {
+        "encoded_frames": 3049957,
+        "backend_bytes": 8518465,
+        "closed_files": 6,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 115174
+      },
+      {
+        "encoded_frames": 3210725,
+        "backend_bytes": 8895297,
+        "closed_files": 6,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 161833
+      },
+      {
+        "encoded_frames": 3370469,
+        "backend_bytes": 9272129,
+        "closed_files": 6,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 151778
+      },
+      {
+        "encoded_frames": 3531237,
+        "backend_bytes": 9632577,
+        "closed_files": 6,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 148170
+      },
+      {
+        "encoded_frames": 3693029,
+        "backend_bytes": 9976641,
+        "closed_files": 6,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 112735
+      },
+      {
+        "encoded_frames": 3852261,
+        "backend_bytes": 10347124,
+        "closed_files": 8,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 153123
+      },
+      {
+        "encoded_frames": 4014053,
+        "backend_bytes": 10707572,
+        "closed_files": 8,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 149133
+      },
+      {
+        "encoded_frames": 4174821,
+        "backend_bytes": 11084404,
+        "closed_files": 8,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 129572
+      },
+      {
+        "encoded_frames": 4334565,
+        "backend_bytes": 11461236,
+        "closed_files": 8,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 140322
+      },
+      {
+        "encoded_frames": 4495333,
+        "backend_bytes": 11821684,
+        "closed_files": 8,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 175581
+      },
+      {
+        "encoded_frames": 4657125,
+        "backend_bytes": 12214900,
+        "closed_files": 8,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 122635
+      },
+      {
+        "encoded_frames": 4817381,
+        "backend_bytes": 12581722,
+        "closed_files": 10,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 138682
+      },
+      {
+        "encoded_frames": 4976101,
+        "backend_bytes": 12974938,
+        "closed_files": 10,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 199997
+      },
+      {
+        "encoded_frames": 5138917,
+        "backend_bytes": 13351770,
+        "closed_files": 10,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 121431
+      },
+      {
+        "encoded_frames": 5298661,
+        "backend_bytes": 13728602,
+        "closed_files": 10,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 117433
+      },
+      {
+        "encoded_frames": 5459429,
+        "backend_bytes": 14105434,
+        "closed_files": 10,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 122699
+      },
+      {
+        "encoded_frames": 5620197,
+        "backend_bytes": 14465882,
+        "closed_files": 10,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 138336
+      },
+      {
+        "encoded_frames": 5779429,
+        "backend_bytes": 14850760,
+        "closed_files": 12,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 150286
+      },
+      {
+        "encoded_frames": 5940197,
+        "backend_bytes": 15227592,
+        "closed_files": 12,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 132249
+      },
+      {
+        "encoded_frames": 6098917,
+        "backend_bytes": 15604424,
+        "closed_files": 12,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 139908
+      },
+      {
+        "encoded_frames": 6261733,
+        "backend_bytes": 15964872,
+        "closed_files": 12,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 133233
+      },
+      {
+        "encoded_frames": 6422501,
+        "backend_bytes": 16341704,
+        "closed_files": 12,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 140395
+      },
+      {
+        "encoded_frames": 6582245,
+        "backend_bytes": 16751304,
+        "closed_files": 12,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 151322
+      },
+      {
+        "encoded_frames": 6742501,
+        "backend_bytes": 17126907,
+        "closed_files": 14,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 138665
+      },
+      {
+        "encoded_frames": 6903269,
+        "backend_bytes": 17503739,
+        "closed_files": 14,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 121175
+      },
+      {
+        "encoded_frames": 7064037,
+        "backend_bytes": 17962491,
+        "closed_files": 14,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 136890
+      },
+      {
+        "encoded_frames": 7224805,
+        "backend_bytes": 18404859,
+        "closed_files": 14,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 213776
+      },
+      {
+        "encoded_frames": 7385573,
+        "backend_bytes": 18847227,
+        "closed_files": 14,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 111699
+      },
+      {
+        "encoded_frames": 7546341,
+        "backend_bytes": 19273211,
+        "closed_files": 14,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 139009
+      },
+      {
+        "encoded_frames": 7706597,
+        "backend_bytes": 19690328,
+        "closed_files": 16,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 161787
+      },
+      {
+        "encoded_frames": 7867365,
+        "backend_bytes": 20116312,
+        "closed_files": 16,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 188808
+      },
+      {
+        "encoded_frames": 8028133,
+        "backend_bytes": 20558680,
+        "closed_files": 16,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 162171
+      },
+      {
+        "encoded_frames": 8188901,
+        "backend_bytes": 21001048,
+        "closed_files": 16,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 121136
+      },
+      {
+        "encoded_frames": 8349669,
+        "backend_bytes": 21377880,
+        "closed_files": 16,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 162054
+      },
+      {
+        "encoded_frames": 8510437,
+        "backend_bytes": 21721944,
+        "closed_files": 16,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 150435
+      },
+      {
+        "encoded_frames": 8670693,
+        "backend_bytes": 22099871,
+        "closed_files": 18,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 148307
+      },
+      {
+        "encoded_frames": 8830437,
+        "backend_bytes": 22476703,
+        "closed_files": 18,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 149983
+      },
+      {
+        "encoded_frames": 8991205,
+        "backend_bytes": 22837151,
+        "closed_files": 18,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 140675
+      },
+      {
+        "encoded_frames": 9151973,
+        "backend_bytes": 23213983,
+        "closed_files": 18,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 123450
+      },
+      {
+        "encoded_frames": 9312741,
+        "backend_bytes": 23590815,
+        "closed_files": 18,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 157464
+      },
+      {
+        "encoded_frames": 9473509,
+        "backend_bytes": 23951263,
+        "closed_files": 18,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 140595
+      },
+      {
+        "encoded_frames": 9634789,
+        "backend_bytes": 24307805,
+        "closed_files": 20,
+        "dropped_scalars": 0,
+        "errors": 0,
+        "capture_restarts": 0,
+        "missing_capture_frames": 0,
+        "timestamp_error_ticks": 0,
+        "call_max_us": 153300
+      }
+    ],
+    "timing": [
+      {
+        "codec_max_us": 72025,
+        "write_max_us": 62111,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 22656,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70825,
+        "write_max_us": 98739,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12672,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71736,
+        "write_max_us": 79377,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9792,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 72462,
+        "write_max_us": 88471,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12096,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71872,
+        "write_max_us": 79061,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12480,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71904,
+        "write_max_us": 63120,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13248,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 96200,
+        "write_max_us": 44040,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11874,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70277,
+        "write_max_us": 62688,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10530,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70726,
+        "write_max_us": 63527,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12834,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70933,
+        "write_max_us": 66991,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13986,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70611,
+        "write_max_us": 80772,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11874,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70587,
+        "write_max_us": 67604,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14562,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69823,
+        "write_max_us": 80075,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10530,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70820,
+        "write_max_us": 60708,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11874,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69834,
+        "write_max_us": 37820,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9762,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70859,
+        "write_max_us": 79640,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10530,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69722,
+        "write_max_us": 66738,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10914,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 72998,
+        "write_max_us": 94057,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 22818,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69852,
+        "write_max_us": 59854,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9570,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 98949,
+        "write_max_us": 94674,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13218,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69974,
+        "write_max_us": 66773,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13794,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69893,
+        "write_max_us": 80887,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14178,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71161,
+        "write_max_us": 32283,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9186,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69938,
+        "write_max_us": 94692,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14562,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69979,
+        "write_max_us": 54881,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14178,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69973,
+        "write_max_us": 80002,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11106,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69957,
+        "write_max_us": 66359,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10146,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69997,
+        "write_max_us": 118688,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14370,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70141,
+        "write_max_us": 41286,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9954,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70064,
+        "write_max_us": 79676,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13218,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70072,
+        "write_max_us": 81172,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 18594,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70273,
+        "write_max_us": 55566,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12450,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70183,
+        "write_max_us": 62822,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9378,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70096,
+        "write_max_us": 66066,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9570,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71396,
+        "write_max_us": 78458,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9762,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69961,
+        "write_max_us": 81630,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 18018,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69964,
+        "write_max_us": 80256,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11106,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71185,
+        "write_max_us": 91435,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 16098,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71000,
+        "write_max_us": 55430,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12834,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70428,
+        "write_max_us": 66094,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11874,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70923,
+        "write_max_us": 80184,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13986,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70003,
+        "write_max_us": 80148,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14562,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70057,
+        "write_max_us": 62542,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9570,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71669,
+        "write_max_us": 80879,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13602,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 96836,
+        "write_max_us": 68320,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 19170,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70168,
+        "write_max_us": 60237,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9186,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70139,
+        "write_max_us": 80405,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 11874,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70053,
+        "write_max_us": 80539,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 18018,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70843,
+        "write_max_us": 79773,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 16866,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71334,
+        "write_max_us": 53497,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 12834,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70189,
+        "write_max_us": 44125,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9570,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 96130,
+        "write_max_us": 66837,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13986,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71248,
+        "write_max_us": 44224,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13986,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69953,
+        "write_max_us": 67976,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 14562,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 96327,
+        "write_max_us": 81258,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 13794,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70684,
+        "write_max_us": 62481,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10914,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69991,
+        "write_max_us": 66391,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9570,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 71330,
+        "write_max_us": 72262,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 10722,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 69950,
+        "write_max_us": 63285,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 9954,
+        "source_capacity_samples": 192000
+      },
+      {
+        "codec_max_us": 70143,
+        "write_max_us": 82938,
+        "frame_budget_us": 64000,
+        "backlog_max_samples": 18018,
+        "source_capacity_samples": 192000
+      }
+    ],
+    "lifecycle": [
+      {
+        "open_max_us": 222745,
+        "finish_max_us": 0,
+        "final_ref_max_us": 0,
+        "backlog_before": 0,
+        "backlog_after": 19200,
+        "first_sample_ticks": 2781478,
+        "first_source_frame": 0
+      },
+      {
+        "open_max_us": 0,
+        "finish_max_us": 87040,
+        "final_ref_max_us": 8630,
+        "backlog_before": 162,
+        "backlog_after": 9762,
+        "first_sample_ticks": 0,
+        "first_source_frame": 0
+      },
+      {
+        "open_max_us": 13353,
+        "finish_max_us": 0,
+        "final_ref_max_us": 0,
+        "backlog_before": 3618,
+        "backlog_after": 3618,
+        "first_sample_ticks": 62779790,
+        "first_source_frame": 959973
+      },
+      {
+        "open_max_us": 46900,
+        "finish_max_us": 138294,
+        "final_ref_max_us": 34855,
+        "backlog_before": 8418,
+        "backlog_after": 14562,
+        "first_sample_ticks": 122779790,
+        "first_source_frame": 1919973
+      },
+      {
+        "open_max_us": 51257,
+        "finish_max_us": 93640,
+        "final_ref_max_us": 35096,
+        "backlog_before": 13218,
+        "backlog_after": 19362,
+        "first_sample_ticks": 182779790,
+        "first_source_frame": 2879973
+      },
+      {
+        "open_max_us": 53395,
+        "finish_max_us": 129698,
+        "final_ref_max_us": 39683,
+        "backlog_before": 8418,
+        "backlog_after": 14562,
+        "first_sample_ticks": 242779790,
+        "first_source_frame": 3839973
+      },
+      {
+        "open_max_us": 78820,
+        "finish_max_us": 96899,
+        "final_ref_max_us": 35206,
+        "backlog_before": 3618,
+        "backlog_after": 13218,
+        "first_sample_ticks": 302779790,
+        "first_source_frame": 4799973
+      },
+      {
+        "open_max_us": 104982,
+        "finish_max_us": 96135,
+        "final_ref_max_us": 35094,
+        "backlog_before": 3618,
+        "backlog_after": 13218,
+        "first_sample_ticks": 362779790,
+        "first_source_frame": 5759973
+      },
+      {
+        "open_max_us": 54721,
+        "finish_max_us": 128928,
+        "final_ref_max_us": 35099,
+        "backlog_before": 8418,
+        "backlog_after": 14562,
+        "first_sample_ticks": 422779790,
+        "first_source_frame": 6719973
+      },
+      {
+        "open_max_us": 77639,
+        "finish_max_us": 154711,
+        "final_ref_max_us": 8972,
+        "backlog_before": 8418,
+        "backlog_after": 18018,
+        "first_sample_ticks": 482779790,
+        "first_source_frame": 7679973
+      },
+      {
+        "open_max_us": 52530,
+        "finish_max_us": 131385,
+        "final_ref_max_us": 34999,
+        "backlog_before": 8418,
+        "backlog_after": 14562,
+        "first_sample_ticks": 542779790,
+        "first_source_frame": 8639973
+      },
+      {
+        "open_max_us": 55282,
+        "finish_max_us": 65262,
+        "final_ref_max_us": 8992,
+        "backlog_before": 9762,
+        "backlog_after": 14562,
+        "first_sample_ticks": 602779790,
+        "first_source_frame": 9599973
+      },
+      {
+        "open_max_us": 0,
+        "finish_max_us": 87242,
+        "final_ref_max_us": 1,
+        "backlog_before": 930,
+        "backlog_after": 10530,
+        "first_sample_ticks": 0,
+        "first_source_frame": 0
+      }
+    ],
+    "faults": []
+  }
+]

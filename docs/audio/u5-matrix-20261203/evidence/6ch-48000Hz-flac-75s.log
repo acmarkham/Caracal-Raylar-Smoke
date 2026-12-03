@@ -1,0 +1,843 @@
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.03 V. Is your target device powered?
+     Finished in 75.32s
+0.000041 [INFO ] Corrected Embassy TIM5 1MHz prescaler: PSC 142 -> 143
+0.002784 [INFO ] Aardwolf boot node=941614212 boot=4588
+0.002801 [INFO ] Aardwolf radio_enabled=true sd_diagnostics=true radio_diagnostics=true
+0.002912 [INFO ] TEST ONLY: synthetic UTC anchor injected; source=Laboratory utc_seconds=1797133802
+0.002977 [INFO ] ADC frequency set to 35999997 Hz
+0.003905 [INFO ] ADC4 frequency set to 35999997 Hz
+0.010312 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+0.010380 [INFO ] SD init phase 1: disabling card power and checking card-detect
+0.010389 [INFO ] SD init phase 1 complete: card detected (SD_SW low)
+0.010397 [INFO ] SD init phase 2: constructing SDMMC 4-bit peripheral
+0.010415 [INFO ] SD init phase 2 complete: SDMMC peripheral constructed
+0.010424 [INFO ] SD init phase 3: enabling card power and waiting 1 second
+0.041029 [WARN ] UTC status changed: Invalid -> Degraded, uncertainty_us=9223372036854775807
+0.041052 [INFO ] mapping epoch initialized with first fix: system_ticks=2906 utc=1797133802s+0us source=Laboratory quality_us=9223372036854775807 scale_ppb=0 mapping_scale_ppb=1000000000
+1.010443 [INFO ] SD init phase 3 complete: card power settling delay elapsed
+1.010451 [INFO ] SD init phase 4: initializing SD card at 24000000 Hz
+1.147338 [INFO ] SD init phase 4 complete: card initialized, blocks=250347520 size_bytes=128177930240
+1.147359 [INFO ] SD init phase 5: wrapping card as a 512-byte block device
+1.147378 [INFO ] SD card identity: mid=27 oid=Some([83, 77]) product=Some([69, 68, 50, 83, 53]) revision=48 serial=2091930589 manufactured=2021-2 capacity_bytes=128177930240
+1.147434 [INFO ] SD init phase 5 complete: block device ready
+1.147442 [INFO ] SD init phase 6: detecting raw or MBR-partitioned exFAT volume
+1.148770 [INFO ] SD init phase 6 complete: exFAT volume start_lba=32768 block_count=250314752
+1.148788 [INFO ] SD init phase 7: constructing powered partitioned storage driver
+1.149117 [INFO ] SD init phase 7 complete: driver owns SD power pin and is ready to mount
+1.158517 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+1.160534 [INFO ] U5 MATRIX PROFILE rate=48000 channels=6 format=0 seconds=75 policy_admitted=false
+2.599294 [INFO ] MATRIX SYSLOG 0000000040 2.597 INFO  Aardwolf   versioning gps_module=Unknown radio_module=Unknown
+2.668070 [INFO ] SCHEDULER event="Disabled"
+2.674823 [INFO ] MATRIX SYSLOG 0000000041 2.668 INFO  Scheduler  Disabled
+2.675013 [INFO ] MATRIX SYSLOG 0000000042 2.669 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854775832 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=2 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+2.712946 [INFO ] audio filter channels=6 input_frames=1600 output_scalars=9600 elapsed_us=9643
+2.716671 [INFO ] paired audio admission frames=2879917 worst_bytes=34007532
+2.716700 [INFO ] paired audio admission complete
+2.746304 [INFO ] audio filter channels=6 input_frames=1600 output_scalars=9600 elapsed_us=9667
+2.779662 [INFO ] audio filter channels=6 input_frames=1600 output_scalars=9600 elapsed_us=9659
+2.781144 [INFO ] MATRIX SYSLOG 0000000043 2.675 INFO  Audio      audio started utc_us=1797133804665278 ticks=2668184
+2.886212 [INFO ] paired audio streams created
+4.470407 [INFO ] MATRIX SYSLOG 0000000044 4.436 WARN  Audio      audio_gap reason=retention first_source_frame=49152 frames=448 fill=zero_all_channels
+5.052917 [INFO ] MATRIX SYSLOG 0000000045 5.028 WARN  Audio      audio_gap reason=retention first_source_frame=50176 frames=28224 fill=zero_all_channels
+5.153410 [INFO ] MATRIX SYSLOG 0000000046 5.105 WARN  Audio      audio_gap reason=retention first_source_frame=78848 frames=2752 fill=zero_all_channels
+5.254884 [INFO ] MATRIX SYSLOG 0000000047 5.198 WARN  Audio      audio_gap reason=retention first_source_frame=81920 frames=4480 fill=zero_all_channels
+5.255078 [INFO ] MATRIX SYSLOG 0000000048 5.231 WARN  Audio      audio_gap reason=retention first_source_frame=87040 frames=960 fill=zero_all_channels
+5.356125 [INFO ] MATRIX SYSLOG 0000000049 5.276 WARN  Audio      audio_gap reason=retention first_source_frame=88064 frames=1536 fill=zero_all_channels
+5.356323 [INFO ] MATRIX SYSLOG 0000000050 5.332 WARN  Audio      audio_gap reason=retention first_source_frame=90112 frames=2688 fill=zero_all_channels
+5.458636 [INFO ] MATRIX SYSLOG 0000000051 5.425 WARN  Audio      audio_gap reason=retention first_source_frame=93184 frames=2816 fill=zero_all_channels
+5.675938 [INFO ] MATRIX SYSLOG 0000000052 5.584 WARN  Audio      audio_gap reason=retention first_source_frame=96256 frames=7744 fill=zero_all_channels
+5.676132 [INFO ] MATRIX SYSLOG 0000000053 5.629 WARN  Audio      audio_gap reason=retention first_source_frame=104448 frames=2752 fill=zero_all_channels
+5.788018 [INFO ] MATRIX SYSLOG 0000000054 5.688 INFO  Storage    storage sd id=1 op=open_ref start_ticks=2716716 end_ticks=2871183 wait_us=1 execution_us=154472 ok=true dir_calls=1 dir_us=145564
+5.788248 [INFO ] MATRIX SYSLOG 0000000055 5.688 INFO  Storage    storage sd_io id=1 phase=directory rw=read calls=4 sectors=4 single=4 err=0 us=1958 poll_us=102 max_us=954 lba=65536 blocks=1 max_poll_us=16 seq=0
+5.788487 [INFO ] MATRIX SYSLOG 0000000056 5.688 INFO  Storage    storage sd_io id=1 phase=directory rw=write calls=19 sectors=259 single=3 err=0 us=141764 poll_us=44610 max_us=16603 lba=66054 blocks=1 max_poll_us=3143 seq=1
+5.788723 [INFO ] MATRIX SYSLOG 0000000057 5.688 INFO  Storage    storage sd_io id=1 phase=file rw=read calls=1 sectors=1 single=1 err=0 us=821 poll_us=25 max_us=821 lba=2241024 blocks=1 max_poll_us=16 seq=0
+5.788959 [INFO ] MATRIX SYSLOG 0000000058 5.688 INFO  Storage    storage sd_io id=1 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=6444 poll_us=2398 max_us=6444 lba=2241024 blocks=1 max_poll_us=2382 seq=1
+5.889307 [INFO ] MATRIX SYSLOG 0000000059 5.877 WARN  Audio      audio_gap reason=retention first_source_frame=107520 frames=10880 fill=zero_all_channels
+5.998777 [INFO ] MATRIX SYSLOG 0000000060 5.932 WARN  Audio      audio_gap reason=retention first_source_frame=118784 frames=2816 fill=zero_all_channels
+6.098995 [INFO ] MATRIX SYSLOG 0000000061 6.007 WARN  Audio      audio_gap reason=retention first_source_frame=121856 frames=2944 fill=zero_all_channels
+6.107269 [INFO ] MATRIX SYSLOG 0000000062 6.106 WARN  Audio      audio_gap reason=retention first_source_frame=124928 frames=4672 fill=zero_all_channels
+6.323772 [INFO ] MATRIX SYSLOG 0000000063 6.227 WARN  Audio      audio_gap reason=retention first_source_frame=130048 frames=5952 fill=zero_all_channels
+6.323972 [INFO ] MATRIX SYSLOG 0000000064 6.301 WARN  Audio      audio_gap reason=retention first_source_frame=136192 frames=3008 fill=zero_all_channels
+6.424280 [INFO ] MATRIX SYSLOG 0000000065 6.391 WARN  Audio      audio_gap reason=retention first_source_frame=139264 frames=4736 fill=zero_all_channels
+6.530058 [INFO ] MATRIX SYSLOG 0000000066 6.485 WARN  Audio      audio_gap reason=retention first_source_frame=144384 frames=2816 fill=zero_all_channels
+6.530257 [INFO ] MATRIX SYSLOG 0000000067 6.529 WARN  Audio      audio_gap reason=retention first_source_frame=147456 frames=2944 fill=zero_all_channels
+6.731004 [INFO ] MATRIX SYSLOG 0000000068 6.639 WARN  Audio      audio_gap reason=retention first_source_frame=150528 frames=4672 fill=zero_all_channels
+6.731208 [INFO ] MATRIX SYSLOG 0000000069 6.697 INFO  Storage    storage sd id=2 op=open_crcl start_ticks=2871211 end_ticks=2886191 wait_us=1 execution_us=14984 ok=true dir_calls=0 dir_us=0
+6.731435 [INFO ] MATRIX SYSLOG 0000000070 6.697 INFO  Storage    storage sd_io id=2 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=13341 poll_us=2294 max_us=13341 lba=2241024 blocks=1 max_poll_us=2279 seq=1
+6.731661 [INFO ] MATRIX SYSLOG 0000000071 6.730 WARN  Audio      audio_gap reason=retention first_source_frame=155648 frames=2752 fill=zero_all_channels
+7.040538 [INFO ] MATRIX SYSLOG 0000000072 6.941 WARN  Audio      audio_gap reason=retention first_source_frame=158720 frames=10880 fill=zero_all_channels
+7.040738 [INFO ] MATRIX SYSLOG 0000000073 6.997 WARN  Audio      audio_gap reason=retention first_source_frame=169984 frames=2816 fill=zero_all_channels
+7.149036 [INFO ] MATRIX SYSLOG 0000000074 7.072 WARN  Audio      audio_gap reason=retention first_source_frame=173056 frames=2944 fill=zero_all_channels
+7.258221 [INFO ] MATRIX SYSLOG 0000000075 7.200 WARN  Audio      audio_gap reason=retention first_source_frame=176128 frames=6272 fill=zero_all_channels
+7.258420 [INFO ] MATRIX SYSLOG 0000000076 7.235 WARN  Audio      audio_gap reason=retention first_source_frame=183296 frames=704 fill=zero_all_channels
+7.363680 [INFO ] MATRIX SYSLOG 0000000077 7.291 WARN  Audio      audio_gap reason=retention first_source_frame=184320 frames=2880 fill=zero_all_channels
+7.464997 [INFO ] MATRIX SYSLOG 0000000078 7.372 WARN  Audio      audio_gap reason=retention first_source_frame=187392 frames=3008 fill=zero_all_channels
+7.465197 [INFO ] MATRIX SYSLOG 0000000079 7.464 WARN  Audio      audio_gap reason=retention first_source_frame=190464 frames=4736 fill=zero_all_channels
+7.575438 [INFO ] MATRIX SYSLOG 0000000080 7.540 WARN  Audio      audio_gap reason=retention first_source_frame=195584 frames=2816 fill=zero_all_channels
+7.684473 [INFO ] MATRIX SYSLOG 0000000081 7.596 WARN  Audio      audio_gap reason=retention first_source_frame=198656 frames=2944 fill=zero_all_channels
+7.790191 [INFO ] MATRIX SYSLOG 0000000082 7.756 WARN  Audio      audio_gap reason=retention first_source_frame=201728 frames=4672 fill=zero_all_channels
+7.998240 [INFO ] MATRIX SYSLOG 0000000083 7.899 WARN  Audio      audio_gap reason=retention first_source_frame=206848 frames=9152 fill=zero_all_channels
+8.105434 [INFO ] MATRIX SYSLOG 0000000084 8.007 WARN  Audio      audio_gap reason=retention first_source_frame=216064 frames=4736 fill=zero_all_channels
+8.120780 [INFO ] MATRIX SYSLOG 0000000085 8.063 WARN  Audio      audio_gap reason=retention first_source_frame=221184 frames=2816 fill=zero_all_channels
+8.223920 [INFO ] MATRIX SYSLOG 0000000086 8.190 WARN  Audio      audio_gap reason=retention first_source_frame=224256 frames=4544 fill=zero_all_channels
+8.324135 [INFO ] MATRIX SYSLOG 0000000087 8.300 WARN  Audio      audio_gap reason=retention first_source_frame=229376 frames=5824 fill=zero_all_channels
+8.424351 [INFO ] MATRIX SYSLOG 0000000088 8.356 WARN  Audio      audio_gap reason=retention first_source_frame=235520 frames=1280 fill=zero_all_channels
+8.530328 [INFO ] MATRIX SYSLOG 0000000089 8.438 WARN  Audio      audio_gap reason=retention first_source_frame=237568 frames=4032 fill=zero_all_channels
+8.530528 [INFO ] MATRIX SYSLOG 0000000090 8.527 WARN  Audio      audio_gap reason=retention first_source_frame=241664 frames=4736 fill=zero_all_channels
+8.638690 [INFO ] MATRIX SYSLOG 0000000091 8.604 WARN  Audio      audio_gap reason=retention first_source_frame=246784 frames=2816 fill=zero_all_channels
+8.748799 [INFO ] MATRIX SYSLOG 0000000092 8.660 WARN  Audio      audio_gap reason=retention first_source_frame=249856 frames=2944 fill=zero_all_channels
+8.951368 [INFO ] MATRIX SYSLOG 0000000093 8.904 WARN  Audio      audio_gap reason=retention first_source_frame=252928 frames=11072 fill=zero_all_channels
+9.058375 [INFO ] MATRIX SYSLOG 0000000094 8.960 WARN  Audio      audio_gap reason=retention first_source_frame=264192 frames=3008 fill=zero_all_channels
+9.161828 [INFO ] MATRIX SYSLOG 0000000095 9.082 WARN  Audio      audio_gap reason=retention first_source_frame=267264 frames=4736 fill=zero_all_channels
+9.162028 [INFO ] MATRIX SYSLOG 0000000096 9.126 WARN  Audio      audio_gap reason=retention first_source_frame=272384 frames=2816 fill=zero_all_channels
+9.271568 [INFO ] MATRIX SYSLOG 0000000097 9.204 WARN  Audio      audio_gap reason=retention first_source_frame=275456 frames=2944 fill=zero_all_channels
+9.381374 [INFO ] MATRIX SYSLOG 0000000098 9.293 WARN  Audio      audio_gap reason=retention first_source_frame=278528 frames=4672 fill=zero_all_channels
+9.381570 [INFO ] MATRIX SYSLOG 0000000099 9.368 WARN  Audio      audio_gap reason=retention first_source_frame=283648 frames=2752 fill=zero_all_channels
+9.488645 [INFO ] MATRIX SYSLOG 0000000100 9.424 WARN  Audio      audio_gap reason=retention first_source_frame=286720 frames=2880 fill=zero_all_channels
+9.593551 [INFO ] MATRIX SYSLOG 0000000101 9.502 WARN  Audio      audio_gap reason=retention first_source_frame=289792 frames=3008 fill=zero_all_channels
+9.593749 [INFO ] MATRIX SYSLOG 0000000102 9.591 WARN  Audio      audio_gap reason=retention first_source_frame=292864 frames=4736 fill=zero_all_channels
+9.702906 [INFO ] MATRIX SYSLOG 0000000103 9.669 WARN  Audio      audio_gap reason=retention first_source_frame=297984 frames=2816 fill=zero_all_channels
+9.804772 [INFO ] MATRIX SYSLOG 0000000104 9.724 WARN  Audio      audio_gap reason=retention first_source_frame=301056 frames=2944 fill=zero_all_channels
+10.020884 [INFO ] MATRIX SYSLOG 0000000105 9.975 WARN  Audio      audio_gap reason=retention first_source_frame=304128 frames=11072 fill=zero_all_channels
+10.021107 [INFO ] MATRIX SYSLOG 0000000106 10.020 INFO  Radio      summary active=true soc=Some(98) battery_mv=4174 solar_mv=148 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854775903 holdover_s=9 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+10.021412 [INFO ] MATRIX SYSLOG 0000000107 10.020 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=1515648 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+10.130735 [INFO ] MATRIX SYSLOG 0000000108 10.031 WARN  Audio      audio_gap reason=retention first_source_frame=315392 frames=3008 fill=zero_all_channels
+10.130945 [INFO ] MATRIX SYSLOG 0000000109 10.118 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=1139852 due_ticks=1446885 observed_ticks=2586737
+10.235342 [INFO ] MATRIX SYSLOG 0000000110 10.140 WARN  Audio      audio_gap reason=retention first_source_frame=318464 frames=4736 fill=zero_all_channels
+10.235537 [INFO ] MATRIX SYSLOG 0000000111 10.202 WARN  Audio      audio_gap reason=retention first_source_frame=323584 frames=2816 fill=zero_all_channels
+10.435843 [INFO ] MATRIX SYSLOG 0000000112 10.357 WARN  Audio      audio_gap reason=retention first_source_frame=326656 frames=7744 fill=zero_all_channels
+10.436042 [INFO ] MATRIX SYSLOG 0000000113 10.433 WARN  Audio      audio_gap reason=retention first_source_frame=334848 frames=2752 fill=zero_all_channels
+10.536256 [INFO ] MATRIX SYSLOG 0000000114 10.478 WARN  Audio      audio_gap reason=retention first_source_frame=337920 frames=1280 fill=zero_all_channels
+10.566129 [INFO ] MATRIX SYSLOG 0000000115 10.565 WARN  Audio      audio_gap reason=retention first_source_frame=339968 frames=832 fill=zero_all_channels
+11.193299 [INFO ] MATRIX SYSLOG 0000000116 11.093 WARN  Audio      audio_gap reason=retention first_source_frame=340992 frames=28608 fill=zero_all_channels
+11.297663 [INFO ] MATRIX SYSLOG 0000000117 11.203 WARN  Audio      audio_gap reason=retention first_source_frame=369664 frames=4736 fill=zero_all_channels
+11.297862 [INFO ] MATRIX SYSLOG 0000000118 11.264 WARN  Audio      audio_gap reason=retention first_source_frame=374784 frames=2816 fill=zero_all_channels
+11.407866 [INFO ] MATRIX SYSLOG 0000000119 11.340 WARN  Audio      audio_gap reason=retention first_source_frame=377856 frames=2944 fill=zero_all_channels
+11.517667 [INFO ] MATRIX SYSLOG 0000000120 11.429 WARN  Audio      audio_gap reason=retention first_source_frame=380928 frames=4672 fill=zero_all_channels
+11.517866 [INFO ] MATRIX SYSLOG 0000000121 11.505 WARN  Audio      audio_gap reason=retention first_source_frame=386048 frames=2752 fill=zero_all_channels
+11.623771 [INFO ] MATRIX SYSLOG 0000000122 11.568 WARN  Audio      audio_gap reason=retention first_source_frame=389120 frames=2880 fill=zero_all_channels
+11.724393 [INFO ] MATRIX SYSLOG 0000000123 11.723 WARN  Audio      audio_gap reason=retention first_source_frame=392192 frames=7808 fill=zero_all_channels
+11.841513 [INFO ] MATRIX SYSLOG 0000000124 11.806 WARN  Audio      audio_gap reason=retention first_source_frame=400384 frames=2816 fill=zero_all_channels
+12.055335 [INFO ] MATRIX SYSLOG 0000000125 12.032 WARN  Audio      audio_gap reason=retention first_source_frame=403456 frames=10944 fill=zero_all_channels
+12.162857 [INFO ] MATRIX SYSLOG 0000000126 12.107 WARN  Audio      audio_gap reason=retention first_source_frame=414720 frames=2880 fill=zero_all_channels
+12.163056 [INFO ] MATRIX SYSLOG 0000000127 12.162 WARN  Audio      audio_gap reason=retention first_source_frame=417792 frames=3008 fill=zero_all_channels
+12.373841 [INFO ] MATRIX SYSLOG 0000000128 12.275 WARN  Audio      audio_gap reason=retention first_source_frame=420864 frames=4736 fill=zero_all_channels
+12.374041 [INFO ] MATRIX SYSLOG 0000000129 12.330 WARN  Audio      audio_gap reason=retention first_source_frame=425984 frames=2816 fill=zero_all_channels
+12.483982 [INFO ] MATRIX SYSLOG 0000000130 12.405 WARN  Audio      audio_gap reason=retention first_source_frame=429056 frames=2944 fill=zero_all_channels
+12.585588 [INFO ] MATRIX SYSLOG 0000000131 12.494 WARN  Audio      audio_gap reason=retention first_source_frame=432128 frames=4672 fill=zero_all_channels
+12.585783 [INFO ] MATRIX SYSLOG 0000000132 12.585 WARN  Audio      audio_gap reason=retention first_source_frame=437248 frames=2752 fill=zero_all_channels
+12.717430 [INFO ] MATRIX SYSLOG 0000000133 12.670 INFO  Cpu        cpu usage=97.4% active_ms=9741 idle_ms=258 window_ms=10000 cadence_s=60 basis=executors
+12.717625 [INFO ] MATRIX SYSLOG 0000000134 12.704 INFO  Storage    storage timing op=admit calls=1 wait_max_us=2 execution_max_us=5 total_max_us=7
+12.717819 [INFO ] MATRIX SYSLOG 0000000135 12.704 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=1 execution_max_us=154472 total_max_us=154473
+12.718014 [INFO ] MATRIX SYSLOG 0000000136 12.704 INFO  Storage    storage timing op=open_crcl calls=1 wait_max_us=1 execution_max_us=14984 total_max_us=14985
+12.718209 [INFO ] MATRIX SYSLOG 0000000137 12.704 INFO  Storage    storage timing op=append calls=664 wait_max_us=2 execution_max_us=66209 total_max_us=66211
+12.718417 [INFO ] MATRIX SYSLOG 0000000138 12.704 INFO  Storage    storage timing op=log_append calls=131 wait_max_us=105223 execution_max_us=23 total_max_us=105231
+12.718621 [INFO ] MATRIX SYSLOG 0000000139 12.704 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=67892 total_max_us=67893
+12.718922 [INFO ] audio progress rate=48000 channels=6 encoded_frames=446464 errors=0 missing_capture_frames=0 dropped_scalars=2241792
+12.921960 [INFO ] MATRIX SYSLOG 0000000146 12.908 WARN  Audio      audio_gap reason=retention first_source_frame=451584 frames=2816 fill=zero_all_channels
+13.122959 [INFO ] MATRIX SYSLOG 0000000147 13.099 WARN  Audio      audio_gap reason=retention first_source_frame=454656 frames=10944 fill=zero_all_channels
+13.230443 [INFO ] MATRIX SYSLOG 0000000148 13.174 WARN  Audio      audio_gap reason=retention first_source_frame=465920 frames=2880 fill=zero_all_channels
+13.230642 [INFO ] MATRIX SYSLOG 0000000149 13.229 WARN  Audio      audio_gap reason=retention first_source_frame=468992 frames=3008 fill=zero_all_channels
+13.437797 [INFO ] MATRIX SYSLOG 0000000150 13.360 WARN  Audio      audio_gap reason=retention first_source_frame=472064 frames=4736 fill=zero_all_channels
+13.539928 [INFO ] MATRIX SYSLOG 0000000151 13.483 WARN  Audio      audio_gap reason=retention first_source_frame=477184 frames=6016 fill=zero_all_channels
+13.644733 [INFO ] MATRIX SYSLOG 0000000152 13.562 WARN  Audio      audio_gap reason=retention first_source_frame=483328 frames=4672 fill=zero_all_channels
+13.754632 [INFO ] MATRIX SYSLOG 0000000153 13.678 WARN  Audio      audio_gap reason=retention first_source_frame=488448 frames=4352 fill=zero_all_channels
+13.754831 [INFO ] MATRIX SYSLOG 0000000154 13.700 WARN  Audio      audio_gap reason=retention first_source_frame=493568 frames=832 fill=zero_all_channels
+13.855101 [INFO ] MATRIX SYSLOG 0000000155 13.774 WARN  Audio      audio_gap reason=retention first_source_frame=494592 frames=3008 fill=zero_all_channels
+13.955393 [INFO ] MATRIX SYSLOG 0000000156 13.864 WARN  Audio      audio_gap reason=retention first_source_frame=497664 frames=4736 fill=zero_all_channels
+14.158553 [INFO ] MATRIX SYSLOG 0000000157 14.158 WARN  Audio      audio_gap reason=retention first_source_frame=502784 frames=14016 fill=zero_all_channels
+14.267748 [INFO ] MATRIX SYSLOG 0000000158 14.232 WARN  Audio      audio_gap reason=retention first_source_frame=517120 frames=2880 fill=zero_all_channels
+14.377005 [INFO ] MATRIX SYSLOG 0000000159 14.292 WARN  Audio      audio_gap reason=retention first_source_frame=520192 frames=1408 fill=zero_all_channels
+14.477557 [INFO ] MATRIX SYSLOG 0000000160 14.410 WARN  Audio      audio_gap reason=retention first_source_frame=522240 frames=5760 fill=zero_all_channels
+14.477756 [INFO ] MATRIX SYSLOG 0000000161 14.465 WARN  Audio      audio_gap reason=retention first_source_frame=528384 frames=2816 fill=zero_all_channels
+14.587548 [INFO ] MATRIX SYSLOG 0000000162 14.542 WARN  Audio      audio_gap reason=retention first_source_frame=531456 frames=2944 fill=zero_all_channels
+14.792226 [INFO ] MATRIX SYSLOG 0000000163 14.702 WARN  Audio      audio_gap reason=retention first_source_frame=534528 frames=7872 fill=zero_all_channels
+14.792421 [INFO ] MATRIX SYSLOG 0000000164 14.757 WARN  Audio      audio_gap reason=retention first_source_frame=542720 frames=2880 fill=zero_all_channels
+14.913447 [INFO ] MATRIX SYSLOG 0000000165 14.832 WARN  Audio      audio_gap reason=retention first_source_frame=545792 frames=3008 fill=zero_all_channels
+14.913646 [INFO ] MATRIX SYSLOG 0000000166 14.876 WARN  Audio      audio_gap reason=retention first_source_frame=548864 frames=1536 fill=zero_all_channels
+15.219254 [INFO ] MATRIX SYSLOG 0000000167 15.173 WARN  Audio      audio_gap reason=retention first_source_frame=550912 frames=13888 fill=zero_all_channels
+15.321506 [INFO ] MATRIX SYSLOG 0000000168 15.229 WARN  Audio      audio_gap reason=retention first_source_frame=565248 frames=2752 fill=zero_all_channels
+15.321701 [INFO ] MATRIX SYSLOG 0000000169 15.309 WARN  Audio      audio_gap reason=retention first_source_frame=568320 frames=2880 fill=zero_all_channels
+15.430767 [INFO ] MATRIX SYSLOG 0000000170 15.365 WARN  Audio      audio_gap reason=retention first_source_frame=571392 frames=3008 fill=zero_all_channels
+15.531495 [INFO ] MATRIX SYSLOG 0000000171 15.475 WARN  Audio      audio_gap reason=retention first_source_frame=574464 frames=4736 fill=zero_all_channels
+15.531694 [INFO ] MATRIX SYSLOG 0000000172 15.530 WARN  Audio      audio_gap reason=retention first_source_frame=579584 frames=2816 fill=zero_all_channels
+15.633809 [INFO ] MATRIX SYSLOG 0000000173 15.610 WARN  Audio      audio_gap reason=retention first_source_frame=582656 frames=2944 fill=zero_all_channels
+15.735220 [INFO ] MATRIX SYSLOG 0000000174 15.701 WARN  Audio      audio_gap reason=retention first_source_frame=585728 frames=4672 fill=zero_all_channels
+15.849625 [INFO ] MATRIX SYSLOG 0000000175 15.826 WARN  Audio      audio_gap reason=retention first_source_frame=590848 frames=5952 fill=zero_all_channels
+15.955809 [INFO ] MATRIX SYSLOG 0000000176 15.899 WARN  Audio      audio_gap reason=retention first_source_frame=596992 frames=3008 fill=zero_all_channels
+16.285231 [INFO ] MATRIX SYSLOG 0000000177 16.237 WARN  Audio      audio_gap reason=retention first_source_frame=600064 frames=15936 fill=zero_all_channels
+16.393787 [INFO ] MATRIX SYSLOG 0000000178 16.293 WARN  Audio      audio_gap reason=retention first_source_frame=616448 frames=2752 fill=zero_all_channels
+16.393986 [INFO ] MATRIX SYSLOG 0000000179 16.371 WARN  Audio      audio_gap reason=retention first_source_frame=619520 frames=2880 fill=zero_all_channels
+16.503091 [INFO ] MATRIX SYSLOG 0000000180 16.427 WARN  Audio      audio_gap reason=retention first_source_frame=622592 frames=3008 fill=zero_all_channels
+16.603635 [INFO ] MATRIX SYSLOG 0000000181 16.535 WARN  Audio      audio_gap reason=retention first_source_frame=625664 frames=4736 fill=zero_all_channels
+16.603829 [INFO ] MATRIX SYSLOG 0000000182 16.590 WARN  Audio      audio_gap reason=retention first_source_frame=630784 frames=2816 fill=zero_all_channels
+16.708884 [INFO ] MATRIX SYSLOG 0000000183 16.686 WARN  Audio      audio_gap reason=retention first_source_frame=633856 frames=2944 fill=zero_all_channels
+16.819486 [INFO ] MATRIX SYSLOG 0000000184 16.764 WARN  Audio      audio_gap reason=retention first_source_frame=636928 frames=4672 fill=zero_all_channels
+16.927676 [INFO ] MATRIX SYSLOG 0000000185 16.840 WARN  Audio      audio_gap reason=retention first_source_frame=642048 frames=2752 fill=zero_all_channels
+16.927871 [INFO ] MATRIX SYSLOG 0000000186 16.895 WARN  Audio      audio_gap reason=retention first_source_frame=645120 frames=2880 fill=zero_all_channels
+17.028145 [INFO ] MATRIX SYSLOG 0000000187 17.004 WARN  Audio      audio_gap reason=retention first_source_frame=648192 frames=3008 fill=zero_all_channels
+17.240964 [INFO ] MATRIX SYSLOG 0000000188 17.198 WARN  Audio      audio_gap reason=retention first_source_frame=651264 frames=11136 fill=zero_all_channels
+17.352296 [INFO ] MATRIX SYSLOG 0000000189 17.307 WARN  Audio      audio_gap reason=retention first_source_frame=662528 frames=4672 fill=zero_all_channels
+17.454333 [INFO ] MATRIX SYSLOG 0000000190 17.363 WARN  Audio      audio_gap reason=retention first_source_frame=667648 frames=2752 fill=zero_all_channels
+17.560935 [INFO ] MATRIX SYSLOG 0000000191 17.476 WARN  Audio      audio_gap reason=retention first_source_frame=670720 frames=4480 fill=zero_all_channels
+17.561134 [INFO ] MATRIX SYSLOG 0000000192 17.498 WARN  Audio      audio_gap reason=retention first_source_frame=675840 frames=960 fill=zero_all_channels
+17.662793 [INFO ] MATRIX SYSLOG 0000000193 17.662 WARN  Audio      audio_gap reason=retention first_source_frame=676864 frames=7936 fill=zero_all_channels
+17.763970 [INFO ] MATRIX SYSLOG 0000000194 17.737 WARN  Audio      audio_gap reason=retention first_source_frame=685056 frames=2944 fill=zero_all_channels
+17.864184 [INFO ] MATRIX SYSLOG 0000000195 17.830 WARN  Audio      audio_gap reason=retention first_source_frame=688128 frames=4672 fill=zero_all_channels
+17.964481 [INFO ] MATRIX SYSLOG 0000000196 17.906 WARN  Audio      audio_gap reason=retention first_source_frame=693248 frames=2752 fill=zero_all_channels
+17.964680 [INFO ] MATRIX SYSLOG 0000000197 17.962 WARN  Audio      audio_gap reason=retention first_source_frame=696320 frames=2880 fill=zero_all_channels
+18.286102 [INFO ] MATRIX SYSLOG 0000000198 18.207 WARN  Audio      audio_gap reason=retention first_source_frame=699392 frames=11008 fill=zero_all_channels
+18.286302 [INFO ] MATRIX SYSLOG 0000000199 18.262 WARN  Audio      audio_gap reason=retention first_source_frame=710656 frames=2944 fill=zero_all_channels
+18.393989 [INFO ] MATRIX SYSLOG 0000000200 18.371 WARN  Audio      audio_gap reason=retention first_source_frame=713728 frames=4672 fill=zero_all_channels
+18.502361 [INFO ] MATRIX SYSLOG 0000000201 18.427 WARN  Audio      audio_gap reason=retention first_source_frame=718848 frames=2752 fill=zero_all_channels
+18.602650 [INFO ] MATRIX SYSLOG 0000000202 18.557 WARN  Audio      audio_gap reason=retention first_source_frame=721920 frames=6080 fill=zero_all_channels
+18.602845 [INFO ] MATRIX SYSLOG 0000000203 18.600 WARN  Audio      audio_gap reason=retention first_source_frame=728064 frames=1536 fill=zero_all_channels
+18.809580 [INFO ] MATRIX SYSLOG 0000000204 18.723 WARN  Audio      audio_gap reason=retention first_source_frame=730112 frames=4288 fill=zero_all_channels
+18.824430 [INFO ] MATRIX SYSLOG 0000000205 18.799 WARN  Audio      audio_gap reason=retention first_source_frame=735232 frames=3968 fill=zero_all_channels
+18.924812 [INFO ] MATRIX SYSLOG 0000000206 18.891 WARN  Audio      audio_gap reason=retention first_source_frame=739328 frames=4672 fill=zero_all_channels
+19.025756 [INFO ] MATRIX SYSLOG 0000000207 18.968 WARN  Audio      audio_gap reason=retention first_source_frame=744448 frames=2752 fill=zero_all_channels
+19.126061 [INFO ] MATRIX SYSLOG 0000000208 19.058 WARN  Audio      audio_gap reason=retention first_source_frame=747520 frames=2880 fill=zero_all_channels
+19.333739 [INFO ] MATRIX SYSLOG 0000000209 19.289 WARN  Audio      audio_gap reason=retention first_source_frame=750592 frames=11008 fill=zero_all_channels
+19.333939 [INFO ] MATRIX SYSLOG 0000000210 19.333 WARN  Audio      audio_gap reason=retention first_source_frame=761856 frames=2944 fill=zero_all_channels
+19.443012 [INFO ] MATRIX SYSLOG 0000000211 19.442 WARN  Audio      audio_gap reason=retention first_source_frame=764928 frames=4672 fill=zero_all_channels
+19.547950 [INFO ] MATRIX SYSLOG 0000000212 19.503 WARN  Audio      audio_gap reason=retention first_source_frame=770048 frames=2752 fill=zero_all_channels
+19.648534 [INFO ] MATRIX SYSLOG 0000000213 19.624 WARN  Audio      audio_gap reason=retention first_source_frame=773120 frames=6080 fill=zero_all_channels
+19.748863 [INFO ] MATRIX SYSLOG 0000000214 19.702 WARN  Audio      audio_gap reason=retention first_source_frame=779264 frames=3136 fill=zero_all_channels
+19.749062 [INFO ] MATRIX SYSLOG 0000000215 19.736 WARN  Audio      audio_gap reason=retention first_source_frame=783360 frames=640 fill=zero_all_channels
+19.850087 [INFO ] MATRIX SYSLOG 0000000216 19.793 WARN  Audio      audio_gap reason=retention first_source_frame=784384 frames=2816 fill=zero_all_channels
+19.950397 [INFO ] MATRIX SYSLOG 0000000217 19.870 WARN  Audio      audio_gap reason=retention first_source_frame=787456 frames=2944 fill=zero_all_channels
+20.061984 [INFO ] MATRIX SYSLOG 0000000218 19.959 WARN  Audio      audio_gap reason=retention first_source_frame=790528 frames=4672 fill=zero_all_channels
+20.062203 [INFO ] MATRIX SYSLOG 0000000219 20.025 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=155 ext_dc_mv=181 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776003 holdover_s=19 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+20.062510 [INFO ] MATRIX SYSLOG 0000000220 20.025 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=4222080 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+20.163092 [INFO ] MATRIX SYSLOG 0000000221 20.085 WARN  Audio      audio_gap reason=retention first_source_frame=795648 frames=2752 fill=zero_all_channels
+20.266623 [INFO ] MATRIX SYSLOG 0000000222 20.185 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=21738 due_ticks=16951890 observed_ticks=16973628
+20.266858 [INFO ] MATRIX SYSLOG 0000000223 20.266 WARN  Audio      audio_gap reason=retention first_source_frame=798720 frames=10880 fill=zero_all_channels
+20.367165 [INFO ] MATRIX SYSLOG 0000000224 20.343 WARN  Audio      audio_gap reason=retention first_source_frame=809984 frames=2816 fill=zero_all_channels
+20.475709 [INFO ] MATRIX SYSLOG 0000000225 20.399 WARN  Audio      audio_gap reason=retention first_source_frame=813056 frames=2944 fill=zero_all_channels
+20.583796 [INFO ] MATRIX SYSLOG 0000000226 20.528 WARN  Audio      audio_gap reason=retention first_source_frame=816128 frames=4672 fill=zero_all_channels
+20.684138 [INFO ] MATRIX SYSLOG 0000000227 20.637 WARN  Audio      audio_gap reason=retention first_source_frame=821248 frames=5952 fill=zero_all_channels
+20.793516 [INFO ] MATRIX SYSLOG 0000000228 20.694 WARN  Audio      audio_gap reason=retention first_source_frame=827392 frames=3008 fill=zero_all_channels
+20.897652 [INFO ] MATRIX SYSLOG 0000000229 20.803 WARN  Audio      audio_gap reason=retention first_source_frame=830464 frames=4736 fill=zero_all_channels
+20.897847 [INFO ] MATRIX SYSLOG 0000000230 20.896 WARN  Audio      audio_gap reason=retention first_source_frame=835584 frames=4416 fill=zero_all_channels
+21.003364 [INFO ] MATRIX SYSLOG 0000000231 20.936 WARN  Audio      audio_gap reason=retention first_source_frame=840704 frames=896 fill=zero_all_channels
+21.103862 [INFO ] MATRIX SYSLOG 0000000232 21.025 WARN  Audio      audio_gap reason=retention first_source_frame=841728 frames=4672 fill=zero_all_channels
+21.318141 [INFO ] MATRIX SYSLOG 0000000233 21.239 WARN  Audio      audio_gap reason=retention first_source_frame=846848 frames=9152 fill=zero_all_channels
+21.426204 [INFO ] MATRIX SYSLOG 0000000234 21.328 WARN  Audio      audio_gap reason=retention first_source_frame=856064 frames=4736 fill=zero_all_channels
+21.426403 [INFO ] MATRIX SYSLOG 0000000235 21.403 WARN  Audio      audio_gap reason=retention first_source_frame=861184 frames=2816 fill=zero_all_channels
+21.526619 [INFO ] MATRIX SYSLOG 0000000236 21.459 WARN  Audio      audio_gap reason=retention first_source_frame=864256 frames=2944 fill=zero_all_channels
+21.632473 [INFO ] MATRIX SYSLOG 0000000237 21.609 WARN  Audio      audio_gap reason=retention first_source_frame=867328 frames=6272 fill=zero_all_channels
+21.632672 [INFO ] MATRIX SYSLOG 0000000238 21.631 WARN  Audio      audio_gap reason=retention first_source_frame=874496 frames=704 fill=zero_all_channels
+21.733478 [INFO ] MATRIX SYSLOG 0000000239 21.722 WARN  Audio      audio_gap reason=retention first_source_frame=875520 frames=2880 fill=zero_all_channels
+21.842626 [INFO ] MATRIX SYSLOG 0000000240 21.766 WARN  Audio      audio_gap reason=retention first_source_frame=878592 frames=3008 fill=zero_all_channels
+21.952732 [INFO ] MATRIX SYSLOG 0000000241 21.941 WARN  Audio      audio_gap reason=retention first_source_frame=881664 frames=4736 fill=zero_all_channels
+22.456044 [INFO ] MATRIX SYSLOG 0000000242 22.400 WARN  Audio      audio_gap reason=retention first_source_frame=886784 frames=25216 fill=zero_all_channels
+22.562447 [INFO ] MATRIX SYSLOG 0000000243 22.475 WARN  Audio      audio_gap reason=retention first_source_frame=912384 frames=2816 fill=zero_all_channels
+22.562647 [INFO ] MATRIX SYSLOG 0000000244 22.530 WARN  Audio      audio_gap reason=retention first_source_frame=915456 frames=2944 fill=zero_all_channels
+22.662856 [INFO ] MATRIX SYSLOG 0000000245 22.639 WARN  Audio      audio_gap reason=retention first_source_frame=918528 frames=4672 fill=zero_all_channels
+22.723826 [INFO ] audio progress rate=48000 channels=6 encoded_frames=927744 errors=0 missing_capture_frames=0 dropped_scalars=4947840
+22.792326 [INFO ] MATRIX SYSLOG 0000000253 22.766 WARN  Audio      audio_gap reason=retention first_source_frame=923648 frames=5952 fill=zero_all_channels
+22.893192 [INFO ] MATRIX SYSLOG 0000000254 22.828 WARN  Audio      audio_gap reason=retention first_source_frame=929792 frames=3008 fill=zero_all_channels
+22.995206 [INFO ] MATRIX SYSLOG 0000000255 22.950 WARN  Audio      audio_gap reason=retention first_source_frame=932864 frames=4736 fill=zero_all_channels
+23.005366 [INFO ] MATRIX SYSLOG 0000000256 23.004 WARN  Audio      audio_gap reason=retention first_source_frame=937984 frames=2816 fill=zero_all_channels
+23.357117 [INFO ] MATRIX SYSLOG 0000000257 23.291 WARN  Audio      audio_gap reason=retention first_source_frame=941056 frames=14144 fill=zero_all_channels
+23.458903 [INFO ] MATRIX SYSLOG 0000000258 23.365 WARN  Audio      audio_gap reason=retention first_source_frame=955392 frames=3008 fill=zero_all_channels
+23.459097 [INFO ] MATRIX SYSLOG 0000000259 23.425 WARN  Audio      audio_gap reason=retention first_source_frame=958464 frames=1536 fill=zero_all_channels
+23.559313 [INFO ] MATRIX SYSLOG 0000000260 23.535 WARN  Audio      audio_gap reason=retention first_source_frame=960512 frames=5888 fill=zero_all_channels
+23.659790 [INFO ] MATRIX SYSLOG 0000000261 23.590 WARN  Audio      audio_gap reason=retention first_source_frame=966656 frames=2944 fill=zero_all_channels
+23.659989 [INFO ] MATRIX SYSLOG 0000000262 23.634 WARN  Audio      audio_gap reason=retention first_source_frame=969728 frames=1472 fill=zero_all_channels
+23.762537 [INFO ] MATRIX SYSLOG 0000000263 23.761 WARN  Audio      audio_gap reason=retention first_source_frame=971776 frames=5824 fill=zero_all_channels
+23.862815 [INFO ] MATRIX SYSLOG 0000000264 23.851 WARN  Audio      audio_gap reason=retention first_source_frame=977920 frames=2880 fill=zero_all_channels
+23.971541 [INFO ] MATRIX SYSLOG 0000000265 23.895 WARN  Audio      audio_gap reason=retention first_source_frame=980992 frames=3008 fill=zero_all_channels
+24.076512 [INFO ] MATRIX SYSLOG 0000000266 24.003 WARN  Audio      audio_gap reason=retention first_source_frame=984064 frames=4736 fill=zero_all_channels
+24.076709 [INFO ] MATRIX SYSLOG 0000000267 24.064 WARN  Audio      audio_gap reason=retention first_source_frame=989184 frames=2816 fill=zero_all_channels
+24.186372 [INFO ] MATRIX SYSLOG 0000000268 24.139 WARN  Audio      audio_gap reason=retention first_source_frame=992256 frames=2944 fill=zero_all_channels
+24.394527 [INFO ] MATRIX SYSLOG 0000000269 24.362 WARN  Audio      audio_gap reason=retention first_source_frame=995328 frames=11072 fill=zero_all_channels
+24.496174 [INFO ] MATRIX SYSLOG 0000000270 24.436 WARN  Audio      audio_gap reason=retention first_source_frame=1006592 frames=3008 fill=zero_all_channels
+24.596685 [INFO ] MATRIX SYSLOG 0000000271 24.529 WARN  Audio      audio_gap reason=retention first_source_frame=1009664 frames=4736 fill=zero_all_channels
+24.696900 [INFO ] MATRIX SYSLOG 0000000272 24.605 WARN  Audio      audio_gap reason=retention first_source_frame=1014784 frames=2816 fill=zero_all_channels
+24.703368 [INFO ] MATRIX SYSLOG 0000000273 24.660 WARN  Audio      audio_gap reason=retention first_source_frame=1017856 frames=2944 fill=zero_all_channels
+24.916071 [INFO ] MATRIX SYSLOG 0000000274 24.829 WARN  Audio      audio_gap reason=retention first_source_frame=1020928 frames=7872 fill=zero_all_channels
+24.916271 [INFO ] MATRIX SYSLOG 0000000275 24.904 WARN  Audio      audio_gap reason=retention first_source_frame=1029120 frames=2880 fill=zero_all_channels
+25.024443 [INFO ] MATRIX SYSLOG 0000000276 24.959 WARN  Audio      audio_gap reason=retention first_source_frame=1032192 frames=3008 fill=zero_all_channels
+25.124764 [INFO ] MATRIX SYSLOG 0000000277 25.067 WARN  Audio      audio_gap reason=retention first_source_frame=1035264 frames=4736 fill=zero_all_channels
+25.124964 [INFO ] MATRIX SYSLOG 0000000278 25.123 WARN  Audio      audio_gap reason=retention first_source_frame=1040384 frames=2816 fill=zero_all_channels
+25.228031 [INFO ] MATRIX SYSLOG 0000000279 25.193 WARN  Audio      audio_gap reason=retention first_source_frame=1043456 frames=1344 fill=zero_all_channels
+25.328344 [INFO ] MATRIX SYSLOG 0000000280 25.238 WARN  Audio      audio_gap reason=retention first_source_frame=1045504 frames=896 fill=zero_all_channels
+25.428629 [INFO ] MATRIX SYSLOG 0000000281 25.426 WARN  Audio      audio_gap reason=retention first_source_frame=1046528 frames=11072 fill=zero_all_channels
+25.533810 [INFO ] MATRIX SYSLOG 0000000282 25.500 WARN  Audio      audio_gap reason=retention first_source_frame=1057792 frames=3008 fill=zero_all_channels
+25.644243 [INFO ] MATRIX SYSLOG 0000000283 25.566 WARN  Audio      audio_gap reason=retention first_source_frame=1060864 frames=1536 fill=zero_all_channels
+25.755933 [INFO ] MATRIX SYSLOG 0000000284 25.677 WARN  Audio      audio_gap reason=retention first_source_frame=1062912 frames=5888 fill=zero_all_channels
+25.756133 [INFO ] MATRIX SYSLOG 0000000285 25.732 WARN  Audio      audio_gap reason=retention first_source_frame=1069056 frames=2944 fill=zero_all_channels
+25.863093 [INFO ] MATRIX SYSLOG 0000000286 25.841 WARN  Audio      audio_gap reason=retention first_source_frame=1072128 frames=4672 fill=zero_all_channels
+25.981372 [INFO ] MATRIX SYSLOG 0000000287 25.968 WARN  Audio      audio_gap reason=retention first_source_frame=1077248 frames=5952 fill=zero_all_channels
+26.090146 [INFO ] MATRIX SYSLOG 0000000288 26.023 WARN  Audio      audio_gap reason=retention first_source_frame=1083392 frames=3008 fill=zero_all_channels
+26.090348 [INFO ] MATRIX SYSLOG 0000000289 26.066 WARN  Audio      audio_gap reason=retention first_source_frame=1086464 frames=1536 fill=zero_all_channels
+26.198361 [INFO ] MATRIX SYSLOG 0000000290 26.143 WARN  Audio      audio_gap reason=retention first_source_frame=1088512 frames=2688 fill=zero_all_channels
+26.225069 [INFO ] MATRIX SYSLOG 0000000291 26.224 WARN  Audio      audio_gap reason=retention first_source_frame=1091584 frames=2816 fill=zero_all_channels
+26.535127 [INFO ] MATRIX SYSLOG 0000000292 26.457 WARN  Audio      audio_gap reason=retention first_source_frame=1094656 frames=10944 fill=zero_all_channels
+26.635589 [INFO ] MATRIX SYSLOG 0000000293 26.566 WARN  Audio      audio_gap reason=retention first_source_frame=1105920 frames=6080 fill=zero_all_channels
+26.735918 [INFO ] MATRIX SYSLOG 0000000294 26.657 WARN  Audio      audio_gap reason=retention first_source_frame=1112064 frames=4736 fill=zero_all_channels
+26.736118 [INFO ] MATRIX SYSLOG 0000000295 26.735 WARN  Audio      audio_gap reason=retention first_source_frame=1117184 frames=2816 fill=zero_all_channels
+26.846516 [INFO ] MATRIX SYSLOG 0000000296 26.790 WARN  Audio      audio_gap reason=retention first_source_frame=1120256 frames=2944 fill=zero_all_channels
+26.952008 [INFO ] MATRIX SYSLOG 0000000297 26.884 WARN  Audio      audio_gap reason=retention first_source_frame=1123328 frames=3072 fill=zero_all_channels
+27.059450 [INFO ] MATRIX SYSLOG 0000000298 26.962 WARN  Audio      audio_gap reason=retention first_source_frame=1127424 frames=3776 fill=zero_all_channels
+27.059652 [INFO ] MATRIX SYSLOG 0000000299 27.037 WARN  Audio      audio_gap reason=retention first_source_frame=1131520 frames=2880 fill=zero_all_channels
+27.162431 [INFO ] MATRIX SYSLOG 0000000300 27.092 WARN  Audio      audio_gap reason=retention first_source_frame=1134592 frames=3008 fill=zero_all_channels
+27.262911 [INFO ] MATRIX SYSLOG 0000000301 27.205 WARN  Audio      audio_gap reason=retention first_source_frame=1137664 frames=4736 fill=zero_all_channels
+27.465096 [INFO ] MATRIX SYSLOG 0000000302 27.431 WARN  Audio      audio_gap reason=retention first_source_frame=1142784 frames=10816 fill=zero_all_channels
+27.565375 [INFO ] MATRIX SYSLOG 0000000303 27.507 WARN  Audio      audio_gap reason=retention first_source_frame=1154048 frames=2752 fill=zero_all_channels
+27.565575 [INFO ] MATRIX SYSLOG 0000000304 27.563 WARN  Audio      audio_gap reason=retention first_source_frame=1157120 frames=2880 fill=zero_all_channels
+27.674920 [INFO ] MATRIX SYSLOG 0000000305 27.640 WARN  Audio      audio_gap reason=retention first_source_frame=1160192 frames=3008 fill=zero_all_channels
+27.785236 [INFO ] MATRIX SYSLOG 0000000306 27.730 WARN  Audio      audio_gap reason=retention first_source_frame=1163264 frames=4736 fill=zero_all_channels
+27.892924 [INFO ] MATRIX SYSLOG 0000000307 27.805 WARN  Audio      audio_gap reason=retention first_source_frame=1168384 frames=2816 fill=zero_all_channels
+27.893124 [INFO ] MATRIX SYSLOG 0000000308 27.861 WARN  Audio      audio_gap reason=retention first_source_frame=1171456 frames=2944 fill=zero_all_channels
+28.099460 [INFO ] MATRIX SYSLOG 0000000309 28.032 WARN  Audio      audio_gap reason=retention first_source_frame=1174528 frames=4672 fill=zero_all_channels
+28.401001 [INFO ] MATRIX SYSLOG 0000000310 28.309 WARN  Audio      audio_gap reason=retention first_source_frame=1179648 frames=13952 fill=zero_all_channels
+28.501683 [INFO ] MATRIX SYSLOG 0000000311 28.501 WARN  Audio      audio_gap reason=retention first_source_frame=1193984 frames=10816 fill=zero_all_channels
+28.611041 [INFO ] MATRIX SYSLOG 0000000312 28.577 WARN  Audio      audio_gap reason=retention first_source_frame=1205248 frames=2752 fill=zero_all_channels
+28.716342 [INFO ] MATRIX SYSLOG 0000000313 28.632 WARN  Audio      audio_gap reason=retention first_source_frame=1208320 frames=2880 fill=zero_all_channels
+28.824480 [INFO ] MATRIX SYSLOG 0000000314 28.724 WARN  Audio      audio_gap reason=retention first_source_frame=1211392 frames=3008 fill=zero_all_channels
+28.924786 [INFO ] MATRIX SYSLOG 0000000315 28.868 WARN  Audio      audio_gap reason=retention first_source_frame=1214464 frames=7936 fill=zero_all_channels
+28.924986 [INFO ] MATRIX SYSLOG 0000000316 28.924 WARN  Audio      audio_gap reason=retention first_source_frame=1222656 frames=2944 fill=zero_all_channels
+29.029585 [INFO ] MATRIX SYSLOG 0000000317 29.017 WARN  Audio      audio_gap reason=retention first_source_frame=1225728 frames=3072 fill=zero_all_channels
+29.130644 [INFO ] MATRIX SYSLOG 0000000318 29.097 WARN  Audio      audio_gap reason=retention first_source_frame=1229824 frames=3776 fill=zero_all_channels
+29.230932 [INFO ] MATRIX SYSLOG 0000000319 29.173 WARN  Audio      audio_gap reason=retention first_source_frame=1233920 frames=2880 fill=zero_all_channels
+29.231132 [INFO ] MATRIX SYSLOG 0000000320 29.228 WARN  Audio      audio_gap reason=retention first_source_frame=1236992 frames=3008 fill=zero_all_channels
+29.552645 [INFO ] MATRIX SYSLOG 0000000321 29.474 WARN  Audio      audio_gap reason=retention first_source_frame=1240064 frames=11136 fill=zero_all_channels
+29.652979 [INFO ] MATRIX SYSLOG 0000000322 29.563 WARN  Audio      audio_gap reason=retention first_source_frame=1251328 frames=4672 fill=zero_all_channels
+29.653179 [INFO ] MATRIX SYSLOG 0000000323 29.639 WARN  Audio      audio_gap reason=retention first_source_frame=1256448 frames=2752 fill=zero_all_channels
+29.755138 [INFO ] MATRIX SYSLOG 0000000324 29.701 WARN  Audio      audio_gap reason=retention first_source_frame=1259520 frames=2880 fill=zero_all_channels
+29.855440 [INFO ] MATRIX SYSLOG 0000000325 29.775 WARN  Audio      audio_gap reason=retention first_source_frame=1262592 frames=3008 fill=zero_all_channels
+29.956704 [INFO ] MATRIX SYSLOG 0000000326 29.864 WARN  Audio      audio_gap reason=retention first_source_frame=1265664 frames=4736 fill=zero_all_channels
+30.057341 [INFO ] MATRIX SYSLOG 0000000327 29.989 WARN  Audio      audio_gap reason=retention first_source_frame=1270784 frames=6016 fill=zero_all_channels
+30.057543 [INFO ] MATRIX SYSLOG 0000000328 30.033 WARN  Audio      audio_gap reason=retention first_source_frame=1276928 frames=1472 fill=zero_all_channels
+30.057767 [INFO ] MATRIX SYSLOG 0000000329 30.033 INFO  Radio      summary active=true soc=Some(100) battery_mv=4202 solar_mv=148 ext_dc_mv=181 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776103 holdover_s=29 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+30.058073 [INFO ] MATRIX SYSLOG 0000000330 30.033 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=6935040 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+30.158767 [INFO ] MATRIX SYSLOG 0000000331 30.158 WARN  Audio      audio_gap reason=retention first_source_frame=1278976 frames=5824 fill=zero_all_channels
+30.268051 [INFO ] MATRIX SYSLOG 0000000332 30.233 WARN  Audio      audio_gap reason=retention first_source_frame=1285120 frames=2880 fill=zero_all_channels
+30.268257 [INFO ] MATRIX SYSLOG 0000000333 30.267 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=25999 due_ticks=25168398 observed_ticks=25194397
+30.368567 [INFO ] MATRIX SYSLOG 0000000334 30.278 WARN  Audio      audio_gap reason=retention first_source_frame=1288192 frames=1408 fill=zero_all_channels
+30.368762 [INFO ] MATRIX SYSLOG 0000000335 30.300 WARN  Audio      audio_gap reason=retention first_source_frame=1290240 frames=960 fill=zero_all_channels
+30.669364 [INFO ] MATRIX SYSLOG 0000000336 30.623 WARN  Audio      audio_gap reason=retention first_source_frame=1291264 frames=15936 fill=zero_all_channels
+30.775393 [INFO ] MATRIX SYSLOG 0000000337 30.714 WARN  Audio      audio_gap reason=retention first_source_frame=1307648 frames=2752 fill=zero_all_channels
+30.775588 [INFO ] MATRIX SYSLOG 0000000338 30.763 WARN  Audio      audio_gap reason=retention first_source_frame=1310720 frames=2880 fill=zero_all_channels
+30.882951 [INFO ] MATRIX SYSLOG 0000000339 30.838 WARN  Audio      audio_gap reason=retention first_source_frame=1313792 frames=3008 fill=zero_all_channels
+30.983305 [INFO ] MATRIX SYSLOG 0000000340 30.927 WARN  Audio      audio_gap reason=retention first_source_frame=1316864 frames=4736 fill=zero_all_channels
+31.090016 [INFO ] MATRIX SYSLOG 0000000341 31.002 WARN  Audio      audio_gap reason=retention first_source_frame=1321984 frames=2816 fill=zero_all_channels
+31.090213 [INFO ] MATRIX SYSLOG 0000000342 31.058 WARN  Audio      audio_gap reason=retention first_source_frame=1325056 frames=2944 fill=zero_all_channels
+31.195056 [INFO ] MATRIX SYSLOG 0000000343 31.150 WARN  Audio      audio_gap reason=retention first_source_frame=1328128 frames=3072 fill=zero_all_channels
+31.295624 [INFO ] MATRIX SYSLOG 0000000344 31.228 WARN  Audio      audio_gap reason=retention first_source_frame=1332224 frames=3776 fill=zero_all_channels
+31.395949 [INFO ] MATRIX SYSLOG 0000000345 31.303 WARN  Audio      audio_gap reason=retention first_source_frame=1336320 frames=2880 fill=zero_all_channels
+31.396145 [INFO ] MATRIX SYSLOG 0000000346 31.393 WARN  Audio      audio_gap reason=retention first_source_frame=1339392 frames=3008 fill=zero_all_channels
+31.704438 [INFO ] MATRIX SYSLOG 0000000347 31.691 WARN  Audio      audio_gap reason=retention first_source_frame=1342464 frames=14336 fill=zero_all_channels
+31.815340 [INFO ] MATRIX SYSLOG 0000000348 31.770 WARN  Audio      audio_gap reason=retention first_source_frame=1357824 frames=3776 fill=zero_all_channels
+31.918111 [INFO ] MATRIX SYSLOG 0000000349 31.832 WARN  Audio      audio_gap reason=retention first_source_frame=1361920 frames=2880 fill=zero_all_channels
+31.918311 [INFO ] MATRIX SYSLOG 0000000350 31.906 WARN  Audio      audio_gap reason=retention first_source_frame=1364992 frames=3008 fill=zero_all_channels
+32.019092 [INFO ] MATRIX SYSLOG 0000000351 31.995 WARN  Audio      audio_gap reason=retention first_source_frame=1368064 frames=4736 fill=zero_all_channels
+32.126766 [INFO ] MATRIX SYSLOG 0000000352 32.071 WARN  Audio      audio_gap reason=retention first_source_frame=1373184 frames=2816 fill=zero_all_channels
+32.136845 [INFO ] MATRIX SYSLOG 0000000353 32.136 WARN  Audio      audio_gap reason=retention first_source_frame=1376256 frames=2944 fill=zero_all_channels
+32.348148 [INFO ] MATRIX SYSLOG 0000000354 32.289 WARN  Audio      audio_gap reason=retention first_source_frame=1379328 frames=7872 fill=zero_all_channels
+32.448458 [INFO ] MATRIX SYSLOG 0000000355 32.367 WARN  Audio      audio_gap reason=retention first_source_frame=1387520 frames=2880 fill=zero_all_channels
+32.660429 [INFO ] MATRIX SYSLOG 0000000356 32.594 WARN  Audio      audio_gap reason=retention first_source_frame=1390592 frames=11008 fill=zero_all_channels
+32.901461 [INFO ] MATRIX SYSLOG 0000000363 32.794 INFO  Storage    storage timing op=append calls=716 wait_max_us=2889 execution_max_us=58456 total_max_us=58457
+32.901662 [INFO ] MATRIX SYSLOG 0000000364 32.794 INFO  Storage    storage timing op=log_append calls=117 wait_max_us=26510 execution_max_us=19 total_max_us=26520
+32.901865 [INFO ] MATRIX SYSLOG 0000000365 32.794 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=21899 total_max_us=21900
+32.902069 [INFO ] MATRIX SYSLOG 0000000366 32.837 WARN  Audio      audio_gap reason=retention first_source_frame=1410048 frames=2752 fill=zero_all_channels
+33.002690 [INFO ] MATRIX SYSLOG 0000000367 32.969 WARN  Audio      audio_gap reason=retention first_source_frame=1413120 frames=6080 fill=zero_all_channels
+33.102976 [INFO ] MATRIX SYSLOG 0000000368 33.058 WARN  Audio      audio_gap reason=retention first_source_frame=1419264 frames=4736 fill=zero_all_channels
+33.207695 [INFO ] MATRIX SYSLOG 0000000369 33.133 WARN  Audio      audio_gap reason=retention first_source_frame=1424384 frames=2816 fill=zero_all_channels
+33.207895 [INFO ] MATRIX SYSLOG 0000000370 33.196 WARN  Audio      audio_gap reason=retention first_source_frame=1427456 frames=1344 fill=zero_all_channels
+33.820866 [INFO ] MATRIX SYSLOG 0000000371 33.741 WARN  Audio      audio_gap reason=retention first_source_frame=1429504 frames=26496 fill=zero_all_channels
+33.921082 [INFO ] MATRIX SYSLOG 0000000372 33.831 WARN  Audio      audio_gap reason=retention first_source_frame=1456128 frames=4672 fill=zero_all_channels
+33.921282 [INFO ] MATRIX SYSLOG 0000000373 33.907 WARN  Audio      audio_gap reason=retention first_source_frame=1461248 frames=2752 fill=zero_all_channels
+34.023103 [INFO ] MATRIX SYSLOG 0000000374 33.969 WARN  Audio      audio_gap reason=retention first_source_frame=1464320 frames=2880 fill=zero_all_channels
+34.125472 [INFO ] MATRIX SYSLOG 0000000375 34.124 WARN  Audio      audio_gap reason=retention first_source_frame=1467392 frames=6208 fill=zero_all_channels
+34.225689 [INFO ] MATRIX SYSLOG 0000000376 34.202 WARN  Audio      audio_gap reason=retention first_source_frame=1474560 frames=3840 fill=zero_all_channels
+34.326004 [INFO ] MATRIX SYSLOG 0000000377 34.263 WARN  Audio      audio_gap reason=retention first_source_frame=1478656 frames=2944 fill=zero_all_channels
+34.448951 [INFO ] MATRIX SYSLOG 0000000378 34.424 WARN  Audio      audio_gap reason=retention first_source_frame=1481728 frames=7872 fill=zero_all_channels
+34.755466 [INFO ] MATRIX SYSLOG 0000000379 34.674 WARN  Audio      audio_gap reason=retention first_source_frame=1489920 frames=10880 fill=zero_all_channels
+34.755667 [INFO ] MATRIX SYSLOG 0000000380 34.732 WARN  Audio      audio_gap reason=retention first_source_frame=1501184 frames=2816 fill=zero_all_channels
+34.863904 [INFO ] MATRIX SYSLOG 0000000381 34.830 WARN  Audio      audio_gap reason=retention first_source_frame=1504256 frames=2944 fill=zero_all_channels
+35.064518 [INFO ] MATRIX SYSLOG 0000000382 34.974 WARN  Audio      audio_gap reason=retention first_source_frame=1507328 frames=7872 fill=zero_all_channels
+35.066977 [INFO ] MATRIX SYSLOG 0000000383 35.030 WARN  Audio      audio_gap reason=retention first_source_frame=1515520 frames=2880 fill=zero_all_channels
+35.170563 [INFO ] MATRIX SYSLOG 0000000384 35.109 WARN  Audio      audio_gap reason=retention first_source_frame=1518592 frames=3008 fill=zero_all_channels
+35.281749 [INFO ] MATRIX SYSLOG 0000000385 35.270 WARN  Audio      audio_gap reason=retention first_source_frame=1521664 frames=7936 fill=zero_all_channels
+35.382039 [INFO ] MATRIX SYSLOG 0000000386 35.325 WARN  Audio      audio_gap reason=retention first_source_frame=1529856 frames=2944 fill=zero_all_channels
+35.488776 [INFO ] MATRIX SYSLOG 0000000387 35.442 WARN  Audio      audio_gap reason=retention first_source_frame=1532928 frames=4672 fill=zero_all_channels
+35.695977 [INFO ] MATRIX SYSLOG 0000000388 35.631 WARN  Audio      audio_gap reason=retention first_source_frame=1538048 frames=9152 fill=zero_all_channels
+35.799973 [INFO ] MATRIX SYSLOG 0000000389 35.740 WARN  Audio      audio_gap reason=retention first_source_frame=1547264 frames=4736 fill=zero_all_channels
+35.904505 [INFO ] MATRIX SYSLOG 0000000390 35.834 WARN  Audio      audio_gap reason=retention first_source_frame=1552384 frames=4416 fill=zero_all_channels
+35.904705 [INFO ] MATRIX SYSLOG 0000000391 35.881 WARN  Audio      audio_gap reason=retention first_source_frame=1557504 frames=896 fill=zero_all_channels
+36.005316 [INFO ] MATRIX SYSLOG 0000000392 35.960 WARN  Audio      audio_gap reason=retention first_source_frame=1558528 frames=4672 fill=zero_all_channels
+36.114708 [INFO ] MATRIX SYSLOG 0000000393 36.059 WARN  Audio      audio_gap reason=retention first_source_frame=1563648 frames=2752 fill=zero_all_channels
+36.215010 [INFO ] MATRIX SYSLOG 0000000394 36.168 WARN  Audio      audio_gap reason=retention first_source_frame=1566720 frames=6080 fill=zero_all_channels
+36.324251 [INFO ] MATRIX SYSLOG 0000000395 36.257 WARN  Audio      audio_gap reason=retention first_source_frame=1572864 frames=4736 fill=zero_all_channels
+36.428002 [INFO ] MATRIX SYSLOG 0000000396 36.333 WARN  Audio      audio_gap reason=retention first_source_frame=1577984 frames=2816 fill=zero_all_channels
+36.428202 [INFO ] MATRIX SYSLOG 0000000397 36.394 WARN  Audio      audio_gap reason=retention first_source_frame=1581056 frames=1344 fill=zero_all_channels
+36.631898 [INFO ] MATRIX SYSLOG 0000000398 36.554 WARN  Audio      audio_gap reason=retention first_source_frame=1583104 frames=5696 fill=zero_all_channels
+36.734185 [INFO ] MATRIX SYSLOG 0000000399 36.698 WARN  Audio      audio_gap reason=retention first_source_frame=1589248 frames=9152 fill=zero_all_channels
+36.834476 [INFO ] MATRIX SYSLOG 0000000400 36.811 WARN  Audio      audio_gap reason=retention first_source_frame=1598464 frames=4736 fill=zero_all_channels
+36.941761 [INFO ] MATRIX SYSLOG 0000000401 36.866 WARN  Audio      audio_gap reason=retention first_source_frame=1603584 frames=2816 fill=zero_all_channels
+36.941961 [INFO ] MATRIX SYSLOG 0000000402 36.941 WARN  Audio      audio_gap reason=retention first_source_frame=1606656 frames=2944 fill=zero_all_channels
+37.056672 [INFO ] MATRIX SYSLOG 0000000403 37.030 WARN  Audio      audio_gap reason=retention first_source_frame=1609728 frames=4672 fill=zero_all_channels
+37.156989 [INFO ] MATRIX SYSLOG 0000000404 37.110 WARN  Audio      audio_gap reason=retention first_source_frame=1614848 frames=2752 fill=zero_all_channels
+37.261624 [INFO ] MATRIX SYSLOG 0000000405 37.165 WARN  Audio      audio_gap reason=retention first_source_frame=1617920 frames=2880 fill=zero_all_channels
+37.261824 [INFO ] MATRIX SYSLOG 0000000406 37.239 WARN  Audio      audio_gap reason=retention first_source_frame=1620992 frames=3008 fill=zero_all_channels
+37.362137 [INFO ] MATRIX SYSLOG 0000000407 37.328 WARN  Audio      audio_gap reason=retention first_source_frame=1624064 frames=4736 fill=zero_all_channels
+37.468843 [INFO ] MATRIX SYSLOG 0000000408 37.424 WARN  Audio      audio_gap reason=retention first_source_frame=1629184 frames=2816 fill=zero_all_channels
+37.778279 [INFO ] MATRIX SYSLOG 0000000409 37.700 WARN  Audio      audio_gap reason=retention first_source_frame=1632256 frames=14144 fill=zero_all_channels
+37.778479 [INFO ] MATRIX SYSLOG 0000000410 37.756 WARN  Audio      audio_gap reason=retention first_source_frame=1646592 frames=3008 fill=zero_all_channels
+37.882297 [INFO ] MATRIX SYSLOG 0000000411 37.804 WARN  Audio      audio_gap reason=retention first_source_frame=1649664 frames=1536 fill=zero_all_channels
+37.982623 [INFO ] MATRIX SYSLOG 0000000412 37.926 WARN  Audio      audio_gap reason=retention first_source_frame=1651712 frames=5888 fill=zero_all_channels
+38.082910 [INFO ] MATRIX SYSLOG 0000000413 38.002 WARN  Audio      audio_gap reason=retention first_source_frame=1657856 frames=2944 fill=zero_all_channels
+38.184495 [INFO ] MATRIX SYSLOG 0000000414 38.096 WARN  Audio      audio_gap reason=retention first_source_frame=1660928 frames=4672 fill=zero_all_channels
+38.184695 [INFO ] MATRIX SYSLOG 0000000415 38.172 WARN  Audio      audio_gap reason=retention first_source_frame=1666048 frames=2752 fill=zero_all_channels
+38.289206 [INFO ] MATRIX SYSLOG 0000000416 38.229 WARN  Audio      audio_gap reason=retention first_source_frame=1669120 frames=2880 fill=zero_all_channels
+38.389537 [INFO ] MATRIX SYSLOG 0000000417 38.310 WARN  Audio      audio_gap reason=retention first_source_frame=1672192 frames=3008 fill=zero_all_channels
+38.494968 [INFO ] MATRIX SYSLOG 0000000418 38.407 WARN  Audio      audio_gap reason=retention first_source_frame=1675264 frames=4736 fill=zero_all_channels
+38.595730 [INFO ] MATRIX SYSLOG 0000000419 38.528 WARN  Audio      audio_gap reason=retention first_source_frame=1680384 frames=6016 fill=zero_all_channels
+38.907824 [INFO ] MATRIX SYSLOG 0000000420 38.809 WARN  Audio      audio_gap reason=retention first_source_frame=1686528 frames=12672 fill=zero_all_channels
+38.908024 [INFO ] MATRIX SYSLOG 0000000421 38.831 WARN  Audio      audio_gap reason=retention first_source_frame=1699840 frames=960 fill=zero_all_channels
+39.018761 [INFO ] MATRIX SYSLOG 0000000422 38.941 WARN  Audio      audio_gap reason=retention first_source_frame=1700864 frames=4736 fill=zero_all_channels
+39.072755 [INFO ] MATRIX SYSLOG 0000000423 38.997 WARN  Audio      audio_gap reason=retention first_source_frame=1705984 frames=2816 fill=zero_all_channels
+39.394019 [INFO ] MATRIX SYSLOG 0000000424 39.371 WARN  Audio      audio_gap reason=retention first_source_frame=1709056 frames=17344 fill=zero_all_channels
+39.498926 [INFO ] MATRIX SYSLOG 0000000425 39.466 WARN  Audio      audio_gap reason=retention first_source_frame=1726464 frames=4736 fill=zero_all_channels
+39.599908 [INFO ] MATRIX SYSLOG 0000000426 39.542 WARN  Audio      audio_gap reason=retention first_source_frame=1731584 frames=2816 fill=zero_all_channels
+39.802501 [INFO ] MATRIX SYSLOG 0000000427 39.767 WARN  Audio      audio_gap reason=retention first_source_frame=1734656 frames=10944 fill=zero_all_channels
+39.903205 [INFO ] MATRIX SYSLOG 0000000428 39.890 WARN  Audio      audio_gap reason=retention first_source_frame=1745920 frames=6080 fill=zero_all_channels
+40.011754 [INFO ] MATRIX SYSLOG 0000000429 39.933 WARN  Audio      audio_gap reason=retention first_source_frame=1752064 frames=1536 fill=zero_all_channels
+40.011955 [INFO ] MATRIX SYSLOG 0000000430 40.011 WARN  Audio      audio_gap reason=retention first_source_frame=1754112 frames=2688 fill=zero_all_channels
+40.121273 [INFO ] MATRIX SYSLOG 0000000431 40.033 INFO  Radio      summary active=true soc=Some(95) battery_mv=4100 solar_mv=148 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776204 holdover_s=39 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+40.121579 [INFO ] MATRIX SYSLOG 0000000432 40.034 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=9646080 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+40.121890 [INFO ] MATRIX SYSLOG 0000000433 40.085 WARN  Audio      audio_gap reason=retention first_source_frame=1757184 frames=2816 fill=zero_all_channels
+40.322196 [INFO ] MATRIX SYSLOG 0000000434 40.232 WARN  Audio      audio_gap reason=retention first_source_frame=1760256 frames=7744 fill=zero_all_channels
+40.322396 [INFO ] MATRIX SYSLOG 0000000435 40.309 WARN  Audio      audio_gap reason=retention first_source_frame=1768448 frames=2752 fill=zero_all_channels
+40.429353 [INFO ] MATRIX SYSLOG 0000000436 40.355 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=11135 due_ticks=39007701 observed_ticks=39018836
+40.429588 [INFO ] MATRIX SYSLOG 0000000437 40.375 WARN  Audio      audio_gap reason=retention first_source_frame=1771520 frames=2880 fill=zero_all_channels
+40.530081 [INFO ] MATRIX SYSLOG 0000000438 40.529 WARN  Audio      audio_gap reason=retention first_source_frame=1774592 frames=7808 fill=zero_all_channels
+40.740748 [INFO ] MATRIX SYSLOG 0000000439 40.639 WARN  Audio      audio_gap reason=retention first_source_frame=1782784 frames=2816 fill=zero_all_channels
+40.845272 [INFO ] MATRIX SYSLOG 0000000440 40.833 WARN  Audio      audio_gap reason=retention first_source_frame=1785856 frames=10944 fill=zero_all_channels
+40.945647 [INFO ] MATRIX SYSLOG 0000000441 40.922 WARN  Audio      audio_gap reason=retention first_source_frame=1797120 frames=2880 fill=zero_all_channels
+41.054133 [INFO ] MATRIX SYSLOG 0000000442 40.967 WARN  Audio      audio_gap reason=retention first_source_frame=1800192 frames=3008 fill=zero_all_channels
+41.156673 [INFO ] MATRIX SYSLOG 0000000443 41.075 WARN  Audio      audio_gap reason=retention first_source_frame=1803264 frames=4736 fill=zero_all_channels
+41.257477 [INFO ] MATRIX SYSLOG 0000000444 41.167 WARN  Audio      audio_gap reason=retention first_source_frame=1808384 frames=4416 fill=zero_all_channels
+41.257677 [INFO ] MATRIX SYSLOG 0000000445 41.200 WARN  Audio      audio_gap reason=retention first_source_frame=1813504 frames=896 fill=zero_all_channels
+41.359326 [INFO ] MATRIX SYSLOG 0000000446 41.291 WARN  Audio      audio_gap reason=retention first_source_frame=1814528 frames=3072 fill=zero_all_channels
+41.463527 [INFO ] MATRIX SYSLOG 0000000447 41.368 WARN  Audio      audio_gap reason=retention first_source_frame=1818624 frames=3776 fill=zero_all_channels
+41.463727 [INFO ] MATRIX SYSLOG 0000000448 41.431 WARN  Audio      audio_gap reason=retention first_source_frame=1822720 frames=2880 fill=zero_all_channels
+41.572900 [INFO ] MATRIX SYSLOG 0000000449 41.505 WARN  Audio      audio_gap reason=retention first_source_frame=1825792 frames=3008 fill=zero_all_channels
+41.683717 [INFO ] MATRIX SYSLOG 0000000450 41.594 WARN  Audio      audio_gap reason=retention first_source_frame=1828864 frames=4736 fill=zero_all_channels
+41.890304 [INFO ] MATRIX SYSLOG 0000000451 41.856 WARN  Audio      audio_gap reason=retention first_source_frame=1833984 frames=10816 fill=zero_all_channels
+41.998108 [INFO ] MATRIX SYSLOG 0000000452 41.900 WARN  Audio      audio_gap reason=retention first_source_frame=1845248 frames=2752 fill=zero_all_channels
+41.998308 [INFO ] MATRIX SYSLOG 0000000453 41.975 WARN  Audio      audio_gap reason=retention first_source_frame=1848320 frames=2880 fill=zero_all_channels
+42.107160 [INFO ] MATRIX SYSLOG 0000000454 42.031 WARN  Audio      audio_gap reason=retention first_source_frame=1851392 frames=3008 fill=zero_all_channels
+42.212150 [INFO ] MATRIX SYSLOG 0000000455 42.144 WARN  Audio      audio_gap reason=retention first_source_frame=1854464 frames=4736 fill=zero_all_channels
+42.212350 [INFO ] MATRIX SYSLOG 0000000456 42.200 WARN  Audio      audio_gap reason=retention first_source_frame=1859584 frames=2816 fill=zero_all_channels
+42.320745 [INFO ] MATRIX SYSLOG 0000000457 42.275 WARN  Audio      audio_gap reason=retention first_source_frame=1862656 frames=2944 fill=zero_all_channels
+42.426036 [INFO ] MATRIX SYSLOG 0000000458 42.370 WARN  Audio      audio_gap reason=retention first_source_frame=1865728 frames=4672 fill=zero_all_channels
+42.526252 [INFO ] MATRIX SYSLOG 0000000459 42.492 WARN  Audio      audio_gap reason=retention first_source_frame=1870848 frames=5952 fill=zero_all_channels
+42.639177 [INFO ] MATRIX SYSLOG 0000000460 42.571 WARN  Audio      audio_gap reason=retention first_source_frame=1876992 frames=3008 fill=zero_all_channels
+42.728657 [INFO ] audio progress rate=48000 channels=6 encoded_frames=1886208 errors=0 missing_capture_frames=0 dropped_scalars=10356864
+42.739987 [INFO ] MATRIX SYSLOG 0000000461 42.674 INFO  Cpu        cpu usage=98.3% active_ms=9835 idle_ms=168 window_ms=10004 cadence_s=60 basis=executors
+42.740187 [INFO ] MATRIX SYSLOG 0000000462 42.695 WARN  Audio      audio_gap reason=retention first_source_frame=1880064 frames=4736 fill=zero_all_channels
+42.740404 [INFO ] MATRIX SYSLOG 0000000463 42.728 INFO  Audio      audio health encoded_frames=1886208 backend_bytes=2752512 closed_files=0 dropped_scalars=10356864 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=100726
+42.740667 [INFO ] MATRIX SYSLOG 0000000464 42.728 INFO  Audio      audio capture sequence=1201 origin_ticks=2669925 completed_ticks=42703269 nominal_clock_error_ticks=411 forwarded_packets=1201 backlog=192000
+42.740901 [INFO ] MATRIX SYSLOG 0000000465 42.728 INFO  Audio      audio timing codec_max_us=65491 write_max_us=70728 frame_budget_us=21333 backlog_max_samples=192000 source_capacity_samples=192000
+42.847939 [INFO ] MATRIX SYSLOG 0000000466 42.834 INFO  Storage    storage timing op=append calls=715 wait_max_us=7019 execution_max_us=63822 total_max_us=63823
+42.848140 [INFO ] MATRIX SYSLOG 0000000467 42.834 INFO  Storage    storage timing op=log_append calls=103 wait_max_us=53787 execution_max_us=19 total_max_us=53797
+42.848351 [INFO ] MATRIX SYSLOG 0000000468 42.834 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=16004 execution_max_us=15855 total_max_us=31859
+42.982357 [INFO ] MATRIX SYSLOG 0000000469 42.957 WARN  Audio      audio_gap reason=retention first_source_frame=1885184 frames=14016 fill=zero_all_channels
+43.082711 [INFO ] MATRIX SYSLOG 0000000470 43.039 WARN  Audio      audio_gap reason=retention first_source_frame=1899520 frames=2880 fill=zero_all_channels
+43.188068 [INFO ] MATRIX SYSLOG 0000000471 43.132 WARN  Audio      audio_gap reason=retention first_source_frame=1902592 frames=4608 fill=zero_all_channels
+43.288554 [INFO ] MATRIX SYSLOG 0000000472 43.209 WARN  Audio      audio_gap reason=retention first_source_frame=1907712 frames=2688 fill=zero_all_channels
+43.288754 [INFO ] MATRIX SYSLOG 0000000473 43.264 WARN  Audio      audio_gap reason=retention first_source_frame=1910784 frames=2816 fill=zero_all_channels
+43.496728 [INFO ] MATRIX SYSLOG 0000000474 43.429 WARN  Audio      audio_gap reason=retention first_source_frame=1913856 frames=7744 fill=zero_all_channels
+43.605447 [INFO ] MATRIX SYSLOG 0000000475 43.506 WARN  Audio      audio_gap reason=retention first_source_frame=1922048 frames=2752 fill=zero_all_channels
+43.605648 [INFO ] MATRIX SYSLOG 0000000476 43.562 WARN  Audio      audio_gap reason=retention first_source_frame=1925120 frames=2880 fill=zero_all_channels
+43.709014 [INFO ] MATRIX SYSLOG 0000000477 43.637 WARN  Audio      audio_gap reason=retention first_source_frame=1928192 frames=3008 fill=zero_all_channels
+43.918013 [INFO ] MATRIX SYSLOG 0000000478 43.864 WARN  Audio      audio_gap reason=retention first_source_frame=1931264 frames=11136 fill=zero_all_channels
+44.018343 [INFO ] MATRIX SYSLOG 0000000479 43.972 WARN  Audio      audio_gap reason=retention first_source_frame=1942528 frames=4672 fill=zero_all_channels
+44.119078 [INFO ] MATRIX SYSLOG 0000000480 44.028 WARN  Audio      audio_gap reason=retention first_source_frame=1947648 frames=2752 fill=zero_all_channels
+44.119273 [INFO ] MATRIX SYSLOG 0000000481 44.107 WARN  Audio      audio_gap reason=retention first_source_frame=1950720 frames=2880 fill=zero_all_channels
+44.222482 [INFO ] MATRIX SYSLOG 0000000482 44.162 WARN  Audio      audio_gap reason=retention first_source_frame=1953792 frames=3008 fill=zero_all_channels
+44.322804 [INFO ] MATRIX SYSLOG 0000000483 44.277 WARN  Audio      audio_gap reason=retention first_source_frame=1956864 frames=4736 fill=zero_all_channels
+44.428768 [INFO ] MATRIX SYSLOG 0000000484 44.332 WARN  Audio      audio_gap reason=retention first_source_frame=1961984 frames=2816 fill=zero_all_channels
+44.494823 [INFO ] MATRIX SYSLOG 0000000485 44.407 WARN  Audio      audio_gap reason=retention first_source_frame=1965056 frames=2944 fill=zero_all_channels
+44.998020 [INFO ] MATRIX SYSLOG 0000000486 44.932 WARN  Audio      audio_gap reason=retention first_source_frame=1968128 frames=25472 fill=zero_all_channels
+45.099359 [INFO ] MATRIX SYSLOG 0000000487 45.043 WARN  Audio      audio_gap reason=retention first_source_frame=1993728 frames=4672 fill=zero_all_channels
+45.099561 [INFO ] MATRIX SYSLOG 0000000488 45.098 WARN  Audio      audio_gap reason=retention first_source_frame=1998848 frames=2752 fill=zero_all_channels
+45.201856 [INFO ] MATRIX SYSLOG 0000000489 45.190 WARN  Audio      audio_gap reason=retention first_source_frame=2001920 frames=2880 fill=zero_all_channels
+45.405304 [INFO ] MATRIX SYSLOG 0000000490 45.348 WARN  Audio      audio_gap reason=retention first_source_frame=2004992 frames=7808 fill=zero_all_channels
+45.405504 [INFO ] MATRIX SYSLOG 0000000491 45.393 WARN  Audio      audio_gap reason=retention first_source_frame=2013184 frames=2816 fill=zero_all_channels
+45.509296 [INFO ] MATRIX SYSLOG 0000000492 45.469 WARN  Audio      audio_gap reason=retention first_source_frame=2016256 frames=2944 fill=zero_all_channels
+45.620122 [INFO ] MATRIX SYSLOG 0000000493 45.564 WARN  Audio      audio_gap reason=retention first_source_frame=2019328 frames=4672 fill=zero_all_channels
+45.728679 [INFO ] MATRIX SYSLOG 0000000494 45.640 WARN  Audio      audio_gap reason=retention first_source_frame=2024448 frames=2752 fill=zero_all_channels
+45.728879 [INFO ] MATRIX SYSLOG 0000000495 45.696 WARN  Audio      audio_gap reason=retention first_source_frame=2027520 frames=2880 fill=zero_all_channels
+45.829824 [INFO ] MATRIX SYSLOG 0000000496 45.807 WARN  Audio      audio_gap reason=retention first_source_frame=2030592 frames=3008 fill=zero_all_channels
+46.031869 [INFO ] MATRIX SYSLOG 0000000497 45.997 WARN  Audio      audio_gap reason=retention first_source_frame=2033664 frames=11136 fill=zero_all_channels
+46.132199 [INFO ] MATRIX SYSLOG 0000000498 46.120 WARN  Audio      audio_gap reason=retention first_source_frame=2044928 frames=4672 fill=zero_all_channels
+46.233964 [INFO ] MATRIX SYSLOG 0000000499 46.165 WARN  Audio      audio_gap reason=retention first_source_frame=2050048 frames=2752 fill=zero_all_channels
+46.340374 [INFO ] MATRIX SYSLOG 0000000500 46.242 WARN  Audio      audio_gap reason=retention first_source_frame=2053120 frames=2880 fill=zero_all_channels
+46.340574 [INFO ] MATRIX SYSLOG 0000000501 46.297 WARN  Audio      audio_gap reason=retention first_source_frame=2056192 frames=3008 fill=zero_all_channels
+46.451692 [INFO ] MATRIX SYSLOG 0000000502 46.406 WARN  Audio      audio_gap reason=retention first_source_frame=2059264 frames=4736 fill=zero_all_channels
+46.554070 [INFO ] MATRIX SYSLOG 0000000503 46.462 WARN  Audio      audio_gap reason=retention first_source_frame=2064384 frames=2816 fill=zero_all_channels
+46.554270 [INFO ] MATRIX SYSLOG 0000000504 46.542 WARN  Audio      audio_gap reason=retention first_source_frame=2067456 frames=2944 fill=zero_all_channels
+46.655065 [INFO ] MATRIX SYSLOG 0000000505 46.631 WARN  Audio      audio_gap reason=retention first_source_frame=2070528 frames=4672 fill=zero_all_channels
+46.787423 [INFO ] MATRIX SYSLOG 0000000506 46.707 WARN  Audio      audio_gap reason=retention first_source_frame=2075648 frames=2752 fill=zero_all_channels
+46.787623 [INFO ] MATRIX SYSLOG 0000000507 46.763 WARN  Audio      audio_gap reason=retention first_source_frame=2078720 frames=2880 fill=zero_all_channels
+47.097853 [INFO ] MATRIX SYSLOG 0000000508 47.063 WARN  Audio      audio_gap reason=retention first_source_frame=2081792 frames=14208 fill=zero_all_channels
+47.206708 [INFO ] MATRIX SYSLOG 0000000509 47.172 WARN  Audio      audio_gap reason=retention first_source_frame=2096128 frames=4672 fill=zero_all_channels
+47.308184 [INFO ] MATRIX SYSLOG 0000000510 47.228 WARN  Audio      audio_gap reason=retention first_source_frame=2101248 frames=2752 fill=zero_all_channels
+47.416570 [INFO ] MATRIX SYSLOG 0000000511 47.340 WARN  Audio      audio_gap reason=retention first_source_frame=2104320 frames=4480 fill=zero_all_channels
+47.416770 [INFO ] MATRIX SYSLOG 0000000512 47.362 WARN  Audio      audio_gap reason=retention first_source_frame=2109440 frames=960 fill=zero_all_channels
+47.517045 [INFO ] MATRIX SYSLOG 0000000513 47.471 WARN  Audio      audio_gap reason=retention first_source_frame=2110464 frames=4736 fill=zero_all_channels
+47.623107 [INFO ] MATRIX SYSLOG 0000000514 47.527 WARN  Audio      audio_gap reason=retention first_source_frame=2115584 frames=2816 fill=zero_all_channels
+47.633452 [INFO ] MATRIX SYSLOG 0000000515 47.601 WARN  Audio      audio_gap reason=retention first_source_frame=2118656 frames=2944 fill=zero_all_channels
+47.734538 [INFO ] MATRIX SYSLOG 0000000516 47.700 WARN  Audio      audio_gap reason=retention first_source_frame=2121728 frames=4672 fill=zero_all_channels
+48.055348 [INFO ] MATRIX SYSLOG 0000000517 48.000 WARN  Audio      audio_gap reason=retention first_source_frame=2126848 frames=13952 fill=zero_all_channels
+48.163352 [INFO ] MATRIX SYSLOG 0000000518 48.076 WARN  Audio      audio_gap reason=retention first_source_frame=2141184 frames=2816 fill=zero_all_channels
+48.163552 [INFO ] MATRIX SYSLOG 0000000519 48.131 WARN  Audio      audio_gap reason=retention first_source_frame=2144256 frames=2944 fill=zero_all_channels
+48.263842 [INFO ] MATRIX SYSLOG 0000000520 48.240 WARN  Audio      audio_gap reason=retention first_source_frame=2147328 frames=4672 fill=zero_all_channels
+48.364936 [INFO ] MATRIX SYSLOG 0000000521 48.296 WARN  Audio      audio_gap reason=retention first_source_frame=2152448 frames=2752 fill=zero_all_channels
+48.471967 [INFO ] MATRIX SYSLOG 0000000522 48.374 WARN  Audio      audio_gap reason=retention first_source_frame=2155520 frames=2880 fill=zero_all_channels
+48.472167 [INFO ] MATRIX SYSLOG 0000000523 48.429 WARN  Audio      audio_gap reason=retention first_source_frame=2158592 frames=3008 fill=zero_all_channels
+48.576061 [INFO ] MATRIX SYSLOG 0000000524 48.553 WARN  Audio      audio_gap reason=retention first_source_frame=2161664 frames=4736 fill=zero_all_channels
+48.683528 [INFO ] MATRIX SYSLOG 0000000525 48.597 WARN  Audio      audio_gap reason=retention first_source_frame=2166784 frames=2816 fill=zero_all_channels
+48.683728 [INFO ] MATRIX SYSLOG 0000000526 48.671 WARN  Audio      audio_gap reason=retention first_source_frame=2169856 frames=2944 fill=zero_all_channels
+48.790419 [INFO ] MATRIX SYSLOG 0000000527 48.767 WARN  Audio      audio_gap reason=retention first_source_frame=2172928 frames=4672 fill=zero_all_channels
+49.099195 [INFO ] MATRIX SYSLOG 0000000528 49.066 WARN  Audio      audio_gap reason=retention first_source_frame=2178048 frames=13952 fill=zero_all_channels
+49.199511 [INFO ] MATRIX SYSLOG 0000000529 49.142 WARN  Audio      audio_gap reason=retention first_source_frame=2192384 frames=2816 fill=zero_all_channels
+49.199706 [INFO ] MATRIX SYSLOG 0000000530 49.197 WARN  Audio      audio_gap reason=retention first_source_frame=2195456 frames=2944 fill=zero_all_channels
+49.307223 [INFO ] MATRIX SYSLOG 0000000531 49.306 WARN  Audio      audio_gap reason=retention first_source_frame=2198528 frames=4672 fill=zero_all_channels
+49.415925 [INFO ] MATRIX SYSLOG 0000000532 49.362 WARN  Audio      audio_gap reason=retention first_source_frame=2203648 frames=2752 fill=zero_all_channels
+49.523678 [INFO ] MATRIX SYSLOG 0000000533 49.490 WARN  Audio      audio_gap reason=retention first_source_frame=2206720 frames=4480 fill=zero_all_channels
+49.623968 [INFO ] MATRIX SYSLOG 0000000534 49.600 WARN  Audio      audio_gap reason=retention first_source_frame=2211840 frames=5760 fill=zero_all_channels
+49.729313 [INFO ] MATRIX SYSLOG 0000000535 49.657 WARN  Audio      audio_gap reason=retention first_source_frame=2217984 frames=1216 fill=zero_all_channels
+49.832267 [INFO ] MATRIX SYSLOG 0000000536 49.774 WARN  Audio      audio_gap reason=retention first_source_frame=2220032 frames=5568 fill=zero_all_channels
+49.832462 [INFO ] MATRIX SYSLOG 0000000537 49.831 WARN  Audio      audio_gap reason=retention first_source_frame=2226176 frames=2624 fill=zero_all_channels
+50.135270 [INFO ] MATRIX SYSLOG 0000000538 50.040 WARN  Audio      audio_gap reason=retention first_source_frame=2229248 frames=9152 fill=zero_all_channels
+50.135489 [INFO ] MATRIX SYSLOG 0000000539 50.040 INFO  Radio      summary active=true soc=Some(91) battery_mv=4068 solar_mv=155 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776304 holdover_s=49 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+50.135786 [INFO ] MATRIX SYSLOG 0000000540 50.040 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=12352512 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+50.236169 [INFO ] MATRIX SYSLOG 0000000541 50.202 WARN  Audio      audio_gap reason=retention first_source_frame=2238464 frames=7936 fill=zero_all_channels
+50.341423 [INFO ] MATRIX SYSLOG 0000000542 50.258 WARN  Audio      audio_gap reason=retention first_source_frame=2246656 frames=2944 fill=zero_all_channels
+50.442027 [INFO ] MATRIX SYSLOG 0000000543 50.369 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23953 due_ticks=43685288 observed_ticks=43709241
+50.442262 [INFO ] MATRIX SYSLOG 0000000544 50.441 WARN  Audio      audio_gap reason=retention first_source_frame=2249728 frames=4672 fill=zero_all_channels
+50.753334 [INFO ] MATRIX SYSLOG 0000000545 50.729 WARN  Audio      audio_gap reason=retention first_source_frame=2254848 frames=17152 fill=zero_all_channels
+50.856446 [INFO ] MATRIX SYSLOG 0000000546 50.844 WARN  Audio      audio_gap reason=retention first_source_frame=2272256 frames=4544 fill=zero_all_channels
+50.958497 [INFO ] MATRIX SYSLOG 0000000547 50.935 WARN  Audio      audio_gap reason=retention first_source_frame=2277376 frames=2624 fill=zero_all_channels
+51.262055 [INFO ] MATRIX SYSLOG 0000000548 51.195 WARN  Audio      audio_gap reason=retention first_source_frame=2280448 frames=13952 fill=zero_all_channels
+51.368353 [INFO ] MATRIX SYSLOG 0000000549 51.270 WARN  Audio      audio_gap reason=retention first_source_frame=2294784 frames=2816 fill=zero_all_channels
+51.368548 [INFO ] MATRIX SYSLOG 0000000550 51.325 WARN  Audio      audio_gap reason=retention first_source_frame=2297856 frames=2944 fill=zero_all_channels
+51.478357 [INFO ] MATRIX SYSLOG 0000000551 51.448 WARN  Audio      audio_gap reason=retention first_source_frame=2300928 frames=4672 fill=zero_all_channels
+51.586403 [INFO ] MATRIX SYSLOG 0000000552 51.500 WARN  Audio      audio_gap reason=retention first_source_frame=2306048 frames=2752 fill=zero_all_channels
+51.586599 [INFO ] MATRIX SYSLOG 0000000553 51.574 WARN  Audio      audio_gap reason=retention first_source_frame=2309120 frames=2880 fill=zero_all_channels
+51.694547 [INFO ] MATRIX SYSLOG 0000000554 51.630 WARN  Audio      audio_gap reason=retention first_source_frame=2312192 frames=3008 fill=zero_all_channels
+51.794837 [INFO ] MATRIX SYSLOG 0000000555 51.737 WARN  Audio      audio_gap reason=retention first_source_frame=2315264 frames=4736 fill=zero_all_channels
+51.795032 [INFO ] MATRIX SYSLOG 0000000556 51.793 WARN  Audio      audio_gap reason=retention first_source_frame=2320384 frames=2816 fill=zero_all_channels
+51.895340 [INFO ] MATRIX SYSLOG 0000000557 51.872 WARN  Audio      audio_gap reason=retention first_source_frame=2323456 frames=2944 fill=zero_all_channels
+52.096005 [INFO ] MATRIX SYSLOG 0000000558 52.095 WARN  Audio      audio_gap reason=retention first_source_frame=2326528 frames=11072 fill=zero_all_channels
+52.201336 [INFO ] MATRIX SYSLOG 0000000559 52.169 WARN  Audio      audio_gap reason=retention first_source_frame=2337792 frames=3008 fill=zero_all_channels
+52.323305 [INFO ] MATRIX SYSLOG 0000000560 52.263 WARN  Audio      audio_gap reason=retention first_source_frame=2340864 frames=4736 fill=zero_all_channels
+52.424013 [INFO ] MATRIX SYSLOG 0000000561 52.345 WARN  Audio      audio_gap reason=retention first_source_frame=2345984 frames=2816 fill=zero_all_channels
+52.424214 [INFO ] MATRIX SYSLOG 0000000562 52.400 WARN  Audio      audio_gap reason=retention first_source_frame=2349056 frames=2944 fill=zero_all_channels
+52.527671 [INFO ] MATRIX SYSLOG 0000000563 52.527 WARN  Audio      audio_gap reason=retention first_source_frame=2352128 frames=4672 fill=zero_all_channels
+52.959487 [INFO ] MATRIX SYSLOG 0000000570 52.858 WARN  Audio      audio_gap reason=retention first_source_frame=2366464 frames=6336 fill=zero_all_channels
+52.959685 [INFO ] MATRIX SYSLOG 0000000571 52.891 INFO  Storage    storage timing op=append calls=718 wait_max_us=15183 execution_max_us=67117 total_max_us=67118
+52.959887 [INFO ] MATRIX SYSLOG 0000000572 52.891 INFO  Storage    storage timing op=log_append calls=104 wait_max_us=65861 execution_max_us=19 total_max_us=65866
+52.960090 [INFO ] MATRIX SYSLOG 0000000573 52.892 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=24587 total_max_us=24589
+52.960289 [INFO ] MATRIX SYSLOG 0000000574 52.935 WARN  Audio      audio_gap reason=retention first_source_frame=2373632 frames=3968 fill=zero_all_channels
+53.298457 [INFO ] MATRIX SYSLOG 0000000575 53.231 WARN  Audio      audio_gap reason=retention first_source_frame=2377728 frames=14272 fill=zero_all_channels
+53.298653 [INFO ] MATRIX SYSLOG 0000000576 53.276 WARN  Audio      audio_gap reason=retention first_source_frame=2392064 frames=1536 fill=zero_all_channels
+53.399338 [INFO ] MATRIX SYSLOG 0000000577 53.332 WARN  Audio      audio_gap reason=retention first_source_frame=2394112 frames=2688 fill=zero_all_channels
+53.500874 [INFO ] MATRIX SYSLOG 0000000578 53.408 WARN  Audio      audio_gap reason=retention first_source_frame=2397184 frames=2816 fill=zero_all_channels
+53.501074 [INFO ] MATRIX SYSLOG 0000000579 53.500 WARN  Audio      audio_gap reason=retention first_source_frame=2400256 frames=4544 fill=zero_all_channels
+53.601397 [INFO ] MATRIX SYSLOG 0000000580 53.578 WARN  Audio      audio_gap reason=retention first_source_frame=2405376 frames=2624 fill=zero_all_channels
+53.704610 [INFO ] MATRIX SYSLOG 0000000581 53.634 WARN  Audio      audio_gap reason=retention first_source_frame=2408448 frames=2752 fill=zero_all_channels
+53.807917 [INFO ] MATRIX SYSLOG 0000000582 53.764 WARN  Audio      audio_gap reason=retention first_source_frame=2411520 frames=6080 fill=zero_all_channels
+53.909659 [INFO ] MATRIX SYSLOG 0000000583 53.875 WARN  Audio      audio_gap reason=retention first_source_frame=2417664 frames=4736 fill=zero_all_channels
+54.020412 [INFO ] MATRIX SYSLOG 0000000584 53.931 WARN  Audio      audio_gap reason=retention first_source_frame=2422784 frames=2816 fill=zero_all_channels
+54.222712 [INFO ] MATRIX SYSLOG 0000000585 54.176 WARN  Audio      audio_gap reason=retention first_source_frame=2425856 frames=10944 fill=zero_all_channels
+54.328209 [INFO ] MATRIX SYSLOG 0000000586 54.232 WARN  Audio      audio_gap reason=retention first_source_frame=2437120 frames=2880 fill=zero_all_channels
+54.328409 [INFO ] MATRIX SYSLOG 0000000587 54.305 WARN  Audio      audio_gap reason=retention first_source_frame=2440192 frames=3008 fill=zero_all_channels
+54.430081 [INFO ] MATRIX SYSLOG 0000000588 54.395 WARN  Audio      audio_gap reason=retention first_source_frame=2443264 frames=4736 fill=zero_all_channels
+54.531710 [INFO ] MATRIX SYSLOG 0000000589 54.486 WARN  Audio      audio_gap reason=retention first_source_frame=2448384 frames=2816 fill=zero_all_channels
+54.531910 [INFO ] MATRIX SYSLOG 0000000590 54.531 WARN  Audio      audio_gap reason=retention first_source_frame=2451456 frames=2944 fill=zero_all_channels
+54.640990 [INFO ] MATRIX SYSLOG 0000000591 54.640 WARN  Audio      audio_gap reason=retention first_source_frame=2454528 frames=4672 fill=zero_all_channels
+54.750965 [INFO ] MATRIX SYSLOG 0000000592 54.696 WARN  Audio      audio_gap reason=retention first_source_frame=2459648 frames=2752 fill=zero_all_channels
+54.855434 [INFO ] MATRIX SYSLOG 0000000593 54.775 WARN  Audio      audio_gap reason=retention first_source_frame=2462720 frames=2880 fill=zero_all_channels
+54.855634 [INFO ] MATRIX SYSLOG 0000000594 54.832 WARN  Audio      audio_gap reason=retention first_source_frame=2465792 frames=3008 fill=zero_all_channels
+54.962597 [INFO ] MATRIX SYSLOG 0000000595 54.940 WARN  Audio      audio_gap reason=retention first_source_frame=2468864 frames=4736 fill=zero_all_channels
+55.062988 [INFO ] MATRIX SYSLOG 0000000596 55.030 WARN  Audio      audio_gap reason=retention first_source_frame=2473984 frames=2816 fill=zero_all_channels
+55.267625 [INFO ] MATRIX SYSLOG 0000000597 55.243 WARN  Audio      audio_gap reason=retention first_source_frame=2477056 frames=10944 fill=zero_all_channels
+55.374107 [INFO ] MATRIX SYSLOG 0000000598 55.298 WARN  Audio      audio_gap reason=retention first_source_frame=2488320 frames=2880 fill=zero_all_channels
+55.386811 [INFO ] MATRIX SYSLOG 0000000599 55.386 WARN  Audio      audio_gap reason=retention first_source_frame=2491392 frames=3008 fill=zero_all_channels
+55.487580 [INFO ] MATRIX SYSLOG 0000000600 55.464 WARN  Audio      audio_gap reason=retention first_source_frame=2494464 frames=4736 fill=zero_all_channels
+55.590697 [INFO ] MATRIX SYSLOG 0000000601 55.557 WARN  Audio      audio_gap reason=retention first_source_frame=2499584 frames=2816 fill=zero_all_channels
+55.693541 [INFO ] MATRIX SYSLOG 0000000602 55.669 WARN  Audio      audio_gap reason=retention first_source_frame=2502656 frames=6144 fill=zero_all_channels
+55.793828 [INFO ] MATRIX SYSLOG 0000000603 55.704 WARN  Audio      audio_gap reason=retention first_source_frame=2509824 frames=576 fill=zero_all_channels
+55.794027 [INFO ] MATRIX SYSLOG 0000000604 55.760 WARN  Audio      audio_gap reason=retention first_source_frame=2510848 frames=2752 fill=zero_all_channels
+55.896475 [INFO ] MATRIX SYSLOG 0000000605 55.873 WARN  Audio      audio_gap reason=retention first_source_frame=2513920 frames=4480 fill=zero_all_channels
+55.896675 [INFO ] MATRIX SYSLOG 0000000606 55.895 WARN  Audio      audio_gap reason=retention first_source_frame=2519040 frames=960 fill=zero_all_channels
+56.005616 [INFO ] MATRIX SYSLOG 0000000607 56.005 WARN  Audio      audio_gap reason=retention first_source_frame=2520064 frames=4736 fill=zero_all_channels
+56.519485 [INFO ] MATRIX SYSLOG 0000000608 56.451 WARN  Audio      audio_gap reason=retention first_source_frame=2525184 frames=20416 fill=zero_all_channels
+56.621864 [INFO ] MATRIX SYSLOG 0000000609 56.529 WARN  Audio      audio_gap reason=retention first_source_frame=2545664 frames=4736 fill=zero_all_channels
+56.622064 [INFO ] MATRIX SYSLOG 0000000610 56.610 WARN  Audio      audio_gap reason=retention first_source_frame=2550784 frames=2816 fill=zero_all_channels
+56.731130 [INFO ] MATRIX SYSLOG 0000000611 56.665 WARN  Audio      audio_gap reason=retention first_source_frame=2553856 frames=2944 fill=zero_all_channels
+56.832393 [INFO ] MATRIX SYSLOG 0000000612 56.774 WARN  Audio      audio_gap reason=retention first_source_frame=2556928 frames=4672 fill=zero_all_channels
+56.832593 [INFO ] MATRIX SYSLOG 0000000613 56.830 WARN  Audio      audio_gap reason=retention first_source_frame=2562048 frames=2752 fill=zero_all_channels
+56.934761 [INFO ] MATRIX SYSLOG 0000000614 56.923 WARN  Audio      audio_gap reason=retention first_source_frame=2565120 frames=2880 fill=zero_all_channels
+57.036966 [INFO ] MATRIX SYSLOG 0000000615 57.035 WARN  Audio      audio_gap reason=retention first_source_frame=2568192 frames=6208 fill=zero_all_channels
+57.139136 [INFO ] MATRIX SYSLOG 0000000616 57.105 WARN  Audio      audio_gap reason=retention first_source_frame=2575360 frames=640 fill=zero_all_channels
+57.355213 [INFO ] MATRIX SYSLOG 0000000617 57.330 WARN  Audio      audio_gap reason=retention first_source_frame=2576384 frames=12416 fill=zero_all_channels
+57.457400 [INFO ] MATRIX SYSLOG 0000000618 57.381 WARN  Audio      audio_gap reason=retention first_source_frame=2589696 frames=704 fill=zero_all_channels
+57.457599 [INFO ] MATRIX SYSLOG 0000000619 57.425 WARN  Audio      audio_gap reason=retention first_source_frame=2590720 frames=2880 fill=zero_all_channels
+57.566157 [INFO ] MATRIX SYSLOG 0000000620 57.499 WARN  Audio      audio_gap reason=retention first_source_frame=2593792 frames=3008 fill=zero_all_channels
+57.566357 [INFO ] MATRIX SYSLOG 0000000621 57.543 WARN  Audio      audio_gap reason=retention first_source_frame=2596864 frames=1536 fill=zero_all_channels
+57.668381 [INFO ] MATRIX SYSLOG 0000000622 57.667 WARN  Audio      audio_gap reason=retention first_source_frame=2598912 frames=5888 fill=zero_all_channels
+57.768707 [INFO ] MATRIX SYSLOG 0000000623 57.723 WARN  Audio      audio_gap reason=retention first_source_frame=2605056 frames=2944 fill=zero_all_channels
+57.768907 [INFO ] MATRIX SYSLOG 0000000624 57.767 WARN  Audio      audio_gap reason=retention first_source_frame=2608128 frames=1472 fill=zero_all_channels
+57.973715 [INFO ] MATRIX SYSLOG 0000000625 57.895 WARN  Audio      audio_gap reason=retention first_source_frame=2610176 frames=5824 fill=zero_all_channels
+57.986472 [INFO ] MATRIX SYSLOG 0000000626 57.985 WARN  Audio      audio_gap reason=retention first_source_frame=2616320 frames=2880 fill=zero_all_channels
+58.108997 [INFO ] MATRIX SYSLOG 0000000627 58.030 WARN  Audio      audio_gap reason=retention first_source_frame=2619392 frames=3008 fill=zero_all_channels
+58.424553 [INFO ] MATRIX SYSLOG 0000000628 58.357 WARN  Audio      audio_gap reason=retention first_source_frame=2622464 frames=15936 fill=zero_all_channels
+58.524854 [INFO ] MATRIX SYSLOG 0000000629 58.433 WARN  Audio      audio_gap reason=retention first_source_frame=2638848 frames=2752 fill=zero_all_channels
+58.525054 [INFO ] MATRIX SYSLOG 0000000630 58.490 WARN  Audio      audio_gap reason=retention first_source_frame=2641920 frames=1280 fill=zero_all_channels
+58.627380 [INFO ] MATRIX SYSLOG 0000000631 58.572 WARN  Audio      audio_gap reason=retention first_source_frame=2643968 frames=4032 fill=zero_all_channels
+58.727904 [INFO ] MATRIX SYSLOG 0000000632 58.661 WARN  Audio      audio_gap reason=retention first_source_frame=2648064 frames=4736 fill=zero_all_channels
+58.834113 [INFO ] MATRIX SYSLOG 0000000633 58.736 WARN  Audio      audio_gap reason=retention first_source_frame=2653184 frames=2816 fill=zero_all_channels
+58.834313 [INFO ] MATRIX SYSLOG 0000000634 58.791 WARN  Audio      audio_gap reason=retention first_source_frame=2656256 frames=2944 fill=zero_all_channels
+58.935946 [INFO ] MATRIX SYSLOG 0000000635 58.924 WARN  Audio      audio_gap reason=retention first_source_frame=2659328 frames=4672 fill=zero_all_channels
+59.036223 [INFO ] MATRIX SYSLOG 0000000636 59.033 WARN  Audio      audio_gap reason=retention first_source_frame=2664448 frames=5952 fill=zero_all_channels
+59.138225 [INFO ] MATRIX SYSLOG 0000000637 59.077 WARN  Audio      audio_gap reason=retention first_source_frame=2670592 frames=3008 fill=zero_all_channels
+59.350661 [INFO ] MATRIX SYSLOG 0000000638 59.338 WARN  Audio      audio_gap reason=retention first_source_frame=2674688 frames=10112 fill=zero_all_channels
+59.451680 [INFO ] MATRIX SYSLOG 0000000639 59.428 WARN  Audio      audio_gap reason=retention first_source_frame=2684928 frames=4672 fill=zero_all_channels
+59.560600 [INFO ] MATRIX SYSLOG 0000000640 59.504 WARN  Audio      audio_gap reason=retention first_source_frame=2690048 frames=2752 fill=zero_all_channels
+59.560800 [INFO ] MATRIX SYSLOG 0000000641 59.560 WARN  Audio      audio_gap reason=retention first_source_frame=2693120 frames=2880 fill=zero_all_channels
+59.661991 [INFO ] MATRIX SYSLOG 0000000642 59.639 WARN  Audio      audio_gap reason=retention first_source_frame=2696192 frames=3008 fill=zero_all_channels
+59.762705 [INFO ] MATRIX SYSLOG 0000000643 59.728 WARN  Audio      audio_gap reason=retention first_source_frame=2699264 frames=4736 fill=zero_all_channels
+59.866775 [INFO ] MATRIX SYSLOG 0000000644 59.809 WARN  Audio      audio_gap reason=retention first_source_frame=2704384 frames=2816 fill=zero_all_channels
+59.866975 [INFO ] MATRIX SYSLOG 0000000645 59.865 WARN  Audio      audio_gap reason=retention first_source_frame=2707456 frames=2944 fill=zero_all_channels
+60.081369 [INFO ] MATRIX SYSLOG 0000000646 59.992 WARN  Audio      audio_gap reason=retention first_source_frame=2710528 frames=4672 fill=zero_all_channels
+60.081592 [INFO ] MATRIX SYSLOG 0000000647 60.047 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776405 holdover_s=59 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+60.081899 [INFO ] MATRIX SYSLOG 0000000648 60.047 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=15048960 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+60.182323 [INFO ] MATRIX SYSLOG 0000000649 60.102 WARN  Audio      audio_gap reason=retention first_source_frame=2715648 frames=5952 fill=zero_all_channels
+60.290282 [INFO ] MATRIX SYSLOG 0000000650 60.192 WARN  Audio      audio_gap reason=retention first_source_frame=2721792 frames=3008 fill=zero_all_channels
+60.397671 [INFO ] MATRIX SYSLOG 0000000651 60.334 WARN  Audio      audio_gap reason=retention first_source_frame=2724864 frames=7936 fill=zero_all_channels
+60.498829 [INFO ] MATRIX SYSLOG 0000000652 60.430 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=26827 due_ticks=50887077 observed_ticks=50913904
+60.499064 [INFO ] MATRIX SYSLOG 0000000653 60.498 WARN  Audio      audio_gap reason=retention first_source_frame=2733056 frames=7744 fill=zero_all_channels
+60.599365 [INFO ] MATRIX SYSLOG 0000000654 60.576 WARN  Audio      audio_gap reason=retention first_source_frame=2741248 frames=2752 fill=zero_all_channels
+60.704472 [INFO ] MATRIX SYSLOG 0000000655 60.636 WARN  Audio      audio_gap reason=retention first_source_frame=2744320 frames=2880 fill=zero_all_channels
+60.816089 [INFO ] MATRIX SYSLOG 0000000656 60.793 WARN  Audio      audio_gap reason=retention first_source_frame=2747392 frames=7808 fill=zero_all_channels
+60.916393 [INFO ] MATRIX SYSLOG 0000000657 60.870 WARN  Audio      audio_gap reason=retention first_source_frame=2755584 frames=2816 fill=zero_all_channels
+61.018398 [INFO ] MATRIX SYSLOG 0000000658 60.925 WARN  Audio      audio_gap reason=retention first_source_frame=2758656 frames=2944 fill=zero_all_channels
+61.119117 [INFO ] MATRIX SYSLOG 0000000659 61.039 WARN  Audio      audio_gap reason=retention first_source_frame=2761728 frames=4672 fill=zero_all_channels
+61.119319 [INFO ] MATRIX SYSLOG 0000000660 61.095 WARN  Audio      audio_gap reason=retention first_source_frame=2766848 frames=2752 fill=zero_all_channels
+61.227745 [INFO ] MATRIX SYSLOG 0000000661 61.205 WARN  Audio      audio_gap reason=retention first_source_frame=2769920 frames=2880 fill=zero_all_channels
+61.431138 [INFO ] MATRIX SYSLOG 0000000662 61.398 WARN  Audio      audio_gap reason=retention first_source_frame=2772992 frames=11008 fill=zero_all_channels
+61.531446 [INFO ] MATRIX SYSLOG 0000000663 61.487 WARN  Audio      audio_gap reason=retention first_source_frame=2784256 frames=2944 fill=zero_all_channels
+61.632040 [INFO ] MATRIX SYSLOG 0000000664 61.565 WARN  Audio      audio_gap reason=retention first_source_frame=2787328 frames=4672 fill=zero_all_channels
+61.737814 [INFO ] MATRIX SYSLOG 0000000665 61.641 WARN  Audio      audio_gap reason=retention first_source_frame=2792448 frames=2752 fill=zero_all_channels
+61.738014 [INFO ] MATRIX SYSLOG 0000000666 61.716 WARN  Audio      audio_gap reason=retention first_source_frame=2795520 frames=2880 fill=zero_all_channels
+61.949430 [INFO ] MATRIX SYSLOG 0000000667 61.861 WARN  Audio      audio_gap reason=retention first_source_frame=2798592 frames=7808 fill=zero_all_channels
+61.949630 [INFO ] MATRIX SYSLOG 0000000668 61.937 WARN  Audio      audio_gap reason=retention first_source_frame=2806784 frames=2816 fill=zero_all_channels
+62.049846 [INFO ] MATRIX SYSLOG 0000000669 61.992 WARN  Audio      audio_gap reason=retention first_source_frame=2809856 frames=2944 fill=zero_all_channels
+62.518026 [INFO ] MATRIX SYSLOG 0000000670 62.463 WARN  Audio      audio_gap reason=retention first_source_frame=2812928 frames=22272 fill=zero_all_channels
+62.619453 [INFO ] MATRIX SYSLOG 0000000671 62.552 WARN  Audio      audio_gap reason=retention first_source_frame=2835456 frames=2944 fill=zero_all_channels
+62.720711 [INFO ] MATRIX SYSLOG 0000000672 62.630 WARN  Audio      audio_gap reason=retention first_source_frame=2838528 frames=4672 fill=zero_all_channels
+62.720898 [INFO ] MATRIX SYSLOG 0000000673 62.674 INFO  Sensor     acceleration x_mg=113 y_mg=-26 z_mg=987
+62.721063 [INFO ] MATRIX SYSLOG 0000000674 62.675 INFO  Sensor     die_temperature origin=Accelerometer milli_celsius=24875
+62.721240 [INFO ] MATRIX SYSLOG 0000000675 62.676 INFO  Sensor     magnetic_field x_nt=-6150 y_nt=-3450 z_nt=-54750
+62.721413 [INFO ] MATRIX SYSLOG 0000000676 62.676 INFO  Sensor     die_temperature origin=Magnetometer milli_celsius=23250
+62.721598 [INFO ] MATRIX SYSLOG 0000000677 62.676 INFO  Cpu        cpu usage=98.4% active_ms=9854 idle_ms=151 window_ms=10005 cadence_s=60 basis=executors
+62.721798 [INFO ] MATRIX SYSLOG 0000000678 62.709 WARN  Audio      audio_gap reason=retention first_source_frame=2843648 frames=2752 fill=zero_all_channels
+62.743485 [INFO ] audio progress rate=48000 channels=6 encoded_frames=2848768 errors=0 missing_capture_frames=0 dropped_scalars=15784320
+62.823023 [INFO ] MATRIX SYSLOG 0000000679 62.743 INFO  Audio      audio health encoded_frames=2848768 backend_bytes=4079616 closed_files=0 dropped_scalars=15784320 errors=0 capture_restarts=0 missing_capture_frames=0 timestamp_error_ticks=0 call_max_us=81453
+62.823285 [INFO ] MATRIX SYSLOG 0000000680 62.743 INFO  Audio      audio capture sequence=1801 origin_ticks=2669925 completed_ticks=62703269 nominal_clock_error_ticks=611 forwarded_packets=1801 backlog=192000
+62.823519 [INFO ] MATRIX SYSLOG 0000000681 62.743 INFO  Audio      audio timing codec_max_us=77169 write_max_us=61021 frame_budget_us=21333 backlog_max_samples=192000 source_capacity_samples=192000
+62.823740 [INFO ] MATRIX SYSLOG 0000000682 62.766 WARN  Audio      audio_gap reason=retention first_source_frame=2846720 frames=2880 fill=zero_all_channels
+62.925959 [INFO ] MATRIX SYSLOG 0000000683 62.823 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854776435 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=62 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+62.926239 [INFO ] MATRIX SYSLOG 0000000684 62.916 INFO  Storage    storage timing op=append calls=715 wait_max_us=16401 execution_max_us=58791 total_max_us=58793
+62.926441 [INFO ] MATRIX SYSLOG 0000000685 62.916 INFO  Storage    storage timing op=log_append calls=113 wait_max_us=42962 execution_max_us=19 total_max_us=42972
+62.926643 [INFO ] MATRIX SYSLOG 0000000686 62.916 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=24645 total_max_us=24647
+62.926847 [INFO ] MATRIX SYSLOG 0000000687 62.925 WARN  Audio      audio_gap reason=retention first_source_frame=2849792 frames=7808 fill=zero_all_channels
+63.035789 [INFO ] MATRIX SYSLOG 0000000688 63.001 WARN  Audio      audio_gap reason=retention first_source_frame=2857984 frames=2816 fill=zero_all_channels
+63.163173 [INFO ] MATRIX SYSLOG 0000000689 63.057 WARN  Audio      audio_gap reason=retention first_source_frame=2861056 frames=2944 fill=zero_all_channels
+63.163373 [INFO ] MATRIX SYSLOG 0000000690 63.151 WARN  Audio      audio_gap reason=retention first_source_frame=2864128 frames=3072 fill=zero_all_channels
+63.268042 [INFO ] MATRIX SYSLOG 0000000691 63.267 WARN  Audio      audio_gap reason=retention first_source_frame=2868224 frames=3776 fill=zero_all_channels
+63.462046 [INFO ] audio rotation rate=48000 channels=6 dropped=2574
+63.462904 [INFO ] paired audio admission frames=2880000 worst_bytes=34007532
+63.462934 [INFO ] paired audio admission complete
+63.472738 [INFO ] MATRIX SYSLOG 0000000692 63.461 WARN  Audio      audio_gap reason=retention first_source_frame=2872320 frames=7597 fill=zero_all_channels
+63.485656 [INFO ] paired audio streams created
+63.485932 [INFO ] MATRIX SYSLOG 0000000693 63.462 INFO  Audio      audio rotated samples=2574 dropped=2574
+63.794610 [INFO ] MATRIX SYSLOG 0000000694 63.794 WARN  Audio      audio_gap reason=retention first_source_frame=2879917 frames=19283 fill=zero_all_channels
+63.998243 [INFO ] MATRIX SYSLOG 0000000695 63.907 WARN  Audio      audio_gap reason=retention first_source_frame=2899373 frames=4627 fill=zero_all_channels
+63.998443 [INFO ] MATRIX SYSLOG 0000000696 63.963 WARN  Audio      audio_gap reason=retention first_source_frame=2904493 frames=2707 fill=zero_all_channels
+64.105995 [INFO ] MATRIX SYSLOG 0000000697 64.039 WARN  Audio      audio_gap reason=retention first_source_frame=2907565 frames=2835 fill=zero_all_channels
+64.106197 [INFO ] MATRIX SYSLOG 0000000698 64.094 WARN  Audio      audio_gap reason=retention first_source_frame=2910637 frames=2963 fill=zero_all_channels
+64.310144 [INFO ] MATRIX SYSLOG 0000000699 64.241 WARN  Audio      audio_gap reason=retention first_source_frame=2913709 frames=6291 fill=zero_all_channels
+64.310343 [INFO ] MATRIX SYSLOG 0000000700 64.298 WARN  Audio      audio_gap reason=retention first_source_frame=2920877 frames=723 fill=zero_all_channels
+64.519364 [INFO ] MATRIX SYSLOG 0000000701 64.506 WARN  Audio      audio_gap reason=retention first_source_frame=2921901 frames=10899 fill=zero_all_channels
+64.623437 [INFO ] MATRIX SYSLOG 0000000702 64.599 WARN  Audio      audio_gap reason=retention first_source_frame=2933165 frames=4435 fill=zero_all_channels
+64.727708 [INFO ] MATRIX SYSLOG 0000000703 64.649 WARN  Audio      audio_gap reason=retention first_source_frame=2938285 frames=915 fill=zero_all_channels
+64.727907 [INFO ] MATRIX SYSLOG 0000000704 64.727 WARN  Audio      audio_gap reason=retention first_source_frame=2939309 frames=4691 fill=zero_all_channels
+64.835302 [INFO ] MATRIX SYSLOG 0000000705 64.803 WARN  Audio      audio_gap reason=retention first_source_frame=2944429 frames=2771 fill=zero_all_channels
+64.954200 [INFO ] MATRIX SYSLOG 0000000706 64.898 WARN  Audio      audio_gap reason=retention first_source_frame=2947501 frames=4499 fill=zero_all_channels
+64.954400 [INFO ] MATRIX SYSLOG 0000000707 64.931 WARN  Audio      audio_gap reason=retention first_source_frame=2952621 frames=979 fill=zero_all_channels
+65.055722 [INFO ] MATRIX SYSLOG 0000000708 64.976 WARN  Audio      audio_gap reason=retention first_source_frame=2953645 frames=1555 fill=zero_all_channels
+65.055919 [INFO ] MATRIX SYSLOG 0000000709 65.032 WARN  Audio      audio_gap reason=retention first_source_frame=2955693 frames=2707 fill=zero_all_channels
+65.159315 [INFO ] MATRIX SYSLOG 0000000710 65.108 WARN  Audio      audio_gap reason=retention first_source_frame=2958765 frames=2835 fill=zero_all_channels
+65.361722 [INFO ] MATRIX SYSLOG 0000000711 65.306 WARN  Audio      audio_gap reason=retention first_source_frame=2961837 frames=7763 fill=zero_all_channels
+65.462019 [INFO ] MATRIX SYSLOG 0000000712 65.460 WARN  Audio      audio_gap reason=retention first_source_frame=2970029 frames=9171 fill=zero_all_channels
+65.663033 [INFO ] MATRIX SYSLOG 0000000713 65.607 WARN  Audio      audio_gap reason=retention first_source_frame=2979245 frames=6355 fill=zero_all_channels
+65.663228 [INFO ] MATRIX SYSLOG 0000000714 65.630 WARN  Audio      audio_gap reason=retention first_source_frame=2986413 frames=787 fill=zero_all_channels
+65.772195 [INFO ] MATRIX SYSLOG 0000000715 65.704 WARN  Audio      audio_gap reason=retention first_source_frame=2987437 frames=2963 fill=zero_all_channels
+65.876062 [INFO ] MATRIX SYSLOG 0000000716 65.793 WARN  Audio      audio_gap reason=retention first_source_frame=2990509 frames=4691 fill=zero_all_channels
+65.876262 [INFO ] MATRIX SYSLOG 0000000717 65.875 WARN  Audio      audio_gap reason=retention first_source_frame=2995629 frames=2771 fill=zero_all_channels
+65.985787 [INFO ] MATRIX SYSLOG 0000000718 65.921 INFO  Storage    storage sd id=3 op=rewrite start_ticks=63420160 end_ticks=63432314 wait_us=1 execution_us=12157 ok=true dir_calls=0 dir_us=0
+65.986013 [INFO ] MATRIX SYSLOG 0000000719 65.921 INFO  Storage    storage sd_io id=3 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1868 poll_us=52 max_us=1055 lba=2249472 blocks=1 max_poll_us=16 seq=0
+65.986248 [INFO ] MATRIX SYSLOG 0000000720 65.921 INFO  Storage    storage sd_io id=3 phase=file rw=write calls=4 sectors=4 single=4 err=0 us=9106 poll_us=5440 max_us=2857 lba=2241024 blocks=1 max_poll_us=2021 seq=1
+65.986479 [INFO ] MATRIX SYSLOG 0000000721 65.931 WARN  Audio      audio_gap reason=retention first_source_frame=2998701 frames=2899 fill=zero_all_channels
+66.086794 [INFO ] MATRIX SYSLOG 0000000722 66.006 WARN  Audio      audio_gap reason=retention first_source_frame=3001773 frames=3027 fill=zero_all_channels
+66.187366 [INFO ] MATRIX SYSLOG 0000000723 66.095 WARN  Audio      audio_gap reason=retention first_source_frame=3004845 frames=4755 fill=zero_all_channels
+66.187566 [INFO ] MATRIX SYSLOG 0000000724 66.175 WARN  Audio      audio_gap reason=retention first_source_frame=3009965 frames=2835 fill=zero_all_channels
+66.290915 [INFO ] MATRIX SYSLOG 0000000725 66.268 WARN  Audio      audio_gap reason=retention first_source_frame=3013037 frames=4563 fill=zero_all_channels
+66.595410 [INFO ] MATRIX SYSLOG 0000000726 66.523 WARN  Audio      audio_gap reason=retention first_source_frame=3018157 frames=12243 fill=zero_all_channels
+66.595610 [INFO ] MATRIX SYSLOG 0000000727 66.572 WARN  Audio      audio_gap reason=retention first_source_frame=3030445 frames=1555 fill=zero_all_channels
+66.695950 [INFO ] MATRIX SYSLOG 0000000728 66.693 WARN  Audio      audio_gap reason=retention first_source_frame=3032493 frames=5907 fill=zero_all_channels
+66.802444 [INFO ] MATRIX SYSLOG 0000000729 66.768 WARN  Audio      audio_gap reason=retention first_source_frame=3038637 frames=2963 fill=zero_all_channels
+66.902934 [INFO ] MATRIX SYSLOG 0000000730 66.858 WARN  Audio      audio_gap reason=retention first_source_frame=3041709 frames=4691 fill=zero_all_channels
+67.008491 [INFO ] MATRIX SYSLOG 0000000731 66.924 INFO  Storage    storage sd id=4 op=close_ref start_ticks=63432339 end_ticks=63449026 wait_us=1 execution_us=16690 ok=true dir_calls=0 dir_us=0
+67.008718 [INFO ] MATRIX SYSLOG 0000000732 66.924 INFO  Storage    storage sd_io id=4 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=16032 poll_us=3313 max_us=12560 lba=2241024 blocks=1 max_poll_us=1968 seq=1
+67.008950 [INFO ] MATRIX SYSLOG 0000000733 66.941 WARN  Audio      audio_gap reason=retention first_source_frame=3046829 frames=2771 fill=zero_all_channels
+67.009150 [INFO ] MATRIX SYSLOG 0000000734 66.996 WARN  Audio      audio_gap reason=retention first_source_frame=3049901 frames=2899 fill=zero_all_channels
+67.624825 [INFO ] MATRIX SYSLOG 0000000735 67.538 WARN  Audio      audio_gap reason=retention first_source_frame=3052973 frames=25427 fill=zero_all_channels
+67.625026 [INFO ] MATRIX SYSLOG 0000000736 67.593 WARN  Audio      audio_gap reason=retention first_source_frame=3078573 frames=3027 fill=zero_all_channels
+67.725330 [INFO ] MATRIX SYSLOG 0000000737 67.701 WARN  Audio      audio_gap reason=retention first_source_frame=3081645 frames=4755 fill=zero_all_channels
+67.828140 [INFO ] MATRIX SYSLOG 0000000738 67.762 WARN  Audio      audio_gap reason=retention first_source_frame=3086765 frames=2835 fill=zero_all_channels
+67.928516 [INFO ] MATRIX SYSLOG 0000000739 67.837 WARN  Audio      audio_gap reason=retention first_source_frame=3089837 frames=2963 fill=zero_all_channels
+67.928712 [INFO ] MATRIX SYSLOG 0000000740 67.927 WARN  Audio      audio_gap reason=retention first_source_frame=3092909 frames=4691 fill=zero_all_channels
+67.928911 [INFO ] MATRIX SYSLOG 0000000741 67.928 INFO  Storage    storage sd id=5 op=close_crcl start_ticks=63449070 end_ticks=63461966 wait_us=1 execution_us=12901 ok=true dir_calls=0 dir_us=0
+67.929132 [INFO ] MATRIX SYSLOG 0000000742 67.928 INFO  Storage    storage sd_io id=5 phase=file rw=read calls=1 sectors=1 single=1 err=0 us=772 poll_us=25 max_us=772 lba=2249366 blocks=1 max_poll_us=16 seq=0
+67.929367 [INFO ] MATRIX SYSLOG 0000000743 67.928 INFO  Storage    storage sd_io id=5 phase=file rw=write calls=3 sectors=24 single=2 err=0 us=9833 poll_us=4326 max_us=3617 lba=2249366 blocks=1 max_poll_us=1600 seq=1
+68.038646 [INFO ] MATRIX SYSLOG 0000000744 68.004 WARN  Audio      audio_gap reason=retention first_source_frame=3098029 frames=2771 fill=zero_all_channels
+68.140909 [INFO ] MATRIX SYSLOG 0000000745 68.060 WARN  Audio      audio_gap reason=retention first_source_frame=3101101 frames=2899 fill=zero_all_channels
+68.245270 [INFO ] MATRIX SYSLOG 0000000746 68.188 WARN  Audio      audio_gap reason=retention first_source_frame=3104173 frames=4627 fill=zero_all_channels
+68.245470 [INFO ] MATRIX SYSLOG 0000000747 68.233 WARN  Audio      audio_gap reason=retention first_source_frame=3109293 frames=2707 fill=zero_all_channels
+68.355567 [INFO ] MATRIX SYSLOG 0000000748 68.310 WARN  Audio      audio_gap reason=retention first_source_frame=3112365 frames=2835 fill=zero_all_channels
+68.457516 [INFO ] MATRIX SYSLOG 0000000749 68.366 WARN  Audio      audio_gap reason=retention first_source_frame=3115437 frames=2963 fill=zero_all_channels
+68.657830 [INFO ] MATRIX SYSLOG 0000000750 68.644 WARN  Audio      audio_gap reason=retention first_source_frame=3118509 frames=14291 fill=zero_all_channels
+68.865394 [INFO ] MATRIX SYSLOG 0000000751 68.777 WARN  Audio      audio_gap reason=retention first_source_frame=3133869 frames=3731 fill=zero_all_channels
+68.865594 [INFO ] MATRIX SYSLOG 0000000752 68.833 WARN  Audio      audio_gap reason=retention first_source_frame=3137965 frames=2835 fill=zero_all_channels
+68.965931 [INFO ] MATRIX SYSLOG 0000000753 68.909 WARN  Audio      audio_gap reason=retention first_source_frame=3141037 frames=2963 fill=zero_all_channels
+68.966135 [INFO ] MATRIX SYSLOG 0000000754 68.931 INFO  Storage    storage sd id=6 op=open_ref start_ticks=63462949 end_ticks=63471251 wait_us=1 execution_us=8307 ok=true dir_calls=0 dir_us=0
+68.966360 [INFO ] MATRIX SYSLOG 0000000755 68.931 INFO  Storage    storage sd_io id=6 phase=file rw=read calls=8 sectors=8 single=8 err=0 us=2553 poll_us=201 max_us=769 lba=66048 blocks=1 max_poll_us=16 seq=0
+68.966595 [INFO ] MATRIX SYSLOG 0000000756 68.931 INFO  Storage    storage sd_io id=6 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=4016 poll_us=1452 max_us=4016 lba=2241024 blocks=1 max_poll_us=1437 seq=1
+69.069598 [INFO ] MATRIX SYSLOG 0000000757 68.999 WARN  Audio      audio_gap reason=retention first_source_frame=3144109 frames=4691 fill=zero_all_channels
+69.173415 [INFO ] MATRIX SYSLOG 0000000758 69.130 WARN  Audio      audio_gap reason=retention first_source_frame=3149229 frames=5971 fill=zero_all_channels
+69.282684 [INFO ] MATRIX SYSLOG 0000000759 69.204 WARN  Audio      audio_gap reason=retention first_source_frame=3155373 frames=3027 fill=zero_all_channels
+69.390748 [INFO ] MATRIX SYSLOG 0000000760 69.293 WARN  Audio      audio_gap reason=retention first_source_frame=3158445 frames=4755 fill=zero_all_channels
+69.390948 [INFO ] MATRIX SYSLOG 0000000761 69.368 WARN  Audio      audio_gap reason=retention first_source_frame=3163565 frames=2835 fill=zero_all_channels
+69.494937 [INFO ] MATRIX SYSLOG 0000000762 69.459 WARN  Audio      audio_gap reason=retention first_source_frame=3166637 frames=2963 fill=zero_all_channels
+69.703523 [INFO ] MATRIX SYSLOG 0000000763 69.669 WARN  Audio      audio_gap reason=retention first_source_frame=3169709 frames=11091 fill=zero_all_channels
+69.814784 [INFO ] MATRIX SYSLOG 0000000764 69.724 WARN  Audio      audio_gap reason=retention first_source_frame=3180973 frames=3027 fill=zero_all_channels
+69.814979 [INFO ] MATRIX SYSLOG 0000000765 69.801 WARN  Audio      audio_gap reason=retention first_source_frame=3184045 frames=3155 fill=zero_all_channels
+69.923655 [INFO ] MATRIX SYSLOG 0000000766 69.843 WARN  Audio      audio_gap reason=retention first_source_frame=3188141 frames=659 fill=zero_all_channels
+69.923850 [INFO ] MATRIX SYSLOG 0000000767 69.900 WARN  Audio      audio_gap reason=retention first_source_frame=3189165 frames=2835 fill=zero_all_channels
+70.025853 [INFO ] MATRIX SYSLOG 0000000768 69.934 INFO  Storage    storage sd id=7 op=open_crcl start_ticks=63471279 end_ticks=63485635 wait_us=2 execution_us=14362 ok=true dir_calls=0 dir_us=0
+70.026080 [INFO ] MATRIX SYSLOG 0000000769 69.934 INFO  Storage    storage sd_io id=7 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=12685 poll_us=1400 max_us=12685 lba=2241024 blocks=1 max_poll_us=1384 seq=1
+70.126689 [INFO ] MATRIX SYSLOG 0000000770 70.049 INFO  Radio      summary active=true soc=Some(94) battery_mv=4092 solar_mv=142 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776505 holdover_s=69 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+70.126995 [INFO ] MATRIX SYSLOG 0000000771 70.049 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=17766030 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+70.127307 [INFO ] MATRIX SYSLOG 0000000772 70.060 WARN  Audio      audio_gap reason=retention first_source_frame=3192237 frames=7763 fill=zero_all_channels
+70.235048 [INFO ] MATRIX SYSLOG 0000000773 70.136 WARN  Audio      audio_gap reason=retention first_source_frame=3200429 frames=2771 fill=zero_all_channels
+70.343945 [INFO ] MATRIX SYSLOG 0000000774 70.265 WARN  Audio      audio_gap reason=retention first_source_frame=3203501 frames=6099 fill=zero_all_channels
+70.344145 [INFO ] MATRIX SYSLOG 0000000775 70.309 WARN  Audio      audio_gap reason=retention first_source_frame=3209645 frames=1555 fill=zero_all_channels
+70.455650 [INFO ] MATRIX SYSLOG 0000000776 70.365 WARN  Audio      audio_gap reason=retention first_source_frame=3211693 frames=2707 fill=zero_all_channels
+70.455861 [INFO ] MATRIX SYSLOG 0000000777 70.455 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=23704 due_ticks=61161868 observed_ticks=61185572
+70.556675 [INFO ] MATRIX SYSLOG 0000000778 70.476 WARN  Audio      audio_gap reason=retention first_source_frame=3214765 frames=2835 fill=zero_all_channels
+70.763538 [INFO ] MATRIX SYSLOG 0000000779 70.666 WARN  Audio      audio_gap reason=retention first_source_frame=3217837 frames=10963 fill=zero_all_channels
+70.763739 [INFO ] MATRIX SYSLOG 0000000780 70.741 WARN  Audio      audio_gap reason=retention first_source_frame=3229101 frames=2899 fill=zero_all_channels
+70.866522 [INFO ] MATRIX SYSLOG 0000000781 70.796 WARN  Audio      audio_gap reason=retention first_source_frame=3232173 frames=3027 fill=zero_all_channels
+70.971731 [INFO ] MATRIX SYSLOG 0000000782 70.927 WARN  Audio      audio_gap reason=retention first_source_frame=3235245 frames=4755 fill=zero_all_channels
+71.081355 [INFO ] MATRIX SYSLOG 0000000783 71.036 WARN  Audio      audio_gap reason=retention first_source_frame=3240365 frames=6035 fill=zero_all_channels
+71.181663 [INFO ] MATRIX SYSLOG 0000000784 71.125 WARN  Audio      audio_gap reason=retention first_source_frame=3246509 frames=4691 fill=zero_all_channels
+71.286899 [INFO ] MATRIX SYSLOG 0000000785 71.201 WARN  Audio      audio_gap reason=retention first_source_frame=3251629 frames=2771 fill=zero_all_channels
+71.287099 [INFO ] MATRIX SYSLOG 0000000786 71.263 WARN  Audio      audio_gap reason=retention first_source_frame=3254701 frames=2899 fill=zero_all_channels
+71.393467 [INFO ] MATRIX SYSLOG 0000000787 71.338 WARN  Audio      audio_gap reason=retention first_source_frame=3257773 frames=3027 fill=zero_all_channels
+71.494941 [INFO ] MATRIX SYSLOG 0000000788 71.427 WARN  Audio      audio_gap reason=retention first_source_frame=3260845 frames=4755 fill=zero_all_channels
+71.700209 [INFO ] MATRIX SYSLOG 0000000789 71.677 WARN  Audio      audio_gap reason=retention first_source_frame=3265965 frames=10835 fill=zero_all_channels
+71.804832 [INFO ] MATRIX SYSLOG 0000000790 71.733 WARN  Audio      audio_gap reason=retention first_source_frame=3277229 frames=2771 fill=zero_all_channels
+71.914706 [INFO ] MATRIX SYSLOG 0000000791 71.859 WARN  Audio      audio_gap reason=retention first_source_frame=3280301 frames=6099 fill=zero_all_channels
+72.019126 [INFO ] MATRIX SYSLOG 0000000792 71.969 WARN  Audio      audio_gap reason=retention first_source_frame=3286445 frames=4755 fill=zero_all_channels
+72.126020 [INFO ] MATRIX SYSLOG 0000000793 72.029 WARN  Audio      audio_gap reason=retention first_source_frame=3291565 frames=2835 fill=zero_all_channels
+72.126215 [INFO ] MATRIX SYSLOG 0000000794 72.103 WARN  Audio      audio_gap reason=retention first_source_frame=3294637 frames=2963 fill=zero_all_channels
+72.226544 [INFO ] MATRIX SYSLOG 0000000795 72.193 WARN  Audio      audio_gap reason=retention first_source_frame=3297709 frames=4691 fill=zero_all_channels
+72.326758 [INFO ] MATRIX SYSLOG 0000000796 72.269 WARN  Audio      audio_gap reason=retention first_source_frame=3302829 frames=2771 fill=zero_all_channels
+72.331141 [INFO ] MATRIX SYSLOG 0000000797 72.330 WARN  Audio      audio_gap reason=retention first_source_frame=3305901 frames=2899 fill=zero_all_channels
+72.438184 [INFO ] MATRIX SYSLOG 0000000798 72.404 WARN  Audio      audio_gap reason=retention first_source_frame=3308973 frames=3027 fill=zero_all_channels
+72.539856 [INFO ] MATRIX SYSLOG 0000000799 72.528 WARN  Audio      audio_gap reason=retention first_source_frame=3312045 frames=4755 fill=zero_all_channels
+72.958256 [INFO ] MATRIX SYSLOG 0000000806 72.870 WARN  Audio      audio_gap reason=retention first_source_frame=3328429 frames=5971 fill=zero_all_channels
+72.958456 [INFO ] MATRIX SYSLOG 0000000807 72.926 WARN  Audio      audio_gap reason=retention first_source_frame=3334573 frames=3027 fill=zero_all_channels
+72.958653 [INFO ] MATRIX SYSLOG 0000000808 72.949 INFO  Storage    storage timing op=admit calls=1 wait_max_us=2 execution_max_us=6 total_max_us=8
+73.085988 [INFO ] MATRIX SYSLOG 0000000817 73.040 WARN  Audio      audio_gap reason=retention first_source_frame=3337645 frames=4755 fill=zero_all_channels
+73.216017 [INFO ] MATRIX SYSLOG 0000000818 73.163 WARN  Audio      audio_gap reason=retention first_source_frame=3342765 frames=2835 fill=zero_all_channels
+73.750639 [INFO ] MATRIX SYSLOG 0000000819 73.697 WARN  Audio      audio_gap reason=retention first_source_frame=3345837 frames=28563 fill=zero_all_channels
+73.851507 [INFO ] MATRIX SYSLOG 0000000820 73.806 WARN  Audio      audio_gap reason=retention first_source_frame=3374509 frames=4691 fill=zero_all_channels
+73.955191 [INFO ] MATRIX SYSLOG 0000000821 73.862 WARN  Audio      audio_gap reason=retention first_source_frame=3379629 frames=2771 fill=zero_all_channels
+73.957845 [INFO ] MATRIX SYSLOG 0000000822 73.957 WARN  Audio      audio_gap reason=retention first_source_frame=3382701 frames=2899 fill=zero_all_channels
+74.158253 [INFO ] MATRIX SYSLOG 0000000823 74.100 WARN  Audio      audio_gap reason=retention first_source_frame=3385773 frames=7827 fill=zero_all_channels
+74.158453 [INFO ] MATRIX SYSLOG 0000000824 74.156 WARN  Audio      audio_gap reason=retention first_source_frame=3393965 frames=2835 fill=zero_all_channels
+74.261250 [INFO ] MATRIX SYSLOG 0000000825 74.217 WARN  Audio      audio_gap reason=retention first_source_frame=3397037 frames=1363 fill=zero_all_channels
+74.361465 [INFO ] MATRIX SYSLOG 0000000826 74.328 WARN  Audio      audio_gap reason=retention first_source_frame=3399085 frames=5715 fill=zero_all_channels
+74.461775 [INFO ] MATRIX SYSLOG 0000000827 74.403 WARN  Audio      audio_gap reason=retention first_source_frame=3405229 frames=2771 fill=zero_all_channels
+74.461975 [INFO ] MATRIX SYSLOG 0000000828 74.459 WARN  Audio      audio_gap reason=retention first_source_frame=3408301 frames=2899 fill=zero_all_channels
+74.579735 [INFO ] MATRIX SYSLOG 0000000829 74.533 WARN  Audio      audio_gap reason=retention first_source_frame=3411373 frames=3027 fill=zero_all_channels
+74.688325 [INFO ] MATRIX SYSLOG 0000000830 74.632 WARN  Audio      audio_gap reason=retention first_source_frame=3414445 frames=1555 fill=zero_all_channels
+74.888730 [INFO ] MATRIX SYSLOG 0000000831 74.875 WARN  Audio      audio_gap reason=retention first_source_frame=3416493 frames=13907 fill=zero_all_channels
+74.991915 [INFO ] MATRIX SYSLOG 0000000832 74.937 WARN  Audio      audio_gap reason=retention first_source_frame=3430829 frames=2771 fill=zero_all_channels
+75.100095 [INFO ] MATRIX SYSLOG 0000000833 75.057 WARN  Audio      audio_gap reason=retention first_source_frame=3433901 frames=6099 fill=zero_all_channels
+75.204167 [INFO ] MATRIX SYSLOG 0000000834 75.135 WARN  Audio      audio_gap reason=retention first_source_frame=3440045 frames=3155 fill=zero_all_channels
+75.204367 [INFO ] MATRIX SYSLOG 0000000835 75.170 WARN  Audio      audio_gap reason=retention first_source_frame=3444141 frames=659 fill=zero_all_channels
+75.314797 [INFO ] MATRIX SYSLOG 0000000836 75.225 WARN  Audio      audio_gap reason=retention first_source_frame=3445165 frames=2835 fill=zero_all_channels
+75.314997 [INFO ] MATRIX SYSLOG 0000000837 75.303 WARN  Audio      audio_gap reason=retention first_source_frame=3448237 frames=2963 fill=zero_all_channels
+75.416143 [INFO ] MATRIX SYSLOG 0000000838 75.392 WARN  Audio      audio_gap reason=retention first_source_frame=3451309 frames=4691 fill=zero_all_channels
+75.524963 [INFO ] MATRIX SYSLOG 0000000839 75.469 WARN  Audio      audio_gap reason=retention first_source_frame=3456429 frames=2771 fill=zero_all_channels
+75.525163 [INFO ] MATRIX SYSLOG 0000000840 75.524 WARN  Audio      audio_gap reason=retention first_source_frame=3459501 frames=2899 fill=zero_all_channels
+75.734116 [INFO ] MATRIX SYSLOG 0000000841 75.656 WARN  Audio      audio_gap reason=retention first_source_frame=3462573 frames=3027 fill=zero_all_channels
+75.834399 [INFO ] MATRIX SYSLOG 0000000842 75.833 WARN  Audio      audio_gap reason=retention first_source_frame=3465645 frames=11155 fill=zero_all_channels
+76.041646 [INFO ] MATRIX SYSLOG 0000000843 75.943 WARN  Audio      audio_gap reason=retention first_source_frame=3476909 frames=4691 fill=zero_all_channels
+76.041849 [INFO ] MATRIX SYSLOG 0000000844 76.009 WARN  Audio      audio_gap reason=retention first_source_frame=3482029 frames=2771 fill=zero_all_channels
+76.152760 [INFO ] MATRIX SYSLOG 0000000845 76.129 WARN  Audio      audio_gap reason=retention first_source_frame=3485101 frames=6099 fill=zero_all_channels
+76.259741 [INFO ] MATRIX SYSLOG 0000000846 76.237 WARN  Audio      audio_gap reason=retention first_source_frame=3491245 frames=4755 fill=zero_all_channels
+76.363351 [INFO ] MATRIX SYSLOG 0000000847 76.293 WARN  Audio      audio_gap reason=retention first_source_frame=3496365 frames=2835 fill=zero_all_channels
+76.463662 [INFO ] MATRIX SYSLOG 0000000848 76.372 WARN  Audio      audio_gap reason=retention first_source_frame=3499437 frames=2963 fill=zero_all_channels
+76.463862 [INFO ] MATRIX SYSLOG 0000000849 76.461 WARN  Audio      audio_gap reason=retention first_source_frame=3502509 frames=4691 fill=zero_all_channels
+76.564502 [INFO ] MATRIX SYSLOG 0000000850 76.542 WARN  Audio      audio_gap reason=retention first_source_frame=3507629 frames=2771 fill=zero_all_channels
+76.664824 [INFO ] MATRIX SYSLOG 0000000851 76.597 WARN  Audio      audio_gap reason=retention first_source_frame=3510701 frames=2899 fill=zero_all_channels
+76.970603 [INFO ] MATRIX SYSLOG 0000000852 76.890 WARN  Audio      audio_gap reason=retention first_source_frame=3513773 frames=14227 fill=zero_all_channels
+76.970803 [INFO ] MATRIX SYSLOG 0000000853 76.969 WARN  Audio      audio_gap reason=retention first_source_frame=3528109 frames=3091 fill=zero_all_channels
+77.078811 [INFO ] MATRIX SYSLOG 0000000854 77.004 WARN  Audio      audio_gap reason=retention first_source_frame=3532205 frames=595 fill=zero_all_channels
+77.079012 [INFO ] MATRIX SYSLOG 0000000855 77.067 WARN  Audio      audio_gap reason=retention first_source_frame=3533229 frames=2771 fill=zero_all_channels
+77.187649 [INFO ] MATRIX SYSLOG 0000000856 77.142 WARN  Audio      audio_gap reason=retention first_source_frame=3536301 frames=2899 fill=zero_all_channels
+77.296573 [INFO ] MATRIX SYSLOG 0000000857 77.197 WARN  Audio      audio_gap reason=retention first_source_frame=3539373 frames=3027 fill=zero_all_channels
+77.397724 [INFO ] MATRIX SYSLOG 0000000858 77.306 WARN  Audio      audio_gap reason=retention first_source_frame=3542445 frames=4755 fill=zero_all_channels
+77.405668 [INFO ] MATRIX SYSLOG 0000000859 77.361 WARN  Audio      audio_gap reason=retention first_source_frame=3547565 frames=2835 fill=zero_all_channels
+77.614726 [INFO ] MATRIX SYSLOG 0000000860 77.527 WARN  Audio      audio_gap reason=retention first_source_frame=3550637 frames=7763 fill=zero_all_channels
+77.614926 [INFO ] MATRIX SYSLOG 0000000861 77.602 WARN  Audio      audio_gap reason=retention first_source_frame=3558829 frames=2771 fill=zero_all_channels
+77.737826 [INFO ] U5 MATRIX BUFFER producer_peak_scalars=192000 capacity_scalars=192000
+77.815454 [INFO ] MATRIX SYSLOG 0000000862 77.737 INFO  Audio      audio lifecycle open_max_us=0 finish_max_us=44850 final_ref_max_us=409 backlog_before=192000 backlog_after=192000 first_sample_ticks=0 first_source_frame=0
+77.815686 [INFO ] MATRIX SYSLOG 0000000863 77.737 INFO  Audio      audio stopped losses=19828482
+80.016211 [INFO ] MATRIX SYSLOG 0000000864 79.970 INFO  Storage    storage sd id=8 op=rewrite start_ticks=77693296 end_ticks=77717718 wait_us=2 execution_us=24426 ok=true dir_calls=0 dir_us=0
+80.016437 [INFO ] MATRIX SYSLOG 0000000865 79.971 INFO  Storage    storage sd_io id=8 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=1588 poll_us=51 max_us=816 lba=2249984 blocks=1 max_poll_us=16 seq=0
+80.016672 [INFO ] MATRIX SYSLOG 0000000866 79.971 INFO  Storage    storage sd_io id=8 phase=file rw=write calls=5 sectors=13 single=4 err=0 us=21116 poll_us=6086 max_us=12624 lba=2241024 blocks=1 max_poll_us=1465 seq=1
+80.116938 [INFO ] MATRIX SYSLOG 0000000867 80.049 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776605 holdover_s=79 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+80.117245 [INFO ] MATRIX SYSLOG 0000000868 80.049 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=19828482 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+80.517630 [INFO ] MATRIX SYSLOG 0000000869 80.515 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=10677 due_ticks=76141957 observed_ticks=76152634
+80.737855 [INFO ] U5 MATRIX COMPLETE errors=0 losses=19828482 capture_restarts=0 missing_capture_frames=0 encoded_frames=3564973 closed_files=4 backend_bytes=5042833 flags=0
+81.020213 [INFO ] MATRIX SYSLOG 0000000870 80.971 INFO  Storage    storage sd id=9 op=close_ref start_ticks=77717743 end_ticks=77724818 wait_us=1 execution_us=7078 ok=true dir_calls=0 dir_us=0
+81.020454 [INFO ] MATRIX SYSLOG 0000000871 80.971 INFO  Storage    storage sd_io id=9 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=6420 poll_us=3880 max_us=3479 lba=2249984 blocks=1 max_poll_us=1973 seq=1
+82.044101 [INFO ] MATRIX SYSLOG 0000000872 81.971 INFO  Storage    storage sd id=10 op=close_crcl start_ticks=77724864 end_ticks=77737708 wait_us=1 execution_us=12849 ok=true dir_calls=0 dir_us=0
+82.044322 [INFO ] MATRIX SYSLOG 0000000873 81.971 INFO  Storage    storage sd_io id=10 phase=file rw=read calls=1 sectors=1 single=1 err=0 us=805 poll_us=25 max_us=805 lba=2251768 blocks=1 max_poll_us=16 seq=0
+82.044560 [INFO ] MATRIX SYSLOG 0000000874 81.971 INFO  Storage    storage sd_io id=10 phase=file rw=write calls=3 sectors=26 single=2 err=0 us=9721 poll_us=4290 max_us=3550 lba=2251768 blocks=1 max_poll_us=1676 seq=1
+82.767472 [INFO ] MATRIX SYSLOG 0000000875 82.670 INFO  Cpu        cpu usage=50.8% active_ms=5078 idle_ms=4915 window_ms=9994 cadence_s=60 basis=executors

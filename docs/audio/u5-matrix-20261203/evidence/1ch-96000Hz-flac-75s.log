@@ -1,0 +1,232 @@
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.03 V. Is your target device powered?
+     Finished in 0.88s
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.03 V. Is your target device powered?
+ WARN probe_rs::util::common_options: Unable to use specified speed of 8000 kHz, actual speed used is 4600 kHz
+ WARN probe_rs::probe::stlink: Target voltage (VAPP) is 0.04 V. Is your target device powered?
+ WARN probe_rs::util::rtt::client: RTT read pointer changed, re-attaching
+0.000041 [INFO ] Corrected Embassy TIM5 1MHz prescaler: PSC 142 -> 143
+0.002784 [INFO ] Aardwolf boot node=941614212 boot=26179
+0.002801 [INFO ] Aardwolf radio_enabled=true sd_diagnostics=true radio_diagnostics=true
+0.002912 [INFO ] TEST ONLY: synthetic UTC anchor injected; source=Laboratory utc_seconds=1801020182
+0.002956 [INFO ] ADC frequency set to 35999997 Hz
+0.003885 [INFO ] ADC4 frequency set to 35999997 Hz
+0.010291 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+0.010359 [INFO ] SD init phase 1: disabling card power and checking card-detect
+0.010368 [INFO ] SD init phase 1 complete: card detected (SD_SW low)
+0.010377 [INFO ] SD init phase 2: constructing SDMMC 4-bit peripheral
+0.010395 [INFO ] SD init phase 2 complete: SDMMC peripheral constructed
+0.010403 [INFO ] SD init phase 3: enabling card power and waiting 1 second
+0.041008 [WARN ] UTC status changed: Invalid -> Degraded, uncertainty_us=9223372036854775807
+0.041031 [INFO ] mapping epoch initialized with first fix: system_ticks=2906 utc=1801020182s+0us source=Laboratory quality_us=9223372036854775807 scale_ppb=0 mapping_scale_ppb=1000000000
+1.010423 [INFO ] SD init phase 3 complete: card power settling delay elapsed
+1.010431 [INFO ] SD init phase 4: initializing SD card at 24000000 Hz
+1.226985 [INFO ] SD init phase 4 complete: card initialized, blocks=250347520 size_bytes=128177930240
+1.227006 [INFO ] SD init phase 5: wrapping card as a 512-byte block device
+1.227026 [INFO ] SD card identity: mid=27 oid=Some([83, 77]) product=Some([69, 68, 50, 83, 53]) revision=48 serial=2091930589 manufactured=2021-2 capacity_bytes=128177930240
+1.227081 [INFO ] SD init phase 5 complete: block device ready
+1.227090 [INFO ] SD init phase 6: detecting raw or MBR-partitioned exFAT volume
+1.228449 [INFO ] SD init phase 6 complete: exFAT volume start_lba=32768 block_count=250314752
+1.228466 [INFO ] SD init phase 7: constructing powered partitioned storage driver
+1.228795 [INFO ] SD init phase 7 complete: driver owns SD power pin and is ready to mount
+1.237379 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None" rate=16000 channels=6 enabled=false format="Flac"
+1.239398 [INFO ] U5 MATRIX PROFILE rate=96000 channels=1 format=0 seconds=75 policy_admitted=true
+2.680073 [INFO ] MATRIX SYSLOG 0000000040 2.678 INFO  Aardwolf   versioning gps_module=Unknown radio_module=Unknown
+2.746086 [INFO ] SCHEDULER event="Disabled"
+2.747825 [INFO ] mono microphone DMA started: requested=96000Hz actual=96000Hz clock=1920000Hz decimation=5 total_decimation=20 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400
+2.752780 [INFO ] MATRIX SYSLOG 0000000041 2.746 INFO  Scheduler  Disabled
+2.752970 [INFO ] MATRIX SYSLOG 0000000042 2.747 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854775833 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=2 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+2.766327 [INFO ] audio filter channels=1 input_frames=1600 output_scalars=1600 elapsed_us=1747
+2.783002 [INFO ] audio filter channels=1 input_frames=1600 output_scalars=1600 elapsed_us=1755
+2.799669 [INFO ] audio filter channels=1 input_frames=1600 output_scalars=1600 elapsed_us=1755
+2.853270 [INFO ] MATRIX SYSLOG 0000000043 2.753 INFO  Audio      audio started utc_us=1801020184743266 ticks=2746172
+3.694182 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=1 sequence=54 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=3681220 now_ticks=3694178 irq_age_ticks=12958 expected_half_ticks=16666
+3.694254 [WARN ] mono microphone MDF status: irq_count=56 status=0x00000008 doverr=false sat=false ckab=false rfovr=false
+4.758601 [INFO ] MATRIX SYSLOG 0000000044 4.727 WARN  Audio      microphone gap previous=114 current=116
+4.758776 [INFO ] MATRIX SYSLOG 0000000045 4.729 WARN  Audio      audio_gap reason=capture first_source_frame=182400 frames=1600 fill=zero_all_channels
+6.781501 [WARN ] mono microphone DMA notification gap: interrupt_delta=3 missed=2 count=2 sequence=237 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=6781220 now_ticks=6781497 irq_age_ticks=277 expected_half_ticks=16666
+6.781573 [WARN ] mono microphone MDF status: irq_count=242 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+7.806545 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=3 sequence=296 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=7797886 now_ticks=7806541 irq_age_ticks=8655 expected_half_ticks=16666
+7.806617 [WARN ] mono microphone MDF status: irq_count=303 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+9.853918 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=4 sequence=417 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=9847887 now_ticks=9853914 irq_age_ticks=6027 expected_half_ticks=16666
+9.853990 [WARN ] mono microphone MDF status: irq_count=426 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+10.020227 [INFO ] MATRIX SYSLOG 0000000053 10.011 INFO  Radio      summary active=true soc=Some(83) battery_mv=3984 solar_mv=148 ext_dc_mv=123 source=Usb charging=false time=Degraded uncertainty_us=9223372036854775903 holdover_s=9 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+10.020524 [INFO ] MATRIX SYSLOG 0000000054 10.011 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+10.132994 [INFO ] MATRIX SYSLOG 0000000055 10.114 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=1141561 due_ticks=1527216 observed_ticks=2668777
+10.888291 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=5 sequence=477 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=10881220 now_ticks=10888287 irq_age_ticks=7067 expected_half_ticks=16666
+10.888363 [WARN ] mono microphone MDF status: irq_count=488 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+12.752563 [INFO ] MATRIX SYSLOG 0000000056 12.752 INFO  Cpu        cpu usage=85.7% active_ms=8579 idle_ms=1425 window_ms=10004 cadence_s=60 basis=executors
+12.769162 [INFO ] audio progress rate=96000 channels=1 encoded_frames=942080 errors=5 missing_capture_frames=3200 dropped_scalars=0
+12.973097 [INFO ] MATRIX SYSLOG 0000000064 12.941 WARN  Audio      microphone gap previous=598 current=600
+12.973272 [INFO ] MATRIX SYSLOG 0000000065 12.943 WARN  Audio      audio_gap reason=capture first_source_frame=956800 frames=1600 fill=zero_all_channels
+13.971549 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=6 sequence=660 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=13964553 now_ticks=13971545 irq_age_ticks=6992 expected_half_ticks=16666
+13.971620 [WARN ] mono microphone MDF status: irq_count=673 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+15.004905 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=7 sequence=720 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=14997886 now_ticks=15004901 irq_age_ticks=7015 expected_half_ticks=16666
+15.004977 [WARN ] mono microphone MDF status: irq_count=735 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+16.074020 [INFO ] MATRIX SYSLOG 0000000066 16.042 WARN  Audio      microphone gap previous=780 current=782
+16.074198 [INFO ] MATRIX SYSLOG 0000000067 16.044 WARN  Audio      audio_gap reason=capture first_source_frame=1248000 frames=1600 fill=zero_all_channels
+18.098557 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=8 sequence=904 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=18097886 now_ticks=18098553 irq_age_ticks=667 expected_half_ticks=16666
+18.098629 [WARN ] mono microphone MDF status: irq_count=921 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+18.130255 [INFO ] MATRIX SYSLOG 0000000068 18.117 WARN  Audio      audio_gap reason=capture first_source_frame=1444800 frames=1600 fill=zero_all_channels
+19.128664 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=9 sequence=963 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=19114553 now_ticks=19128660 irq_age_ticks=14107 expected_half_ticks=16666
+19.128736 [WARN ] mono microphone MDF status: irq_count=982 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+20.071347 [INFO ] MATRIX SYSLOG 0000000069 20.014 INFO  Radio      summary active=true soc=Some(80) battery_mv=3954 solar_mv=148 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776004 holdover_s=19 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+20.071653 [INFO ] MATRIX SYSLOG 0000000070 20.014 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+20.172443 [INFO ] MATRIX SYSLOG 0000000071 20.156 WARN  Audio      microphone gap previous=1023 current=1025
+20.178806 [INFO ] MATRIX SYSLOG 0000000072 20.158 WARN  Audio      audio_gap reason=capture first_source_frame=1636800 frames=1600 fill=zero_all_channels
+20.288531 [INFO ] MATRIX SYSLOG 0000000073 20.208 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=12683 due_ticks=17519954 observed_ticks=17532637
+21.188269 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=10 sequence=1085 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=21181220 now_ticks=21188265 irq_age_ticks=7045 expected_half_ticks=16666
+21.188341 [WARN ] mono microphone MDF status: irq_count=1106 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+22.772637 [INFO ] audio progress rate=96000 channels=1 encoded_frames=1882112 errors=10 missing_capture_frames=8000 dropped_scalars=0
+23.290236 [INFO ] MATRIX SYSLOG 0000000081 23.242 WARN  Audio      microphone gap previous=1206 current=1208
+23.290413 [INFO ] MATRIX SYSLOG 0000000082 23.244 WARN  Audio      audio_gap reason=capture first_source_frame=1929600 frames=1600 fill=zero_all_channels
+24.271545 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=11 sequence=1268 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=24264553 now_ticks=24271541 irq_age_ticks=6988 expected_half_ticks=16666
+24.271617 [WARN ] mono microphone MDF status: irq_count=1291 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+26.392451 [INFO ] MATRIX SYSLOG 0000000083 26.326 WARN  Audio      microphone gap previous=1389 current=1391
+26.397800 [INFO ] MATRIX SYSLOG 0000000084 26.328 WARN  Audio      audio_gap reason=capture first_source_frame=2222400 frames=1600 fill=zero_all_channels
+27.432131 [INFO ] MATRIX SYSLOG 0000000085 27.360 WARN  Audio      microphone gap previous=1451 current=1453
+27.432305 [INFO ] MATRIX SYSLOG 0000000086 27.363 WARN  Audio      audio_gap reason=capture first_source_frame=2321600 frames=1600 fill=zero_all_channels
+28.452652 [INFO ] MATRIX SYSLOG 0000000087 28.392 WARN  Audio      microphone gap previous=1513 current=1515
+28.452828 [INFO ] MATRIX SYSLOG 0000000088 28.394 WARN  Audio      audio_gap reason=capture first_source_frame=2420800 frames=1600 fill=zero_all_channels
+29.483348 [INFO ] MATRIX SYSLOG 0000000089 29.423 WARN  Audio      microphone gap previous=1575 current=1577
+29.503456 [INFO ] MATRIX SYSLOG 0000000090 29.425 WARN  Audio      audio_gap reason=capture first_source_frame=2520000 frames=1600 fill=zero_all_channels
+30.022691 [INFO ] MATRIX SYSLOG 0000000091 30.022 INFO  Radio      summary active=true soc=Some(85) battery_mv=4000 solar_mv=148 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776104 holdover_s=29 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+30.022997 [INFO ] MATRIX SYSLOG 0000000092 30.022 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+30.334476 [INFO ] MATRIX SYSLOG 0000000093 30.253 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=25059 due_ticks=25271095 observed_ticks=25296154
+31.471515 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=12 sequence=1698 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=31464553 now_ticks=31471511 irq_age_ticks=6958 expected_half_ticks=16666
+31.471587 [WARN ] mono microphone MDF status: irq_count=1723 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+32.614787 [INFO ] MATRIX SYSLOG 0000000094 32.509 WARN  Audio      microphone gap previous=1758 current=1760
+32.614961 [INFO ] MATRIX SYSLOG 0000000095 32.511 WARN  Audio      audio_gap reason=capture first_source_frame=2812800 frames=1600 fill=zero_all_channels
+32.787827 [INFO ] audio progress rate=96000 channels=1 encoded_frames=2840576 errors=12 missing_capture_frames=17600 dropped_scalars=0
+32.820874 [INFO ] MATRIX SYSLOG 0000000096 32.750 INFO  Cpu        cpu usage=86.7% active_ms=8671 idle_ms=1321 window_ms=9993 cadence_s=60 basis=executors
+32.821092 [INFO ] MATRIX SYSLOG 0000000097 32.787 INFO  Audio      audio health encoded_frames=2840576 backend_bytes=5111808 closed_files=0 dropped_scalars=0 errors=12 capture_restarts=0 missing_capture_frames=17600 timestamp_error_ticks=0 call_max_us=103962
+32.821354 [INFO ] MATRIX SYSLOG 0000000098 32.787 INFO  Audio      audio capture sequence=1777 origin_ticks=2747883 completed_ticks=32781220 nominal_clock_error_ticks=0 forwarded_packets=1765 backlog=2624
+32.821587 [INFO ] MATRIX SYSLOG 0000000099 32.788 INFO  Audio      audio timing codec_max_us=43452 write_max_us=66653 frame_budget_us=21333 backlog_max_samples=10112 source_capacity_samples=192000
+32.931396 [INFO ] MATRIX SYSLOG 0000000100 32.866 INFO  Storage    storage timing op=append calls=468 wait_max_us=5411 execution_max_us=66646 total_max_us=66647
+32.931597 [INFO ] MATRIX SYSLOG 0000000101 32.866 INFO  Storage    storage timing op=log_append calls=26 wait_max_us=19932 execution_max_us=19 total_max_us=19940
+32.931795 [INFO ] MATRIX SYSLOG 0000000102 32.866 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=5185 execution_max_us=19696 total_max_us=24881
+34.554930 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=13 sequence=1881 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=34547887 now_ticks=34554925 irq_age_ticks=7038 expected_half_ticks=16666
+34.555002 [WARN ] mono microphone MDF status: irq_count=1908 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+36.603650 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=14 sequence=2002 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=36597886 now_ticks=36603646 irq_age_ticks=5760 expected_half_ticks=16666
+36.603722 [WARN ] mono microphone MDF status: irq_count=2031 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+38.653773 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=15 sequence=2123 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=38647886 now_ticks=38653769 irq_age_ticks=5883 expected_half_ticks=16666
+38.653845 [WARN ] mono microphone MDF status: irq_count=2154 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+39.799655 [INFO ] MATRIX SYSLOG 0000000103 39.689 WARN  Audio      microphone gap previous=2183 current=2185
+39.804605 [INFO ] MATRIX SYSLOG 0000000104 39.691 WARN  Audio      audio_gap reason=capture first_source_frame=3492800 frames=1600 fill=zero_all_channels
+40.114733 [INFO ] MATRIX SYSLOG 0000000105 40.031 INFO  Radio      summary active=true soc=Some(100) battery_mv=4202 solar_mv=148 ext_dc_mv=187 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776204 holdover_s=39 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+40.115030 [INFO ] MATRIX SYSLOG 0000000106 40.031 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+40.319844 [INFO ] MATRIX SYSLOG 0000000107 40.319 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=14206 due_ticks=36589365 observed_ticks=36603571
+41.738219 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=16 sequence=2306 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=41731220 now_ticks=41738215 irq_age_ticks=6995 expected_half_ticks=16666
+41.738291 [WARN ] mono microphone MDF status: irq_count=2339 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+42.789843 [INFO ] MATRIX SYSLOG 0000000108 42.771 INFO  Cpu        cpu usage=86.0% active_ms=8626 idle_ms=1394 window_ms=10020 cadence_s=60 basis=executors
+42.793664 [INFO ] audio progress rate=96000 channels=1 encoded_frames=3786752 errors=16 missing_capture_frames=20800 dropped_scalars=0
+42.795333 [INFO ] MATRIX SYSLOG 0000000109 42.773 WARN  Audio      microphone gap previous=2366 current=2368
+42.795505 [INFO ] MATRIX SYSLOG 0000000110 42.775 WARN  Audio      audio_gap reason=capture first_source_frame=3785600 frames=1600 fill=zero_all_channels
+42.795721 [INFO ] MATRIX SYSLOG 0000000111 42.793 INFO  Audio      audio health encoded_frames=3786752 backend_bytes=6815744 closed_files=0 dropped_scalars=0 errors=16 capture_restarts=0 missing_capture_frames=20800 timestamp_error_ticks=0 call_max_us=97593
+42.795981 [INFO ] MATRIX SYSLOG 0000000112 42.793 INFO  Audio      audio capture sequence=2369 origin_ticks=2747883 completed_ticks=42781220 nominal_clock_error_ticks=0 forwarded_packets=2355 backlog=3648
+42.796213 [INFO ] MATRIX SYSLOG 0000000113 42.793 INFO  Audio      audio timing codec_max_us=41747 write_max_us=67183 frame_budget_us=21333 backlog_max_samples=8320 source_capacity_samples=192000
+42.899730 [INFO ] MATRIX SYSLOG 0000000114 42.899 INFO  Storage    storage timing op=append calls=465 wait_max_us=1520 execution_max_us=67176 total_max_us=67177
+42.899931 [INFO ] MATRIX SYSLOG 0000000115 42.899 INFO  Storage    storage timing op=log_append calls=14 wait_max_us=5303 execution_max_us=18 total_max_us=5308
+42.900132 [INFO ] MATRIX SYSLOG 0000000116 42.899 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=17559 total_max_us=17560
+44.821514 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=17 sequence=2489 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=44814553 now_ticks=44821510 irq_age_ticks=6957 expected_half_ticks=16666
+44.821586 [WARN ] mono microphone MDF status: irq_count=2524 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+45.908576 [INFO ] MATRIX SYSLOG 0000000117 45.860 WARN  Audio      microphone gap previous=2549 current=2551
+45.908752 [INFO ] MATRIX SYSLOG 0000000118 45.862 WARN  Audio      audio_gap reason=capture first_source_frame=4078400 frames=1600 fill=zero_all_channels
+46.951332 [INFO ] MATRIX SYSLOG 0000000119 46.882 WARN  Audio      microphone gap previous=2611 current=2613
+46.951508 [INFO ] MATRIX SYSLOG 0000000120 46.885 WARN  Audio      audio_gap reason=capture first_source_frame=4177600 frames=1600 fill=zero_all_channels
+47.915860 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=18 sequence=2673 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=47914553 now_ticks=47915856 irq_age_ticks=1303 expected_half_ticks=16666
+47.915933 [WARN ] mono microphone MDF status: irq_count=2710 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+47.982971 [INFO ] MATRIX SYSLOG 0000000121 47.933 WARN  Audio      audio_gap reason=capture first_source_frame=4275200 frames=1600 fill=zero_all_channels
+48.942103 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=19 sequence=2732 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=48931220 now_ticks=48942099 irq_age_ticks=10879 expected_half_ticks=16666
+48.942175 [WARN ] mono microphone MDF status: irq_count=2771 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+50.036795 [INFO ] MATRIX SYSLOG 0000000122 49.974 WARN  Audio      microphone gap previous=2792 current=2794
+50.036971 [INFO ] MATRIX SYSLOG 0000000123 49.976 WARN  Audio      audio_gap reason=capture first_source_frame=4467200 frames=1600 fill=zero_all_channels
+50.037189 [INFO ] MATRIX SYSLOG 0000000124 50.032 INFO  Radio      summary active=true soc=Some(88) battery_mv=4038 solar_mv=148 ext_dc_mv=194 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776305 holdover_s=49 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+50.037493 [INFO ] MATRIX SYSLOG 0000000125 50.032 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+50.451362 [INFO ] MATRIX SYSLOG 0000000126 50.402 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=12560 due_ticks=45153564 observed_ticks=45166124
+51.004871 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=20 sequence=2854 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=50997886 now_ticks=51004867 irq_age_ticks=6981 expected_half_ticks=16666
+51.004943 [WARN ] mono microphone MDF status: irq_count=2895 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+52.038159 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=21 sequence=2914 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=52031220 now_ticks=52038155 irq_age_ticks=6935 expected_half_ticks=16666
+52.038231 [WARN ] mono microphone MDF status: irq_count=2957 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+52.803914 [INFO ] audio progress rate=96000 channels=1 encoded_frames=4732928 errors=21 missing_capture_frames=25600 dropped_scalars=0
+52.819204 [INFO ] MATRIX SYSLOG 0000000127 52.749 INFO  Cpu        cpu usage=85.3% active_ms=8514 idle_ms=1463 window_ms=9977 cadence_s=60 basis=executors
+52.819420 [INFO ] MATRIX SYSLOG 0000000128 52.803 INFO  Audio      audio health encoded_frames=4732928 backend_bytes=8519680 closed_files=0 dropped_scalars=0 errors=21 capture_restarts=0 missing_capture_frames=25600 timestamp_error_ticks=0 call_max_us=88425
+52.819673 [INFO ] MATRIX SYSLOG 0000000129 52.804 INFO  Audio      audio capture sequence=2960 origin_ticks=2747883 completed_ticks=52797886 nominal_clock_error_ticks=0 forwarded_packets=2942 backlog=3072
+52.819905 [INFO ] MATRIX SYSLOG 0000000130 52.804 INFO  Audio      audio timing codec_max_us=39273 write_max_us=61323 frame_budget_us=21333 backlog_max_samples=7936 source_capacity_samples=192000
+53.031237 [INFO ] MATRIX SYSLOG 0000000131 52.965 INFO  Storage    storage timing op=append calls=463 wait_max_us=8133 execution_max_us=61316 total_max_us=61318
+53.031438 [INFO ] MATRIX SYSLOG 0000000132 52.966 INFO  Storage    storage timing op=log_append calls=17 wait_max_us=4049 execution_max_us=15 total_max_us=4061
+53.031634 [INFO ] MATRIX SYSLOG 0000000133 52.966 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=20673 total_max_us=20674
+53.152404 [INFO ] MATRIX SYSLOG 0000000134 53.073 WARN  Audio      microphone gap previous=2974 current=2976
+53.152578 [INFO ] MATRIX SYSLOG 0000000135 53.075 WARN  Audio      audio_gap reason=capture first_source_frame=4758400 frames=1600 fill=zero_all_channels
+54.095844 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=22 sequence=3035 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=54081220 now_ticks=54095840 irq_age_ticks=14620 expected_half_ticks=16666
+54.095917 [WARN ] mono microphone MDF status: irq_count=3080 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+55.119498 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=23 sequence=3095 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=55114553 now_ticks=55119494 irq_age_ticks=4941 expected_half_ticks=16666
+55.119570 [WARN ] mono microphone MDF status: irq_count=3142 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+57.281351 [INFO ] MATRIX SYSLOG 0000000136 57.173 WARN  Audio      microphone gap previous=3216 current=3218
+57.281527 [INFO ] MATRIX SYSLOG 0000000137 57.175 WARN  Audio      audio_gap reason=capture first_source_frame=5145600 frames=1600 fill=zero_all_channels
+59.229562 [INFO ] MATRIX SYSLOG 0000000138 59.226 WARN  Audio      microphone gap previous=3339 current=3341
+59.229737 [INFO ] MATRIX SYSLOG 0000000139 59.228 WARN  Audio      audio_gap reason=capture first_source_frame=5342400 frames=1600 fill=zero_all_channels
+60.036818 [INFO ] MATRIX SYSLOG 0000000140 60.034 INFO  Radio      summary active=true soc=Some(100) battery_mv=4206 solar_mv=148 ext_dc_mv=194 source=Usb charging=true time=Degraded uncertainty_us=9223372036854776405 holdover_s=59 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+60.037123 [INFO ] MATRIX SYSLOG 0000000141 60.034 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+60.367948 [INFO ] MATRIX SYSLOG 0000000142 60.259 WARN  Audio      microphone gap previous=3401 current=3403
+60.368124 [INFO ] MATRIX SYSLOG 0000000143 60.261 WARN  Audio      audio_gap reason=capture first_source_frame=5441600 frames=1600 fill=zero_all_channels
+60.468813 [INFO ] MATRIX SYSLOG 0000000144 60.419 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=12776 due_ticks=53719957 observed_ticks=53732733
+61.288212 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=24 sequence=3463 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=61281220 now_ticks=61288208 irq_age_ticks=6988 expected_half_ticks=16666
+61.288285 [WARN ] mono microphone MDF status: irq_count=3512 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+62.431360 [INFO ] MATRIX SYSLOG 0000000145 62.323 WARN  Audio      microphone gap previous=3523 current=3525
+62.431532 [INFO ] MATRIX SYSLOG 0000000146 62.325 WARN  Audio      audio_gap reason=capture first_source_frame=5636800 frames=1600 fill=zero_all_channels
+62.941123 [INFO ] MATRIX SYSLOG 0000000155 62.901 INFO  Time       time status=Degraded source=Laboratory uncertainty_us=9223372036854776435 calibrated_ppb=0 observed_ppb=None tracking_updates=0 phase_slew_ppb=0 locked=false samples=1 holdover_s=62 warning=false accepted=1 rejected=0 last_residual_us=None last_pps_ticks=Some(2906)
+63.041428 [INFO ] MATRIX SYSLOG 0000000156 62.999 INFO  Storage    storage timing op=append calls=467 wait_max_us=2 execution_max_us=66758 total_max_us=66760
+63.099027 [INFO ] MATRIX SYSLOG 0000000157 62.999 INFO  Storage    storage timing op=log_append calls=25 wait_max_us=3787 execution_max_us=17 total_max_us=3795
+63.099223 [INFO ] MATRIX SYSLOG 0000000158 62.999 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=1 execution_max_us=11271 total_max_us=11272
+63.350126 [WARN ] mono microphone DMA notification gap: interrupt_delta=3 missed=2 count=25 sequence=3584 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=63347886 now_ticks=63350122 irq_age_ticks=2236 expected_half_ticks=16666
+63.350198 [WARN ] mono microphone MDF status: irq_count=3636 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+63.666429 [INFO ] audio rotation rate=96000 channels=1 dropped=0
+63.720014 [INFO ] MATRIX SYSLOG 0000000159 63.666 INFO  Audio      audio rotated samples=1024 dropped=0
+65.403496 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=26 sequence=3705 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=65397886 now_ticks=65403492 irq_age_ticks=5606 expected_half_ticks=16666
+65.403569 [WARN ] mono microphone MDF status: irq_count=3759 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+66.034154 [INFO ] MATRIX SYSLOG 0000000160 66.002 INFO  Storage    storage sd id=2 op=rewrite start_ticks=63645087 end_ticks=63659031 wait_us=1 execution_us=13948 ok=true dir_calls=0 dir_us=0
+66.034391 [INFO ] MATRIX SYSLOG 0000000161 66.002 INFO  Storage    storage sd_io id=2 phase=file rw=read calls=2 sectors=2 single=2 err=0 us=2860 poll_us=50 max_us=2055 lba=2088995 blocks=1 max_poll_us=16 seq=0
+66.034624 [INFO ] MATRIX SYSLOG 0000000162 66.002 INFO  Storage    storage sd_io id=2 phase=file rw=write calls=4 sectors=6 single=3 err=0 us=9463 poll_us=5578 max_us=2974 lba=2068480 blocks=1 max_poll_us=2136 seq=1
+67.067728 [INFO ] MATRIX SYSLOG 0000000163 67.005 INFO  Storage    storage sd id=3 op=close_ref start_ticks=63659057 end_ticks=63666121 wait_us=1 execution_us=7068 ok=true dir_calls=0 dir_us=0
+67.067958 [INFO ] MATRIX SYSLOG 0000000164 67.005 INFO  Storage    storage sd_io id=3 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=6410 poll_us=3867 max_us=3469 lba=2068736 blocks=1 max_poll_us=1962 seq=1
+67.473081 [INFO ] MATRIX SYSLOG 0000000165 67.456 WARN  Audio      microphone gap previous=3826 current=3828
+67.473254 [INFO ] MATRIX SYSLOG 0000000166 67.458 WARN  Audio      audio_gap reason=capture first_source_frame=6121600 frames=1600 fill=zero_all_channels
+68.100872 [INFO ] MATRIX SYSLOG 0000000167 68.005 INFO  Storage    storage sd id=4 op=open_ref start_ticks=63666905 end_ticks=63671589 wait_us=1 execution_us=4688 ok=true dir_calls=0 dir_us=0
+68.101101 [INFO ] MATRIX SYSLOG 0000000168 68.005 INFO  Storage    storage sd_io id=4 phase=file rw=write calls=1 sectors=1 single=1 err=0 us=3308 poll_us=1277 max_us=3308 lba=2068480 blocks=1 max_poll_us=1261 seq=1
+69.554493 [INFO ] MATRIX SYSLOG 0000000169 69.506 WARN  Audio      microphone gap previous=3949 current=3951
+69.554669 [INFO ] MATRIX SYSLOG 0000000170 69.508 WARN  Audio      audio_gap reason=capture first_source_frame=6318400 frames=1600 fill=zero_all_channels
+70.070941 [INFO ] MATRIX SYSLOG 0000000171 70.035 INFO  Radio      summary active=true soc=Some(100) battery_mv=4202 solar_mv=148 ext_dc_mv=187 source=Usb charging=false time=Degraded uncertainty_us=9223372036854776506 holdover_s=69 radio=Sleeping tx=0 rx=0 misses=0 errors=0 storage_flags=0
+70.071247 [INFO ] MATRIX SYSLOG 0000000172 70.035 INFO  Radio      summary2 gps_state=Off gps_rail_powered=false gps_tracking=false calibration_complete=false reacq_attempts=0 fixes=0 pps=0 pps_timeouts=0 uart_errors=0 location_valid=false lat_e7=0 lon_e7=0 hdop=None audio_losses=0 log_drops=2 log_truncated=12 log_failures=0 radio_conflicts=0 radio_queue_drops=0
+70.596794 [INFO ] MATRIX SYSLOG 0000000173 70.484 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=31574 due_ticks=65371832 observed_ticks=65403406
+71.554942 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=27 sequence=4072 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=71547886 now_ticks=71554938 irq_age_ticks=7052 expected_half_ticks=16666
+71.555014 [WARN ] mono microphone MDF status: irq_count=4128 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+72.588110 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=28 sequence=4132 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=72581220 now_ticks=72588106 irq_age_ticks=6886 expected_half_ticks=16666
+72.588182 [WARN ] mono microphone MDF status: irq_count=4190 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+72.767127 [INFO ] MATRIX SYSLOG 0000000174 72.749 INFO  Cpu        cpu usage=85.7% active_ms=8576 idle_ms=1420 window_ms=9996 cadence_s=60 basis=executors
+72.830930 [INFO ] audio progress rate=96000 channels=1 encoded_frames=6632448 errors=28 missing_capture_frames=36800 dropped_scalars=0
+72.867951 [INFO ] MATRIX SYSLOG 0000000175 72.830 INFO  Audio      audio health encoded_frames=6632448 backend_bytes=11929379 closed_files=1 dropped_scalars=0 errors=28 capture_restarts=0 missing_capture_frames=36800 timestamp_error_ticks=0 call_max_us=95468
+72.868212 [INFO ] MATRIX SYSLOG 0000000176 72.831 INFO  Audio      audio capture sequence=4146 origin_ticks=2747883 completed_ticks=72814553 nominal_clock_error_ticks=0 forwarded_packets=4121 backlog=1152
+72.868444 [INFO ] MATRIX SYSLOG 0000000177 72.831 INFO  Audio      audio timing codec_max_us=41828 write_max_us=66616 frame_budget_us=21333 backlog_max_samples=8256 source_capacity_samples=192000
+73.072016 [INFO ] MATRIX SYSLOG 0000000178 73.019 INFO  Storage    storage timing op=open_ref calls=1 wait_max_us=1 execution_max_us=4688 total_max_us=4689
+73.072216 [INFO ] MATRIX SYSLOG 0000000179 73.019 INFO  Storage    storage timing op=append calls=464 wait_max_us=2 execution_max_us=66608 total_max_us=66610
+73.072417 [INFO ] MATRIX SYSLOG 0000000180 73.019 INFO  Storage    storage timing op=rewrite calls=1 wait_max_us=1 execution_max_us=13948 total_max_us=13949
+73.072612 [INFO ] MATRIX SYSLOG 0000000181 73.020 INFO  Storage    storage timing op=close_ref calls=1 wait_max_us=1 execution_max_us=7068 total_max_us=7069
+73.072815 [INFO ] MATRIX SYSLOG 0000000182 73.020 INFO  Storage    storage timing op=log_append calls=22 wait_max_us=57400 execution_max_us=19 total_max_us=57410
+73.073018 [INFO ] MATRIX SYSLOG 0000000183 73.020 INFO  Storage    storage timing op=log_checkpoint calls=1 wait_max_us=2 execution_max_us=8501 total_max_us=8503
+73.733756 [INFO ] MATRIX SYSLOG 0000000184 73.625 WARN  Audio      microphone gap previous=4192 current=4194
+73.733932 [INFO ] MATRIX SYSLOG 0000000185 73.627 WARN  Audio      audio_gap reason=capture first_source_frame=6707200 frames=1600 fill=zero_all_channels
+74.648421 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=29 sequence=4254 half=0 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=74647886 now_ticks=74648417 irq_age_ticks=531 expected_half_ticks=16666
+74.648493 [WARN ] mono microphone MDF status: irq_count=4314 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+75.674856 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=30 sequence=4313 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=75664553 now_ticks=75674852 irq_age_ticks=10299 expected_half_ticks=16666
+75.674928 [WARN ] mono microphone MDF status: irq_count=4375 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+76.703977 [WARN ] mono microphone DMA notification gap: interrupt_delta=2 missed=1 count=31 sequence=4373 half=1 buffer_samples=3200 half_samples=1600 buffer_bytes=12800 half_bytes=6400 last_irq_ticks=76697886 now_ticks=76703973 irq_age_ticks=6087 expected_half_ticks=16666
+76.704049 [WARN ] mono microphone MDF status: irq_count=4437 status=0x00000000 doverr=false sat=false ckab=false rfovr=false
+77.786950 [INFO ] U5 MATRIX BUFFER producer_peak_scalars=10752 capacity_scalars=192000
+77.852799 [INFO ] MATRIX SYSLOG 0000000186 77.786 INFO  Audio      audio stopped losses=0
+80.577427 [INFO ] MATRIX SYSLOG 0000000192 80.576 INFO  Radio      radio timing_totals init=1 prepare=0 tx=0 rx=0 recover=0 sleep=1 wake=0 cancelled=0 lost=0 observer_late_us=34976 due_ticks=76668918 observed_ticks=76703894
+80.799276 [INFO ] U5 MATRIX COMPLETE errors=31 losses=0 capture_restarts=0 missing_capture_frames=38400 encoded_frames=7095296 closed_files=2 backend_bytes=12778964 flags=0
+81.099677 [INFO ] MATRIX SYSLOG 0000000193 81.034 INFO  Storage    storage sd id=6 op=close_ref start_ticks=77781258 end_ticks=77786902 wait_us=2 execution_us=5648 ok=true dir_calls=0 dir_us=0
+81.099899 [INFO ] MATRIX SYSLOG 0000000194 81.035 INFO  Storage    storage sd_io id=6 phase=file rw=write calls=2 sectors=2 single=2 err=0 us=4988 poll_us=2214 max_us=3185 lba=2089216 blocks=1 max_poll_us=1143 seq=1
+82.846769 [INFO ] MATRIX SYSLOG 0000000195 82.748 INFO  Cpu        cpu usage=44.1% active_ms=4417 idle_ms=5581 window_ms=9998 cadence_s=60 basis=executors

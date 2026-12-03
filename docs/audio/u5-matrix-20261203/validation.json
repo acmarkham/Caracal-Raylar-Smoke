@@ -1,0 +1,21 @@
+{
+  "host_checks": "passed",
+  "rust_tests": {
+    "aardwolf_and_audio_recorder": 52,
+    "aardwolf_l4_profile": 31
+  },
+  "python_tests": {
+    "matrix_measurements_and_flash_page_reconstruction": 5,
+    "readback_sizes_pair_counts_and_declared_discontinuity": 3
+  },
+  "release_builds": {"u5": "passed", "l4": "passed"},
+  "production_build_manifest": "production-build.json",
+  "commands": [
+    "rtk cargo test -p raylar-audio-recorder-service -p aardwolf --lib --target x86_64-pc-windows-msvc --locked --offline",
+    "rtk cargo test -p aardwolf --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline",
+    "rtk proxy python scripts/test_u5_audio_matrix.py",
+    "rtk proxy python scripts/test_u5_audio_matrix_readback.py",
+    "rtk proxy python scripts/build_aardwolf.py --offline",
+    "rtk git diff --check"
+  ]
+}

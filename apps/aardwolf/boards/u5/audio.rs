@@ -79,6 +79,8 @@ pub static CAPTURE_MISSING_FRAMES: AtomicU32 = AtomicU32::new(0);
 pub static AUDIO_FRAMES_ENCODED: AtomicU32 = AtomicU32::new(0);
 pub static AUDIO_WARNING: AtomicBool = AtomicBool::new(false);
 static AUDIO_PROGRESS_MS: AtomicU32 = AtomicU32::new(0);
+#[cfg(feature = "bench-u5-matrix")]
+static MATRIX_PEAK_BACKLOG: AtomicU32 = AtomicU32::new(0);
 pub fn recording_warning() -> bool {
     AUDIO_WARNING.load(Ordering::Relaxed)
         || (recording_active()
@@ -324,6 +326,10 @@ async fn forward_task(log: Log) -> ! {
                 AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
             }
             Ok(packet) => {
+                #[cfg(feature = "bench-u5-matrix")]
+                if RECORDING.load(Ordering::Relaxed) {
+                    MATRIX_PEAK_BACKLOG.fetch_max(AUDIO.maximum_reader_backlog() as u32, Ordering::Relaxed);
+                }
                 if packet.missing_frames != 0 {
                     let _ = log_warn!(log,"audio_gap reason=capture first_source_frame={} frames={} fill=zero_all_channels",packet.first_frame-packet.missing_frames,packet.missing_frames);
                 }
@@ -411,6 +417,8 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             }
         }
         let mut metrics = health::Metrics::new();
+        #[cfg(feature = "bench-u5-matrix")]
+        let matrix_started = Instant::now();
         loop {
             let call_started = Instant::now();
             match recorder
@@ -459,6 +467,10 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             if !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed() {
                 break;
             }
+            #[cfg(feature = "bench-u5-matrix")]
+            if matrix_started.elapsed().as_secs() >= u64::from(super::configuration::matrix_profile()[5]) {
+                break;
+            }
         }
         RECORDING.store(false, Ordering::Relaxed);
         if let Err(error) = recorder.stop().await {
@@ -477,6 +489,20 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             "audio stopped losses={}",
             AUDIO_LOSSES.load(Ordering::Relaxed)
         );
+        #[cfg(feature = "bench-u5-matrix")]
+        {
+            MICROPHONES.set_enabled(false);
+            defmt::info!("U5 MATRIX BUFFER producer_peak_scalars={} capacity_scalars={}", MATRIX_PEAK_BACKLOG.load(Ordering::Relaxed), CAPACITY);
+            Timer::after_secs(3).await; // Drain the normal syslog/checkpoint path.
+            defmt::info!("U5 MATRIX COMPLETE errors={} losses={} capture_restarts={} missing_capture_frames={} encoded_frames={} closed_files={} backend_bytes={} flags={}",
+                AUDIO_ERRORS.load(Ordering::Relaxed), AUDIO_LOSSES.load(Ordering::Relaxed),
+                CAPTURE_RESTARTS.load(Ordering::Relaxed), CAPTURE_MISSING_FRAMES.load(Ordering::Relaxed),
+                AUDIO_FRAMES_ENCODED.load(Ordering::Relaxed),
+                crate::storage::AUDIO_FILES_CLOSED.load(Ordering::Relaxed),
+                crate::storage::AUDIO_BACKEND_BYTES.load(Ordering::Relaxed),
+                STORAGE_FLAGS.load(Ordering::Relaxed));
+            common::pending_forever().await;
+        }
     }
 }
 

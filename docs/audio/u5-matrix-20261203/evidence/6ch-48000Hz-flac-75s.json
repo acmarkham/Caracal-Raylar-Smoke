@@ -1,0 +1,167 @@
+{
+  "name": "6ch-48000Hz-flac-75s",
+  "started_utc": "2026-12-03T15:16:41.832261+00:00",
+  "rate_hz": 48000,
+  "channels": 6,
+  "format": "flac",
+  "requested_seconds": 75,
+  "elf_sha256": "90913cf8c4ab1bc2a46ea1299e8d26d384e0fcb1da8a4ad54b8cd264d404f872",
+  "parameter_file_offset": 394104,
+  "command": [
+    "probe-rs",
+    "run",
+    "--chip",
+    "STM32U595VJ",
+    "--probe",
+    "0483:374b:0667FF505277504867014435",
+    "--speed",
+    "8000",
+    "--verify",
+    "--preverify",
+    "--non-interactive",
+    "--no-catch-reset",
+    "--disable-progressbars",
+    "--no-location",
+    "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-48000Hz-flac-75s.elf"
+  ],
+  "setup_commands": [],
+  "elapsed_host_seconds": 159.56300000008196,
+  "policy_admitted": false,
+  "completed": true,
+  "clean": false,
+  "rotations": 1,
+  "rtt_rotation_markers": 1,
+  "completion": {
+    "errors": 0,
+    "losses": 19828482,
+    "capture_restarts": 0,
+    "missing_capture_frames": 0,
+    "encoded_frames": 3564973,
+    "closed_files": 4,
+    "backend_bytes": 5042833,
+    "flags": 0
+  },
+  "cpu_percent_samples": [
+    98.3,
+    98.4
+  ],
+  "cpu_mean_percent": 98.40071967614574,
+  "recording_started_uptime_s": 2.675,
+  "recording_stopped_uptime_s": 77.737,
+  "cpu_max_percent": 98.4,
+  "backlog_max_scalars": 192000,
+  "source_capacity_scalars": 192000,
+  "producer_peak_scalars": 192000,
+  "backlog_max_percent": 100.0,
+  "codec_max_us": 77169,
+  "write_max_us": 70728,
+  "open_max_us": 0,
+  "finish_max_us": 44850,
+  "radio_last": {
+    "battery_mv": 4206,
+    "solar_mv": 148,
+    "ext_dc_mv": 187,
+    "uncertainty_us": 9223372036854776605,
+    "holdover_s": 79,
+    "tx": 0,
+    "rx": 0,
+    "misses": 0,
+    "errors": 0,
+    "storage_flags": 0
+  },
+  "logging_last": {
+    "reacq_attempts": 0,
+    "fixes": 0,
+    "pps": 0,
+    "pps_timeouts": 0,
+    "uart_errors": 0,
+    "lat_e7": 0,
+    "lon_e7": 0,
+    "audio_losses": 19828482,
+    "log_drops": 2,
+    "log_truncated": 12,
+    "log_failures": 0,
+    "radio_conflicts": 0,
+    "radio_queue_drops": 0
+  },
+  "log_drops_increase": 0,
+  "health": [
+    {
+      "encoded_frames": 1886208,
+      "backend_bytes": 2752512,
+      "closed_files": 0,
+      "dropped_scalars": 10356864,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 100726
+    },
+    {
+      "encoded_frames": 2848768,
+      "backend_bytes": 4079616,
+      "closed_files": 0,
+      "dropped_scalars": 15784320,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 81453
+    }
+  ],
+  "timing": [
+    {
+      "codec_max_us": 65491,
+      "write_max_us": 70728,
+      "frame_budget_us": 21333,
+      "backlog_max_samples": 192000,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 77169,
+      "write_max_us": 61021,
+      "frame_budget_us": 21333,
+      "backlog_max_samples": 192000,
+      "source_capacity_samples": 192000
+    }
+  ],
+  "lifecycle": [
+    {
+      "open_max_us": 0,
+      "finish_max_us": 44850,
+      "final_ref_max_us": 409,
+      "backlog_before": 192000,
+      "backlog_after": 192000,
+      "first_sample_ticks": 0,
+      "first_source_frame": 0
+    }
+  ],
+  "faults": [],
+  "flash_parameters": [
+    1429556568,
+    1112556337,
+    48000,
+    6,
+    0,
+    75,
+    2271560481,
+    271136839
+  ],
+  "backlog_max_ms": 666.6666666666666,
+  "source_retention_ms": 666.6666666666666,
+  "recording_wall_seconds": 75.062,
+  "backend_KiB_per_second": 65.60765236154779,
+  "audio_errors": 0,
+  "missing_capture_frames": 0,
+  "reader_dropped_scalars": 19828482,
+  "capture_restarts": 0,
+  "storage_flags": 0,
+  "scheduling_assessment": "Failed",
+  "encoding_description": "MIC1 FLAC + five CRCL channels",
+  "sd_paths": [
+    "/1797130800/aud_1797133804.flac",
+    "/1797130800/aud_1797133804.CRCL",
+    "/1797130800/aud_1797133864.flac",
+    "/1797130800/aud_1797133864.CRCL"
+  ]
+}

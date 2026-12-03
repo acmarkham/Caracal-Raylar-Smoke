@@ -27,6 +27,18 @@ struct Loaded {
 }
 static SETTINGS: Watch<CriticalSectionRawMutex, Loaded, 1> = Watch::new();
 
+// The runner patches this unique, fixed-size flash record in a frozen ELF.
+// Volatile reads prevent constant folding; production images omit the override.
+#[cfg(feature = "bench-u5-matrix")]
+#[used]
+#[unsafe(no_mangle)]
+static U5_MATRIX_PROFILE: [u32; 8] = [0x55354d58, 0x42504331, 16000, 1, 0, 125, 0x87654321, 0x10293847];
+
+#[cfg(feature = "bench-u5-matrix")]
+pub fn matrix_profile() -> [u32; 8] {
+    unsafe { core::ptr::read_volatile(&U5_MATRIX_PROFILE) }
+}
+
 pub fn settings() -> Settings {
     SETTINGS
         .try_get()
@@ -107,8 +119,27 @@ pub async fn load(
         }
     };
     let selected = apply(input, &mut journal);
-    JOURNAL
+    let schedule = JOURNAL
         .init(journal.freeze(selected))
         .schedule(&aardwolf::rpc::registry())
-        .expect("validated committed flash schedule")
+        .expect("validated committed flash schedule");
+    #[cfg(feature = "bench-u5-matrix")]
+    {
+        use raylar_audio_recorder_service::rpc::RecordingFormat;
+        use raylar_config_service::Validator;
+        let p = matrix_profile();
+        let mut loaded = SETTINGS.try_get().unwrap();
+        loaded.settings.audio.enabled = true;
+        loaded.settings.audio.sampling_rate_hz = p[2];
+        loaded.settings.audio.channel_count = p[3] as u8;
+        loaded.settings.recording.format = if p[4] == 0 { RecordingFormat::Flac } else { RecordingFormat::Wav };
+        let admitted = Capabilities::U5.validate(&loaded.settings.snapshot()).is_ok();
+        loaded.schedule_enabled = true; // Start immediately, without a minute alignment wait.
+        SETTINGS.sender().send(loaded);
+        defmt::info!("U5 MATRIX PROFILE rate={} channels={} format={} seconds={} policy_admitted={}",p[2],p[3],p[4],p[5],admitted);
+        let _ = schedule;
+        return None; // Retain the stored schedule, but do not dispatch it in the laboratory.
+    }
+    #[cfg(not(feature = "bench-u5-matrix"))]
+    schedule
 }

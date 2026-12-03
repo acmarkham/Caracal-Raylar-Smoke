@@ -1,0 +1,246 @@
+{
+  "name": "6ch-08000Hz-wav-75s",
+  "started_utc": "2026-12-03T14:58:39.502083+00:00",
+  "rate_hz": 8000,
+  "channels": 6,
+  "format": "wav",
+  "requested_seconds": 75,
+  "elf_sha256": "220144f394752a93465e2db7f937130e7e48bc52d6a97d02a2f9475ce33a43c8",
+  "parameter_file_offset": 394104,
+  "command": [
+    "probe-rs",
+    "attach",
+    "--chip",
+    "STM32U595VJ",
+    "--probe",
+    "0483:374b:0667FF505277504867014435",
+    "--speed",
+    "8000",
+    "--non-interactive",
+    "--no-catch-reset",
+    "--no-location",
+    "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-08000Hz-wav-75s.elf"
+  ],
+  "setup_commands": [
+    [
+      "probe-rs",
+      "download",
+      "--chip",
+      "STM32U595VJ",
+      "--probe",
+      "0483:374b:0667FF505277504867014435",
+      "--speed",
+      "8000",
+      "--binary-format",
+      "bin",
+      "--base-address",
+      "0x8060000",
+      "--verify",
+      "--disable-progressbars",
+      "docs\\audio\\u5-matrix-20261203\\evidence\\6ch-08000Hz-wav-75s.parameter-page.bin"
+    ],
+    [
+      "probe-rs",
+      "reset",
+      "--chip",
+      "STM32U595VJ",
+      "--probe",
+      "0483:374b:0667FF505277504867014435",
+      "--speed",
+      "8000"
+    ]
+  ],
+  "elapsed_host_seconds": 83.73499999998603,
+  "policy_admitted": true,
+  "completed": true,
+  "clean": true,
+  "rotations": 1,
+  "completion": {
+    "errors": 0,
+    "losses": 0,
+    "capture_restarts": 0,
+    "missing_capture_frames": 0,
+    "encoded_frames": 599795,
+    "closed_files": 4,
+    "backend_bytes": 3552398,
+    "flags": 0
+  },
+  "cpu_percent_samples": [
+    80.8,
+    81.0,
+    81.0,
+    81.5
+  ],
+  "cpu_mean_percent": 81.12223248383796,
+  "recording_started_uptime_s": 2.73,
+  "recording_stopped_uptime_s": 77.965,
+  "cpu_max_percent": 81.5,
+  "backlog_max_scalars": 14400,
+  "source_capacity_scalars": 192000,
+  "producer_peak_scalars": 14400,
+  "backlog_max_percent": 7.5,
+  "codec_max_us": 67431,
+  "write_max_us": 99418,
+  "open_max_us": 41477,
+  "finish_max_us": 194522,
+  "health": [
+    {
+      "encoded_frames": 159744,
+      "backend_bytes": 819200,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 150476
+    },
+    {
+      "encoded_frames": 240640,
+      "backend_bytes": 1261568,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 159994
+    },
+    {
+      "encoded_frames": 401408,
+      "backend_bytes": 2228224,
+      "closed_files": 0,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 156983
+    },
+    {
+      "encoded_frames": 481011,
+      "backend_bytes": 2735283,
+      "closed_files": 2,
+      "dropped_scalars": 0,
+      "errors": 0,
+      "capture_restarts": 0,
+      "missing_capture_frames": 0,
+      "timestamp_error_ticks": 0,
+      "call_max_us": 196339
+    }
+  ],
+  "timing": [
+    {
+      "codec_max_us": 65580,
+      "write_max_us": 92818,
+      "frame_budget_us": 128000,
+      "backlog_max_samples": 6624,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 66930,
+      "write_max_us": 92678,
+      "frame_budget_us": 128000,
+      "backlog_max_samples": 6720,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 67431,
+      "write_max_us": 92253,
+      "frame_budget_us": 128000,
+      "backlog_max_samples": 7104,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 65755,
+      "write_max_us": 60531,
+      "frame_budget_us": 128000,
+      "backlog_max_samples": 7278,
+      "source_capacity_samples": 192000
+    },
+    {
+      "codec_max_us": 65918,
+      "write_max_us": 99418,
+      "frame_budget_us": 128000,
+      "backlog_max_samples": 6606,
+      "source_capacity_samples": 192000
+    }
+  ],
+  "lifecycle": [
+    {
+      "open_max_us": 41477,
+      "finish_max_us": 149808,
+      "final_ref_max_us": 2,
+      "backlog_before": 1134,
+      "backlog_after": 7278,
+      "first_sample_ticks": 62723184,
+      "first_source_frame": 479987
+    },
+    {
+      "open_max_us": 0,
+      "finish_max_us": 194522,
+      "final_ref_max_us": 2,
+      "backlog_before": 1230,
+      "backlog_after": 10830,
+      "first_sample_ticks": 0,
+      "first_source_frame": 0
+    }
+  ],
+  "faults": [],
+  "rtt_rotation_markers": 1,
+  "radio_last": {
+    "battery_mv": 3754,
+    "solar_mv": 148,
+    "ext_dc_mv": 194,
+    "uncertainty_us": 9223372036854776605,
+    "holdover_s": 79,
+    "tx": 0,
+    "rx": 0,
+    "misses": 0,
+    "errors": 0,
+    "storage_flags": 0
+  },
+  "logging_last": {
+    "reacq_attempts": 0,
+    "fixes": 0,
+    "pps": 0,
+    "pps_timeouts": 0,
+    "uart_errors": 0,
+    "lat_e7": 0,
+    "lon_e7": 0,
+    "audio_losses": 0,
+    "log_drops": 2,
+    "log_truncated": 12,
+    "log_failures": 0,
+    "radio_conflicts": 0,
+    "radio_queue_drops": 0
+  },
+  "log_drops_increase": 0,
+  "flash_parameters": [
+    1429556568,
+    1112556337,
+    8000,
+    6,
+    1,
+    75,
+    2271560481,
+    271136839
+  ],
+  "backlog_max_ms": 300.0,
+  "source_retention_ms": 4000.0,
+  "backend_KiB_per_second": 46.11070209177909,
+  "audio_errors": 0,
+  "missing_capture_frames": 0,
+  "reader_dropped_scalars": 0,
+  "capture_restarts": 0,
+  "storage_flags": 0,
+  "scheduling_assessment": "Limited CPU reserve; short check passed",
+  "encoding_description": "MIC1 WAV + five CRCL channels",
+  "recording_wall_seconds": 75.235,
+  "sd_paths": [
+    "/1806958800/aud_1806959464.wav",
+    "/1806958800/aud_1806959464.CRCL",
+    "/1806958800/aud_1806959524.wav",
+    "/1806958800/aud_1806959524.CRCL"
+  ]
+}

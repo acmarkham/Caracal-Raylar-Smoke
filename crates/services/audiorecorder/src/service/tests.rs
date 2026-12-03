@@ -272,6 +272,7 @@ fn recorder_owns_rotation_at_an_exact_sample_boundary() {
     let progress = block_on(recorder.record_next()).unwrap();
 
     assert_eq!(progress.pcm_samples, 4);
+    assert_eq!(progress.encoded_frames, 4); // WAV must keep the application health watchdog alive.
     assert!(progress.rotated);
     assert_eq!(recorder.storage().finishes, 1);
     assert_eq!(recorder.storage().layouts, [StorageLayout::DailyFolders; 2]);

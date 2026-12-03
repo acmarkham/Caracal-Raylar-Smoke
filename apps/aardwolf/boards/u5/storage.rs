@@ -353,6 +353,10 @@ impl LogSink for SystemLogSink {
         <common::BoardStorageBackend as raylar_storage_service::StorageBackend<512>>::Error,
     >;
     async fn append(&mut self, bytes: &[u8]) -> Result<(), Self::Error> {
+        #[cfg(feature = "bench-u5-matrix")]
+        if let Ok(line) = core::str::from_utf8(bytes) {
+            defmt::info!("MATRIX SYSLOG {}", line.trim_end());
+        }
         self.shared.write(self.stream, bytes).await
     }
     async fn flush(&mut self) -> Result<(), Self::Error> {

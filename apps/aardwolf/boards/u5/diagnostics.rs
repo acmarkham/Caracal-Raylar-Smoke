@@ -12,7 +12,7 @@ const TELEMETRY_INTERVAL: Duration = Duration::from_secs(60);
 #[embassy_executor::task]
 pub async fn cpu_task(log: Log) -> ! {
     let mut previous = aardwolf::cpu::reset();
-    let mut ticker = Ticker::every(TELEMETRY_INTERVAL);
+    let mut ticker = Ticker::every(if cfg!(feature = "bench-u5-matrix") { Duration::from_secs(10) } else { TELEMETRY_INTERVAL });
     loop {
         ticker.next().await;
         let sample = aardwolf::cpu::sample(&mut previous);

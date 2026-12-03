@@ -25,6 +25,7 @@ parser.add_argument('--elf',type=Path,default=Path('target/thumbv7em-none-eabihf
 parser.add_argument('--connect-under-reset',action='store_true',help='Recover a target after an interrupted flash')
 parser.add_argument('--catch-hardfault',action='store_true',help='Stop at HardFault and retain a debugger stack trace')
 parser.add_argument('--attach',action='store_true',help='Collect RTT from the running image without flashing or resetting')
+parser.add_argument('--until',help='Override the completion marker for a finite diagnostic image')
 parser.add_argument('--segments',type=int,default=2,help='Minute closures to observe in continuous mode')
 parser.add_argument('--require-audio-rotation',action='store_true',help='In startup mode, also require a lossless audio rotation')
 parser.add_argument('--timeout-seconds',type=int,help='Override the normal observation window for long cold starts')
@@ -97,6 +98,7 @@ try:
             match=re.search(r'SCHEDULER flash object address=0x([0-9a-fA-F]+) bytes=(\d+) revision=(\d+)',line)
             if match: flash_object={'address':int(match[1],16),'bytes':int(match[2]),'revision':int(match[3])}
             marker={'bench':'AARDWOLF L4 PASS','continuous':f'AARDWOLF L4 closed index={args.segments} ','fault':'AARDWOLF L4 FAULT code=','inspect':'SD SYSLOG END length=','scheduler':'SCHEDULER TEST COMPLETE','provision':'SCHEDULER SD PROVISION PASS','scheduler-sd':'SCHEDULER SD COMPLETE','startup':'SCHEDULED STARTUP COMPLETE'}[args.mode]
+            if args.until: marker=args.until
             if args.mode in ('scheduler','scheduler-sd','startup'):
                 for hz in (700,1000,1400):
                     if f'RPC BEEP hz={hz} ' in line: beeps.add(hz)

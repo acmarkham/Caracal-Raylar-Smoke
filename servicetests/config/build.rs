@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-env-changed=U5_MATRIX_PATHS");
     println!("cargo:rerun-if-env-changed=CONFIG_TEST_ID");
     println!(
         "cargo:rustc-env=CONFIG_TEST_ID={}",
