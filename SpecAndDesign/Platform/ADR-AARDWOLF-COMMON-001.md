@@ -2,8 +2,8 @@
 
 Date: 2026-11-27
 
-Status: Implemented; U5 hardware qualification remains required before retirement
-of either legacy application.
+Status: Implemented. On 2026-12-03 the user retired both legacy applications
+and renamed the shared application and Cargo package to `aardwolf`.
 
 ## Context
 
@@ -14,10 +14,10 @@ behavioral baseline; Evo supplies a smaller hardware composition.
 
 ## Decision
 
-Create `apps/aardwolf_common` (`aardwolf-common` Cargo package) with one firmware
-entry point and board-selected compositions. It owns its sources and imports
-neither variant application. Keep both old apps intact until the common image
-has been qualified on both physical boards.
+Use `apps/aardwolf` (`aardwolf` Cargo package) with one firmware entry point
+and board-selected compositions. It owns its sources and imports neither
+retired variant application. This was introduced as `apps/aardwolf_common`;
+the separate U5 and L4 source apps were removed during consolidation.
 
 The user explicitly selected the following cross-merge:
 
@@ -52,7 +52,7 @@ does not claim to attribute bare interrupt cycles before executor entry.
 
 ## Build chain
 
-`scripts/build_aardwolf.py` and the existing `firmware.ps1 aardwolf_common
+`scripts/build_aardwolf.py` and the existing `firmware.ps1 aardwolf
 -BuildOnly` interface build both variants by default. The default editor build
 task does too. Cargo runs separately with the appropriate chip feature and
 `thumbv8m.main-none-eabihf` or `thumbv7em-none-eabihf` target. Combining both
@@ -62,14 +62,15 @@ Each successful invocation saves uniquely named ELF/BIN pairs and a manifest
 with target/chip/features, GPS mode, source identity and artifact hashes. The
 latest manifest changes only after all requested images succeed. Flashing
 requires a selected board and checks the saved ELF hash; no probe-derived board
-guess is used. Old build/run commands keep their old package selection.
+guess is used. Build/run commands select the single `aardwolf` package with
+an explicit board feature; the dual builder remains the default entry point.
 
 ## Policy overrides
 
 For this new common app, silence recovery from
 [L4-017](L4/ADR-L4-017-overrun-silence-recovery.md) applies to U5 as well as L4.
-This changes the new U5 app's recoverable-loss policy; it does not modify the
-existing `apps/aardwolf` behavior. The agreed L4 reference becomes signed-32-bit
+This changes the U5 app's recoverable-loss policy relative to the retired U5
+implementation. The agreed L4 reference becomes signed-32-bit
 FLAC while retaining its 24 significant microphone bits and the same gain.
 The compact Evo workspace, board capabilities, GPS transport and power wiring
 remain explicit exceptions to U5's hardware profile. Laboratory time remains
@@ -84,6 +85,9 @@ results. Qualify Evo on the attached target with full SD readback and independen
 codec decoding. U5 needs a physical run, including radio, battery and GPS/PPS,
 before deleting either variant app or switching deployment expectations.
 
-See [validation](../../apps/aardwolf_common/VALIDATION-20261127.md) for the evidence
-and its limits. Developing shared features now targets `aardwolf_common`; the
-legacy apps remain reference baselines, not additional feature-development homes.
+See the historical [validation](../../apps/aardwolf/VALIDATION-20261127.md) for
+the evidence and its limits. The 2026-12-03 consolidation retires the legacy
+source apps at the user's request; it does not claim additional hardware
+qualification. Developing shared features now targets `apps/aardwolf`.
+Historical L4 reports and local evidence are retained in
+[`docs/aardwolf_l4`](../../docs/aardwolf_l4/README.md).

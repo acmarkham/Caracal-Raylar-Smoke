@@ -45,8 +45,12 @@ pub fn next_minute(utc_us: i64) -> i64 {
 
 /// Include pending buffered writes and cluster rounding, not only PCM bytes.
 pub fn can_start_audio(free: u64, cluster: u32, pending: u64) -> bool {
+    can_start_audio_bytes(free, cluster, pending, AUDIO_FILE_BYTES)
+}
+
+pub fn can_start_audio_bytes(free: u64, cluster: u32, pending: u64, bytes: u64) -> bool {
     let cluster = u64::from(cluster.max(1));
-    let allocation = AUDIO_FILE_BYTES.div_ceil(cluster).saturating_mul(cluster);
+    let allocation = bytes.div_ceil(cluster).saturating_mul(cluster);
     free >= LOG_RESERVE_BYTES
         .saturating_add(allocation)
         .saturating_add(pending)

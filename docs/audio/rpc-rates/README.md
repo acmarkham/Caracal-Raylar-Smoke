@@ -75,9 +75,9 @@ directory under `.probe-rs-logs`.
 Host validation commands:
 
 ```powershell
-rtk cargo test -p raylar-audio-service -p raylar-audiosource -p raylar-audio-recorder-service -p aardwolf-common -p raylar-rpc-service --lib --target x86_64-pc-windows-msvc --locked --offline
+rtk cargo test -p raylar-audio-service -p raylar-audiosource -p raylar-audio-recorder-service -p aardwolf -p raylar-rpc-service --lib --target x86_64-pc-windows-msvc --locked --offline
 rtk cargo test -p raylar-drivers --lib mic_array --target x86_64-pc-windows-msvc --locked --offline
-rtk cargo test -p aardwolf-common --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline
+rtk cargo test -p aardwolf --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline
 ```
 
 These pass 66 service/application tests, 9 microphone-driver tests and 26 tests

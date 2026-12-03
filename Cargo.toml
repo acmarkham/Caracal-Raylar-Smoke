@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-# Preserve the original U5 root build selection. L4 is built explicitly in a
-# separate invocation so Cargo never unifies the two HAL chip features.
+# Firmware builds select one board explicitly; use scripts/build_aardwolf.py
+# for both boards in separate Cargo invocations.
 default-members = [
     "apps/aardwolf",
     "crates/drivers",
@@ -17,8 +17,6 @@ default-members = [
 ]
 members = [
     "apps/aardwolf",
-    "apps/aardwolf_l4",
-    "apps/aardwolf_common",
     "crates/board/caracal_evo",
     "crates/drivers",
     "crates/profiling",

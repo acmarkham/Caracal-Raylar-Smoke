@@ -94,8 +94,10 @@ fn each_profile_permutation_visits_every_legal_slot() {
 
 #[test]
 fn reserve_accounts_for_cluster_rounding_and_pending_log() {
-    assert!(!can_start_audio(103_840_512, 32768, 65536));
-    assert!(can_start_audio(104_000_000, 32768, 65536));
+    let needed =
+        config::LOG_RESERVE_BYTES + config::AUDIO_FILE_BYTES.div_ceil(32768) * 32768 + 65536;
+    assert!(!can_start_audio(needed - 1, 32768, 65536));
+    assert!(can_start_audio(needed, 32768, 65536));
     assert!(!can_start_audio(100_000_000, 32768, 0));
     assert_eq!(next_epoch(1_800_000_000), 3_600_000_000);
 }

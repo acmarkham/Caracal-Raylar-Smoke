@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build Aardwolf common (U5 + L4)",
+      "label": "Build Aardwolf (U5 + L4)",
       "type": "process",
       "command": "rtk",
       "args": ["proxy", "python", "${workspaceFolder}/scripts/build_aardwolf.py"],

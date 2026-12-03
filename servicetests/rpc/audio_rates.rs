@@ -5,7 +5,7 @@
 #[allow(dead_code)]
 mod common;
 
-use aardwolf_common::rpc::{invoke, Context};
+use aardwolf::rpc::{invoke, Context};
 use core::fmt::Write;
 use core::sync::atomic::{AtomicU32, Ordering};
 use defmt::{info, unwrap};

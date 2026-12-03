@@ -6,39 +6,6 @@ version = 4
 name = "aardwolf"
 version = "0.1.0"
 dependencies = [
- "cortex-m",
- "cortex-m-rt",
- "critical-section",
- "defmt 1.1.0",
- "defmt-rtt",
- "embassy-executor",
- "embassy-futures",
- "embassy-stm32",
- "embassy-sync 0.7.2",
- "embassy-time",
- "embedded-alloc",
- "embedded-hal 1.0.0",
- "heapless 0.8.0",
- "panic-probe",
- "raylar-audio-recorder-service",
- "raylar-audiosource",
- "raylar-board-v1p0",
- "raylar-drivers",
- "raylar-flac-encoder-service",
- "raylar-location-service",
- "raylar-logging-service",
- "raylar-power-management-service",
- "raylar-radio-service",
- "raylar-storage-service",
- "raylar-time-service",
- "raylar-versioning-service",
- "static_cell",
-]
-
-[[package]]
-name = "aardwolf-common"
-version = "0.1.0"
-dependencies = [
  "aligned",
  "caracal-evo",
  "cortex-m",
@@ -74,37 +41,6 @@ dependencies = [
  "raylar-storage-service",
  "raylar-time-service",
  "raylar-versioning-service",
- "static_cell",
-]
-
-[[package]]
-name = "aardwolf-l4"
-version = "0.1.0"
-dependencies = [
- "aligned",
- "caracal-evo",
- "cortex-m",
- "cortex-m-rt",
- "critical-section",
- "defmt 1.1.0",
- "defmt-rtt",
- "embassy-executor",
- "embassy-futures",
- "embassy-stm32",
- "embassy-sync 0.7.2",
- "embassy-time",
- "embedded-alloc",
- "embedded-io-async 0.7.0",
- "exfat-slim",
- "heapless 0.8.0",
- "raylar-audio-recorder-service",
- "raylar-audiosource",
- "raylar-crcl-encoder-service",
- "raylar-drivers",
- "raylar-location-service",
- "raylar-logging-service",
- "raylar-storage-service",
- "raylar-time-service",
  "static_cell",
 ]
 
@@ -1827,7 +1763,7 @@ dependencies = [
 name = "service-test-config"
 version = "0.1.0"
 dependencies = [
- "aardwolf-common",
+ "aardwolf",
  "cortex-m",
  "cortex-m-rt",
  "defmt 1.1.0",
@@ -1976,7 +1912,7 @@ dependencies = [
 name = "service-test-rpc"
 version = "0.1.0"
 dependencies = [
- "aardwolf-common",
+ "aardwolf",
  "cortex-m",
  "cortex-m-rt",
  "defmt 1.1.0",

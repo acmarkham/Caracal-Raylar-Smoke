@@ -45,7 +45,7 @@ its linker script. Its capture configuration is fixed to 16 kHz/four-channel/FLA
 Run host tests:
 
 ```powershell
-rtk cargo test -p raylar-config-service -p aardwolf-common --lib --target x86_64-pc-windows-msvc --offline
+rtk cargo test -p raylar-config-service -p aardwolf --lib --target x86_64-pc-windows-msvc --offline
 ```
 
 Run the two-boot SD/flash test on an attached U595:

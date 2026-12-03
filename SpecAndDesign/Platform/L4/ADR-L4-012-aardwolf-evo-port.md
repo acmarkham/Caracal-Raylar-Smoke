@@ -3,9 +3,9 @@
 ## Status
 
 Accepted for implementation, 2026-11-25. Application:
-[`apps/aardwolf_l4`](../../../apps/aardwolf_l4/README.md).
+[`docs/aardwolf_l4`](../../../docs/aardwolf_l4/README.md).
 Hardware results are recorded separately in its
-[evidence](../../../apps/aardwolf_l4/evidence/README.md); a successful build is
+[evidence](../../../docs/aardwolf_l4/evidence/README.md); a successful build is
 not hardware acceptance.
 
 The initial Evo profile passed its connected-board bench on 2026-11-25:

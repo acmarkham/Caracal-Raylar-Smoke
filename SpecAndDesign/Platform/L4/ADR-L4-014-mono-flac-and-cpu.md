@@ -1,14 +1,14 @@
 # ADR-L4-014: Mono FLAC recording and CPU comparison on Evo
 
 Date: 2026-11-26. Status: implemented; hardware results are recorded in
-[the FLAC validation record](../../../apps/aardwolf_l4/VALIDATION-FLAC-20261126.md).
+[the FLAC validation record](../../../docs/aardwolf_l4/VALIDATION-FLAC-20261126.md).
 This replaces WAV as the normal L4 Aardwolf recording format from
 [L4-013](ADR-L4-013-fault-ui-telemetry-audio.md).
 
 ## Decision
 
 Use the existing upstream Audio Recorder Service and allocation-free FLAC
-encoder. The current U5 Aardwolf [profile](../../../apps/aardwolf/config.rs)
+encoder. The U5 Aardwolf [profile](../../../apps/aardwolf/radio_config.rs)
 uses fixed predictor order 1; retain that selection on L4. L4 records **mono,
 16 kHz, signed 24-bit FLAC**, with **1024-sample blocks** (64 ms), in sixty-second
 segments. U5 retains its existing 2048-sample / 32-bit configuration. No shared

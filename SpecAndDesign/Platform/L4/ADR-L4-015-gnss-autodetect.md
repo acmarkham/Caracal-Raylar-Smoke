@@ -101,7 +101,7 @@ mono FLAC rotations with concurrent syslog. A subsequent same-image M8 test
 identified an over-strict reserved-bit comparison in legacy UART readback.
 The revised common image corrects that comparison and supports both PROTVER
 extension formats; there is still no receiver-specific build selection. See the
-[validation record](../../../apps/aardwolf_l4/VALIDATION-GNSS-AUTODETECT-20261126.md)
+[validation record](../../../docs/aardwolf_l4/VALIDATION-GNSS-AUTODETECT-20261126.md)
 for the exact image hash, receiver identity and remaining physical checks.
 
 Read-only acquisition diagnostics now accompany the common image: bounded
@@ -109,7 +109,7 @@ legacy configuration polls after wake, periodic per-satellite/navigation/RF
 status, and brief raw GSA/GSV/PVT windows before fix admission. They do not
 retune navigation, relax time/fix checks or change U5. Legacy-only queries are
 skipped for M10. The capture tool supports an explicit longer timeout for cold
-starts. The [V.KEL acquisition report](../../../apps/aardwolf_l4/VALIDATION-GNSS-ACQUISITION-20261126.md)
+starts. The [V.KEL acquisition report](../../../docs/aardwolf_l4/VALIDATION-GNSS-ACQUISITION-20261126.md)
 records the observed M7 identity, 13-minute-45-second native TTFF, later UTC
 resolution, two recording passes and candidate stationary/retained-aiding
 settings. Actual M6 support was not needed or implemented for this module.

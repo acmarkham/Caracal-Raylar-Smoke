@@ -7,7 +7,7 @@ measured firmware sizes or demonstrated performance.
 
 ## Context
 
-The current [Aardwolf audio composition](../../../apps/aardwolf/audio.rs) allocates
+The U5 [Aardwolf audio composition](../../../apps/aardwolf/boards/u5/audio.rs) allocates
 127,998 interleaved `i32` samples in six-channel mode (511,992 bytes) or 128,000
 samples in mono (512,000 bytes). Either ring exceeds the L4's total SRAM by
 nearly four times, before DMA, tasks, storage or codecs.

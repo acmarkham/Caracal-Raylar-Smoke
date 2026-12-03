@@ -23,7 +23,7 @@ address, length, revision = int(match[1], 16), int(match[2]), int(match[3])
 base = 0x0C000000 if 'trustzone-secure' in image['features'] else 0x08000000
 capacity = 1024 * 1024 if image['board'] == 'l4' else 4 * 1024 * 1024
 assert base <= address and address + length <= base + capacity, 'schedule pointer outside flash'
-fixture = Path('apps/aardwolf_common/fixtures/output-schedule-v1.bin').read_bytes()
+fixture = Path('apps/aardwolf/fixtures/output-schedule-v1.bin').read_bytes()
 assert length == len(fixture), 'unexpected schedule length'
 assert binary[address - base:address - base + length] == fixture, 'device pointer does not select canonical fixture bytes'
 result = dict(result='PASS', board=image['board'], flash_address=f'0x{address:08X}', bytes=length,

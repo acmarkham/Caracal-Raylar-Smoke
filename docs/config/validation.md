@@ -6,7 +6,7 @@ The portable service and U5 startup integration implement the
 Host validation:
 
 ```powershell
-rtk cargo test -p raylar-audio-recorder-service -p raylar-audio-service -p raylar-config-service -p aardwolf-common -p raylar-rpc-service --lib --target x86_64-pc-windows-msvc --offline
+rtk cargo test -p raylar-audio-recorder-service -p raylar-audio-service -p raylar-config-service -p aardwolf -p raylar-rpc-service --lib --target x86_64-pc-windows-msvc --offline
 ```
 
 Result: **76 tests passed**. This includes bounded parsing and service validation,

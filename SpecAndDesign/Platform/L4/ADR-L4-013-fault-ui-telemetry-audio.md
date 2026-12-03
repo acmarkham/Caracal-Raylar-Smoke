@@ -1,7 +1,7 @@
 # ADR-L4-013: Evo fault indication, health telemetry and WAV scaling
 
 Date: 2026-11-26. Status: implemented; hardware qualification recorded separately
-in the [validation record](../../../apps/aardwolf_l4/VALIDATION-20261126.md).
+in the [validation record](../../../docs/aardwolf_l4/VALIDATION-20261126.md).
 
 This decision updates the L4 Aardwolf composition from
 [L4-012](ADR-L4-012-aardwolf-evo-port.md). U5 remains the upstream policy/service
@@ -100,7 +100,7 @@ The raw `pcm24` helper remains available for analysis and future 24-bit codecs.
 Future FLAC must use right-justified signed samples appropriate to its declared
 precision, not feed this WAV-scaled representation into a 24-bit encoder.
 
-The [analytic magnitude model](../../../apps/aardwolf_l4/evidence/20261126/filter-model.json)
+The [analytic magnitude model](../../../docs/aardwolf_l4/evidence/20261126/filter-model.json)
 predicts rejection at 12 kHz improving from 12.49 to 41.82 dB and at 20 kHz
 from 20.66 to 59.56 dB. Passband droop increases: 4 kHz is about -3.65 dB and
 6 kHz about -8.45 dB. These are normalized digital filter calculations, not
@@ -134,7 +134,7 @@ descending/repeating sound and stopped audio/DMA, then reinsert and reset.
 Leave the normal image recording for the user's next listening test. Do not
 attach a second debugger or halt the CPU during active audio.
 
-The [validation record](../../../apps/aardwolf_l4/VALIDATION-20261126.md)
+The [validation record](../../../docs/aardwolf_l4/VALIDATION-20261126.md)
 distinguishes completed checks from any remaining physical confirmation.
 
 ## Sources

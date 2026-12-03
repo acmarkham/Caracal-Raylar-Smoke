@@ -5,7 +5,7 @@ The service is `no_std`, synchronous and allocation-free. It has no worker task,
 startup ordering, mutable registration, or transport dependencies.
 
 The global firmware registry is composed in
-[`aardwolf_common::rpc`](../../../apps/aardwolf_common/rpc.rs) and shared by U5
+[`aardwolf::rpc`](../../../apps/aardwolf/rpc.rs) and shared by U5
 and L4. `registry()` returns a view of compile-time tables, with lifetimes that
 allow invocation contexts to borrow live services. Its inline const block
 validates registration at compile time; it does not build tables at runtime.
@@ -15,7 +15,7 @@ An application can compose a different registry using the same service tables.
 ## Calling commands
 
 ```rust,ignore
-use aardwolf_common::rpc::{invoke, Context};
+use aardwolf::rpc::{invoke, Context};
 use raylar_audio_recorder_service::rpc::RecordingFormat;
 use raylar_rpc_service::{RpcType, Value};
 
@@ -93,9 +93,9 @@ policy belong to future callers and are not implemented here.
 ## Validation
 
 ```powershell
-rtk cargo test -p raylar-rpc-service -p raylar-audio-recorder-service -p aardwolf-common --lib --target x86_64-pc-windows-msvc --locked --offline
+rtk cargo test -p raylar-rpc-service -p raylar-audio-recorder-service -p aardwolf --lib --target x86_64-pc-windows-msvc --locked --offline
 rtk cargo test -p raylar-rpc-service --doc --target x86_64-pc-windows-msvc --locked --offline
-rtk cargo test -p aardwolf-common --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline
+rtk cargo test -p aardwolf --lib --features profile-l4 --target x86_64-pc-windows-msvc --locked --offline
 rtk proxy powershell -ExecutionPolicy Bypass -File scripts/firmware.ps1 service-test-rpc -MonitorSeconds 20 -Until 'RPC TARGET PASS' -Offline
 ```
 

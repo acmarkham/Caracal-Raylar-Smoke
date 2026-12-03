@@ -126,7 +126,7 @@ replacement/disable, interrupted commits, borrowed flash storage, corruption,
 and selection after post-commit readback failure. Run:
 
 ```powershell
-rtk cargo test -p raylar-scheduler-service -p raylar-config-service -p raylar-rpc-service -p aardwolf-common --lib --target x86_64-pc-windows-msvc --offline
+rtk cargo test -p raylar-scheduler-service -p raylar-config-service -p raylar-rpc-service -p aardwolf --lib --target x86_64-pc-windows-msvc --offline
 ```
 
 Device qualification should exercise SD/flash boots on both boards, live enable

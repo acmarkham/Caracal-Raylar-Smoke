@@ -8,9 +8,9 @@ out = Path('docs/scheduler/evidence')
 out.mkdir(parents=True, exist_ok=True)
 results = []
 cases = [
-    ('host', ['cargo', 'test', '-p', 'raylar-scheduler-service', '-p', 'raylar-config-service', '-p', 'raylar-rpc-service', '-p', 'aardwolf-common', '--lib', '--target', 'x86_64-pc-windows-msvc', '--offline']),
-    ('host-l4', ['cargo', 'test', '-p', 'aardwolf-common', '--lib', '--features', 'profile-l4', '--target', 'x86_64-pc-windows-msvc', '--offline']),
-    ('host-fake-gps', ['cargo', 'test', '-p', 'aardwolf-common', '--lib', '--features', 'scheduler-test-clock', '--target', 'x86_64-pc-windows-msvc', '--offline']),
+    ('host', ['cargo', 'test', '-p', 'raylar-scheduler-service', '-p', 'raylar-config-service', '-p', 'raylar-rpc-service', '-p', 'aardwolf', '--lib', '--target', 'x86_64-pc-windows-msvc', '--offline']),
+    ('host-l4', ['cargo', 'test', '-p', 'aardwolf', '--lib', '--features', 'profile-l4', '--target', 'x86_64-pc-windows-msvc', '--offline']),
+    ('host-fake-gps', ['cargo', 'test', '-p', 'aardwolf', '--lib', '--features', 'scheduler-test-clock', '--target', 'x86_64-pc-windows-msvc', '--offline']),
     ('probes', ['probe-rs', 'list']),
 ]
 for name, args in cases:

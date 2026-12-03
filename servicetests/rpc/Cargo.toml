@@ -19,7 +19,7 @@ test = false
 bench = false
 
 [dependencies]
-aardwolf-common = { path = "../../apps/aardwolf_common" }
+aardwolf = { path = "../../apps/aardwolf" }
 raylar-rpc-service = { path = "../../crates/services/rpc" }
 raylar-audio-service = { path = "../../crates/services/audio", features = ["stm32"] }
 raylar-audiosource = { path = "../../crates/metadrivers/audiosource", features = ["defmt"] }

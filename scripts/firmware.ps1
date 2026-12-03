@@ -57,11 +57,11 @@ $buildRecordRoot = Join-Path $workspaceRoot "firmware-builds"
 # Common application builds always produce both targets. Flashing remains an
 # explicit board choice; never guess a chip from which USB probe is attached.
 $commonArtifactPath = $null
-if ($Package -in @('aardwolf-common', 'aardwolf_common')) {
-    $Package = 'aardwolf-common'
-    if ($CargoArgs.Count -gt 0) { throw 'Use -Features/-L4Features/-U5Features for aardwolf_common.' }
+if ($Package -eq 'aardwolf') {
+    if (-not $Bin) { $Bin = 'aardwolf' }
+    if ($CargoArgs.Count -gt 0) { throw 'Use -Features/-L4Features/-U5Features for aardwolf.' }
     if ($BuildOnly -and $NoBuild) { throw '-BuildOnly and -NoBuild cannot be combined.' }
-    if (-not $BuildOnly -and -not $Board) { throw 'Select -Board l4 or -Board u5 to flash aardwolf_common, or use -BuildOnly to build both.' }
+    if (-not $BuildOnly -and -not $Board) { throw 'Select -Board l4 or -Board u5 to flash aardwolf, or use -BuildOnly to build both.' }
     if (-not $NoBuild) {
         $commonBuildArgs = @((Join-Path $PSScriptRoot 'build_aardwolf.py'), '--profile', $Profile)
         if ($LocalTime) { $commonBuildArgs += '--local-time' }
@@ -70,10 +70,10 @@ if ($Package -in @('aardwolf-common', 'aardwolf_common')) {
         if ($L4Features) { $commonBuildArgs += @('--l4-features', $L4Features) }
         if ($U5Features) { $commonBuildArgs += @('--u5-features', $U5Features) }
         & rtk proxy python @commonBuildArgs
-        if ($LASTEXITCODE -ne 0) { throw 'Common Aardwolf build failed; no image was flashed.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Aardwolf build failed; no image was flashed.' }
     }
     if ($BuildOnly) { return }
-    $commonManifest = Get-Content -LiteralPath (Join-Path $workspaceRoot 'target/aardwolf-common/firmware/latest.json') -Raw | ConvertFrom-Json
+    $commonManifest = Get-Content -LiteralPath (Join-Path $workspaceRoot 'target/aardwolf/firmware/latest.json') -Raw | ConvertFrom-Json
     if ($commonManifest.profile -ne $Profile) { throw 'The saved common build profile does not match -Profile.' }
     $image = @($commonManifest.images | Where-Object { $_.board -eq $Board })
     if ($image.Count -ne 1) { throw "The saved common build has no unique $Board image." }

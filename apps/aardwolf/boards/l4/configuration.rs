@@ -1,0 +1,91 @@
+//! L4 startup adapter for the shared Configuration Manager and RPC registry.
+use aardwolf::configuration::{self, Capabilities, Settings};
+use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
+use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
+use raylar_scheduler_service::ScheduleView;
+
+static ENABLED: AtomicBool = AtomicBool::new(true);
+static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
+    static_cell::StaticCell::new();
+
+pub fn enabled() -> bool {
+    ENABLED.load(Relaxed)
+}
+pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
+    ENABLED.store(enabled, Relaxed);
+    Ok(())
+}
+// Keep restoration scratch out of both the reader and configuration apply frames.
+#[inline(never)]
+pub fn finalize(
+    journal: Journal<L4Flash<'static>>,
+    selected: Option<RecordLocation>,
+) -> Option<ScheduleView<'static>> {
+    JOURNAL
+        .init(journal.freeze(selected))
+        .schedule(&aardwolf::rpc::registry())
+        .expect("validated committed flash schedule")
+}
+
+pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<RecordLocation> {
+    let (settings, report) =
+        configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
+    ENABLED.store(settings.audio.enabled, Relaxed);
+    defmt::info!(
+        "configuration source={:?} persistence={:?} sd_error={:?} flash_error={:?}",
+        defmt::Debug2Format(&report.source),
+        defmt::Debug2Format(&report.persistence),
+        defmt::Debug2Format(&report.sd_error),
+        defmt::Debug2Format(&report.flash_error)
+    );
+    let source = match report.source {
+        Source::SdCard => "SD",
+        Source::Flash => "flash",
+        Source::Defaults => "defaults",
+    };
+    let log = super::LOGGING.register("Scheduler");
+    let _ = raylar_logging_service::info!(
+        log,
+        "configuration source={} persistence={:?}",
+        source,
+        report.persistence
+    );
+    if let Some(error) = report.sd_error {
+        let _ = raylar_logging_service::warn!(log, "SD rejected {:?}; fallback={}", error, source);
+    }
+    if let Some(error) = report.flash_error {
+        let _ =
+            raylar_logging_service::warn!(log, "flash rejected {:?}; fallback={}", error, source);
+    }
+    report.record
+}
+
+#[embassy_executor::task]
+pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
+    #[cfg(feature = "scheduler-test-clock")]
+    let schedule = {
+        let _ = schedule;
+        let _ = set_enabled(false);
+        Some(aardwolf::outputs::test_schedule_view())
+    };
+    let settings = Settings::compiled();
+    let audio = raylar_audio_service::FixedFormatAudio::new(
+        raylar_audiosource::AudioFormat::new(
+            settings.audio.sampling_rate_hz,
+            settings.audio.channel_count,
+            1_000_000,
+        ),
+        set_enabled,
+    );
+    let recording =
+        raylar_audio_recorder_service::rpc::FixedFormatRecording::new(settings.recording.format);
+    aardwolf::scheduler::run(
+        schedule,
+        audio,
+        recording,
+        || super::TIME.time_state(),
+        super::LOGGING.register("Scheduler"),
+    )
+    .await;
+}

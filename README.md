@@ -1,6 +1,10 @@
 # Caracal-Raylar-Smoke
 Smoke tests for Caracal Raylar boards using Rust Embassy
 
+The single [Aardwolf application](apps/aardwolf/README.md) supports U5 Raylar
+and L4 Evo. Build both board images with `rtk proxy python scripts/build_aardwolf.py`
+or `rtk proxy powershell -File scripts/firmware.ps1 aardwolf -BuildOnly`.
+
 ## Design policies
 
 Shared defaults live in [SpecAndDesign/Policy](SpecAndDesign/Policy/policy_hierarchy.md).

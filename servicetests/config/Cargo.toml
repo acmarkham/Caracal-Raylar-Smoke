@@ -26,7 +26,7 @@ bench = false
 [dependencies]
 raylar-config-service = { path = "../../crates/services/config", features = ["u5"] }
 raylar-rpc-service = { path = "../../crates/services/rpc" }
-aardwolf-common = { path = "../../apps/aardwolf_common" }
+aardwolf = { path = "../../apps/aardwolf" }
 raylar-board-v1p0 = { path = "../../crates/board/raylar_v1p0" }
 raylar-drivers = { path = "../../crates/drivers", features = ["stm32", "defmt"] }
 raylar-storage-service = { path = "../../crates/services/storage", features = ["defmt"] }

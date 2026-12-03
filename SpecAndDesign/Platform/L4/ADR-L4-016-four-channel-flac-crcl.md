@@ -1,7 +1,7 @@
 # ADR-L4-016: Four-channel DFSDM recording with FLAC and CRCL
 
 Date: 2026-11-26. Status: implemented; target qualification is recorded in
-[the validation record](../../../apps/aardwolf_l4/VALIDATION-QUAD-20261126.md).
+[the validation record](../../../docs/aardwolf_l4/VALIDATION-QUAD-20261126.md).
 This supersedes the normal mono recording profile in
 [L4-014](ADR-L4-014-mono-flac-and-cpu.md).
 
@@ -146,7 +146,7 @@ flashing, stopped verification and fixture export are excluded from comparisons.
 fatal-on-overrun policy for L4: recoverable loss is replaced with aligned silence
 in both files. Hard storage/peripheral failures still latch the error UI.
 
-The [2026-11-27 runtime follow-up](../../../apps/aardwolf_l4/VALIDATION-FAULTS-20261127.md)
+The [2026-11-27 runtime follow-up](../../../docs/aardwolf_l4/VALIDATION-FAULTS-20261127.md)
 lowers SDMMC/SD-DMA interrupts to P2, below audio capture P1. Continuous local-time
 operation uses 16 ms DMA banks and 96 ms source retention, spending the unused
 GPS allocation on service margin. GPS-enabled and fixture-export builds retain

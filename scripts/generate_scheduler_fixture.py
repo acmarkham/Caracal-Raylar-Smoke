@@ -16,7 +16,7 @@ data.append(3)
 for index, hz in enumerate((700, 1000, 1400)):
     data.extend(bytes([index, 2]) + led(index, 1) + beep(hz) + b'\x01' + led(index, 0))
 data.extend(struct.pack('<I', zlib.crc32(data)))
-destination = Path(__file__).resolve().parents[1] / 'apps/aardwolf_common/fixtures/output-schedule-v1.bin'
+destination = Path(__file__).resolve().parents[1] / 'apps/aardwolf/fixtures/output-schedule-v1.bin'
 destination.parent.mkdir(parents=True, exist_ok=True)
 destination.write_bytes(data)
 print(f'{destination}: {len(data)} bytes')

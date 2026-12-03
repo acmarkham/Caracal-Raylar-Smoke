@@ -1,7 +1,7 @@
 #![no_std]
 #![no_main]
 
-use aardwolf_common::rpc::{invoke, registry, Context};
+use aardwolf::rpc::{invoke, registry, Context};
 use embassy_executor::Spawner;
 use embassy_time::Timer;
 use raylar_audio_recorder_service::rpc::{RecordingControl, RecordingFormat};

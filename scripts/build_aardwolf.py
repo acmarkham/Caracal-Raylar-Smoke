@@ -1,4 +1,4 @@
-"""Build the common app for both boards, in isolated Cargo invocations."""
+"""Build Aardwolf for both boards, in isolated Cargo invocations."""
 import argparse
 import datetime
 import hashlib
@@ -24,7 +24,7 @@ def main():
     p.add_argument('--features', default='', help='Shared optional features (board selection is automatic)')
     p.add_argument('--l4-features', default='', help='L4-only bench features')
     p.add_argument('--u5-features', default='', help='U5-only optional features')
-    p.add_argument('--output', type=Path, default=ROOT / 'target/aardwolf-common/firmware')
+    p.add_argument('--output', type=Path, default=ROOT / 'target/aardwolf/firmware')
     a = p.parse_args()
     shared = set(filter(None, a.features.replace(' ', ',').split(',')))
     extras = {b: set(filter(None, getattr(a, b + '_features').replace(' ', ',').split(','))) for b in BOARDS}
@@ -52,7 +52,7 @@ def main():
     for board in boards:
         target, chip, revision = BOARDS[board]
         features = sorted({'board-'+board} | shared | extras[board])
-        command = ['rtk','proxy','cargo','build','-p','aardwolf-common','--bin','aardwolf-common',
+        command = ['rtk','proxy','cargo','build','-p','aardwolf','--bin','aardwolf',
                    '--no-default-features','--target',target,'--features',','.join(features),
                    '--locked','--message-format=json-render-diagnostics']
         if a.offline: command.append('--offline')
@@ -69,7 +69,7 @@ def main():
         for line in result.stdout.splitlines():
             try: item=json.loads(line)
             except ValueError: continue
-            if item.get('reason')=='compiler-artifact' and item.get('executable') and item['target']['name']=='aardwolf-common':
+            if item.get('reason')=='compiler-artifact' and item.get('executable') and item['target']['name']=='aardwolf':
                 artifacts.append(Path(item['executable']))
         if len(artifacts)!=1: raise RuntimeError(f'Expected one executable from Cargo, see {run / (board+".build.log")}')
         elf=run/f'aardwolf-{board}.elf'; binary=run/f'aardwolf-{board}.bin'
@@ -81,7 +81,7 @@ def main():
                            elf_sha256=hashlib.sha256(elf.read_bytes()).hexdigest(),
                            bin_sha256=hashlib.sha256(binary.read_bytes()).hexdigest()))
         print(f'  {elf.name}, {binary.name}',flush=True)
-    record=dict(schema_version=1,package='aardwolf-common',source_git=git,source_dirty=dirty,
+    record=dict(schema_version=1,package='aardwolf',source_git=git,source_dirty=dirty,
                 built_utc=started.isoformat(),profile=a.profile,images=images)
     text=json.dumps(record,indent=2)+'\n'
     (run/'manifest.json').write_text(text,encoding='utf-8')

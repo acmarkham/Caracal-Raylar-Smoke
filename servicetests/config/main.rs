@@ -5,7 +5,7 @@
 #[allow(dead_code)]
 mod common;
 
-use aardwolf_common::{
+use aardwolf::{
     configuration::{apply, Capabilities, Settings},
     rpc::registry,
 };
@@ -96,7 +96,7 @@ async fn main(_spawner: Spawner) -> ! {
             .await
     ) {
         assert_eq!(report.source, Source::Flash);
-        let expected = aardwolf_common::configuration::manager()
+        let expected = aardwolf::configuration::manager()
             .resolve(SENTINEL, &registry(), &Capabilities::U5)
             .expect("sentinel");
         assert_eq!(initial.snapshot(), expected);

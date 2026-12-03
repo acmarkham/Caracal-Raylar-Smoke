@@ -91,4 +91,4 @@ minute-long pairs and syslog through a fresh filesystem mount. It also retains
 the existing first-block codec fixture checks. Fault injection is absent from
 the continuous image left on the board.
 
-See the [hardware validation record](../../../apps/aardwolf_l4/VALIDATION-GAPS-20261127.md).
+See the [hardware validation record](../../../docs/aardwolf_l4/VALIDATION-GAPS-20261127.md).

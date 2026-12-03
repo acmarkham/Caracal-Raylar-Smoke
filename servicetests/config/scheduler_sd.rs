@@ -4,7 +4,7 @@
 #[path = "../storage/common.rs"]
 #[allow(dead_code)]
 mod common;
-use aardwolf_common::{
+use aardwolf::{
     configuration::{self, Capabilities},
     rpc::registry,
 };
