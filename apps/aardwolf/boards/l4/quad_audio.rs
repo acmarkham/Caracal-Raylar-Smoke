@@ -258,6 +258,8 @@ pub async fn capture(
             continue;
         }
         let begun = Instant::now();
+        #[cfg(feature = "bench-l4-profile")]
+        let _capture_profile = raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
         summary.fill(Stats::default());
         for filter in 0..4 {
             defmt::assert!(
@@ -293,6 +295,16 @@ pub async fn capture(
                 continue;
             }
             if PUBLISHED_BLOCKS.load(Relaxed) == 0 {
+                #[cfg(feature = "bench-l4-minute")]
+                {
+                    crate::streams::SD_WRITES_AT_START.store(crate::sd::WRITES.load(Relaxed), Relaxed);
+                    crate::streams::SD_WRITE_BLOCKS_AT_START.store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
+                }
+                #[cfg(feature = "bench-l4-profile")]
+                {
+                    raylar_stage_profiling::reset();
+                    raylar_stage_profiling::set_running(true);
+                }
                 crate::diagnostics::reset_poll_peak();
                 defmt::info!(
                     "L4 QUAD first PCM ticks={} channels=4 order=PB12,PC7,PB6,PB10",
@@ -314,7 +326,7 @@ pub async fn capture(
                     summary[lane].add(*word);
                 }
             }
-            #[cfg(feature = "bench-codec")]
+            #[cfg(all(feature = "bench-codec", not(feature = "bench-l4-minute")))]
             crate::quad_fixture::pcm(&process, offset);
             let publication = timeline
                 .publish(&AUDIO, samples, packet_first, |i| {

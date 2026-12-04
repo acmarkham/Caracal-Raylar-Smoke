@@ -14,7 +14,7 @@ pub const CRCL_BITS: u8 = 10;
 pub const CRCL_MIN_SHIFT: u8 = 6;
 pub const FILL_AUDIO_GAPS: bool = !cfg!(feature = "strict-audio");
 pub const SEGMENT_SECONDS: u32 = 60;
-pub const SAMPLE_RATE: u32 = 16000;
+pub const SAMPLE_RATE: u32 = if cfg!(feature = "bench-l4-32k") { 32000 } else { 16000 };
 pub const FLAC_CONFIG: FlacConfig = FlacConfig {
     sample_rate_hz: SAMPLE_RATE,
     bits_per_sample: 32,

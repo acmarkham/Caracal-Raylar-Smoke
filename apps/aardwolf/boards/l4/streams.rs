@@ -13,8 +13,19 @@ use raylar_storage_service::{
 use raylar_time_service::{TimeResources, UtcTimestamp};
 
 pub type Backend = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1, 96>;
+pub const WRITE_BUFFER_BYTES: usize = if cfg!(feature = "bench-l4-sd4k") {
+    4096
+} else if cfg!(feature = "bench-l4-sd2k") {
+    2048
+} else {
+    512
+};
 pub type Service =
-    StorageService<Backend, &'static TimeResources<2, 2>, 512, { crate::STREAM_COUNT }, 512>;
+    StorageService<Backend, &'static TimeResources<2, 2>, 512, { crate::STREAM_COUNT }, WRITE_BUFFER_BYTES>;
+#[cfg(feature = "bench-l4-minute")]
+pub static SD_WRITES_AT_START: AtomicU32 = AtomicU32::new(0);
+#[cfg(feature = "bench-l4-minute")]
+pub static SD_WRITE_BLOCKS_AT_START: AtomicU32 = AtomicU32::new(0);
 pub type StorageError = StorageServiceError<<Backend as StorageBackend<512>>::Error>;
 pub static STORAGE: Mutex<CriticalSectionRawMutex, Option<Service>> = Mutex::new(None);
 pub static CLOSED: AtomicU32 = AtomicU32::new(0);

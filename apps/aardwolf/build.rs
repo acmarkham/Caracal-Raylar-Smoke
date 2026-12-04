@@ -11,6 +11,9 @@ fn main() {
     }
     let l4 = std::env::var_os("CARGO_FEATURE_BOARD_L4").is_some();
     let u5 = std::env::var_os("CARGO_FEATURE_BOARD_U5").is_some();
+    assert!(std::env::var_os("CARGO_FEATURE_BENCH_L4_SD2K").is_none()
+        || std::env::var_os("CARGO_FEATURE_BENCH_L4_SD4K").is_none(),
+        "Select only one L4 stream buffer experiment");
     assert!(
         l4 ^ u5,
         "Select exactly one of board-l4 or board-u5; use scripts/build_aardwolf.py for both"

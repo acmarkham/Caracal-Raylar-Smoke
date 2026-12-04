@@ -18,9 +18,12 @@ pub const PAYLOAD_BYTES: u64 = SAMPLE_RATE as u64 * SEGMENT_SECONDS as u64 * 4;
 pub const FILE_BYTES: u64 = 512 + PAYLOAD_BYTES;
 pub const BENCH_SEGMENTS: usize = if cfg!(feature = "bench-gps-cycle") {
     20
+} else if cfg!(feature = "bench-l4-32k") {
+    5
 } else {
     2
 };
+pub const BENCH_RECORDING_SEGMENTS: u32 = if cfg!(feature = "bench-l4-minute") { 1 } else if cfg!(feature = "bench-l4-32k") { 5 } else { 2 };
 pub const FNV_INITIAL: u32 = 0x811c9dc5;
 pub fn hash_bytes(mut hash: u32, bytes: &[u8]) -> u32 {
     for byte in bytes {

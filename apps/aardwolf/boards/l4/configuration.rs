@@ -40,6 +40,13 @@ pub fn finalize(
 }
 
 pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<RecordLocation> {
+    // Laboratory override must not persist a bench configuration or run the
+    // deployment schedule. Leave both SD settings and the flash journal intact.
+    if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute")) {
+        CHANNELS.store(if cfg!(feature = "bench-l4-mic1") { 1 } else { 4 }, Relaxed);
+        defmt::info!("L4 BENCH override rate={} channels={} enabled=true configuration_preserved=true schedule_disabled=true", crate::SAMPLE_RATE, channels());
+        return None;
+    }
     let (settings, report) =
         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
     ENABLED.store(settings.audio.enabled, Relaxed);

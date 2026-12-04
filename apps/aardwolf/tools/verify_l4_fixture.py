@@ -48,7 +48,9 @@ for c in range(1, 4):
     errors.append({"lane": c, "shift": shift, "max_abs_error": max(abs(decoded[n*4+c]-original[n*4+c]) for n in range(256)), "bound": half})
 assert all(len(set(original[c::4])) > 1 for c in range(4))
 assert len({tuple(original[c::4]) for c in range(4)}) == 4, "duplicated microphone lane"
-record = {"frames_checked": 256, "channels": 4, "sample_rate_hz": 16000, "source_bits": depth,
+rate = int.from_bytes(data["flac"][18:26], "big") >> 44
+assert rate == ref["rate"] == report["sample_rate_hz"]
+record = {"frames_checked": 256, "channels": 4, "sample_rate_hz": rate, "source_bits": depth,
           "flac_frames": 256, "xiph_crc_test": True, "xiph_and_ffmpeg_match": True,
           "reference_exact": True, "all_three_crcl_lanes_match_rounded_source": True,
           "distinct_varying_microphones": True, "quantization": errors,

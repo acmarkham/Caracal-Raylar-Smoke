@@ -12,7 +12,7 @@ mod gnss_diagnostics;
 #[cfg(feature = "local-time")]
 mod local_time;
 mod quad;
-#[cfg(all(not(feature = "mono"), feature = "bench-codec"))]
+#[cfg(all(not(feature = "mono"), feature = "bench-codec", not(feature = "bench-l4-minute")))]
 mod quad_fixture;
 mod setup;
 mod streams;
@@ -58,7 +58,7 @@ const AUDIO_CAPACITY: usize = if cfg!(feature = "mono") {
 } else {
     5120
 };
-const STREAM_COUNT: usize = if cfg!(feature = "mono") { 2 } else { 3 };
+const STREAM_COUNT: usize = if cfg!(any(feature = "mono", feature = "bench-l4-mic1")) { 2 } else { 3 };
 static AUDIO: AudioSource<AUDIO_CAPACITY, 1> =
     AudioSource::new(AudioFormat::new(SAMPLE_RATE, CHANNELS as u8, 1_000_000));
 static TIME: TimeResources<2, 2> = TimeResources::new();
@@ -99,6 +99,12 @@ impl<F: core::future::Future> core::future::Future for Phase<F> {
 
 async fn run(spawner: Spawner) -> ! {
     stack_probe::initialize();
+    #[cfg(feature = "bench-l4-profile")]
+    unsafe {
+        let mut core = cortex_m::Peripherals::steal();
+        core.DCB.enable_trace();
+        core.DWT.enable_cycle_counter();
+    }
     unsafe {
         embedded_alloc::init!(HEAP, 3072);
     }
@@ -265,7 +271,11 @@ async fn run(spawner: Spawner) -> ! {
             version.as_str()
         }
     ));
-    streams::log(format_args!("policy channels={} rate=16000 reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
+    streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),SAMPLE_RATE,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
+    defmt::assert!(SAMPLE_RATE == caracal_evo::pcm::SAMPLE_RATE);
+    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", SAMPLE_RATE, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, caracal_evo::pcm::FOSR, caracal_evo::pcm::IOSR, caracal_evo::pcm::RIGHT_SHIFT);
+    #[cfg(feature = "bench-l4-minute")]
+    defmt::info!("L4 SD BUFFER bytes_per_stream={} streams={} total_buffer_bytes={} source_capacity_scalars={}", streams::WRITE_BUFFER_BYTES, STREAM_COUNT, streams::WRITE_BUFFER_BYTES * STREAM_COUNT, AUDIO_CAPACITY);
     if Phase(logging.drain()).await.is_err() || Phase(logging.flush()).await.is_err() {
         fault::park(fault::Fault::Storage).await;
     }
@@ -316,6 +326,17 @@ async fn run(spawner: Spawner) -> ! {
     ))
     .await;
     audio::DONE.wait().await;
+    #[cfg(feature = "bench-l4-profile")]
+    {
+        // Drain nonblocking RTT before exporting the burst of stage counters.
+        // Capture, logging and all measured spans have already stopped.
+        Timer::after_millis(60).await;
+        for stage in raylar_stage_profiling::STAGES {
+            let s = raylar_stage_profiling::snapshot(stage);
+            defmt::info!("L4 PROFILE stage={} calls={} cycles={} max_cycles={} wall_us={} bytes={}", stage.name(), s.calls, s.cycles, s.max_cycles, s.wall_us, s.bytes);
+            Timer::after_millis(20).await;
+        }
+    }
     defmt::assert!(
         cfg!(any(feature = "bench-audio-ui", feature = "bench-codec"))
             || (cfg!(feature = "bench-gps-cycle") && gnss::BENCH_FINISH.load(Relaxed))
@@ -334,7 +355,7 @@ async fn run(spawner: Spawner) -> ! {
         streams::CLOSED.load(Relaxed) == recorder.storage().opened
             && streams::CLOSED.load(Relaxed)
                 >= if cfg!(any(feature = "bench-audio-ui", feature = "bench-codec")) {
-                    2
+                    BENCH_RECORDING_SEGMENTS
                 } else {
                     10
                 }
@@ -490,10 +511,7 @@ async fn recording_session(recorder: &mut Recorder) {
                 streams::log(format_args!("audio disabled by RPC; recording closed"));
                 break;
             }
-            match recorder
-                .record_next_with_source_timeout(Duration::from_secs(3))
-                .await
-            {
+            match recorder.record_next_with_source_timeout(Duration::from_secs(3)).await {
                 Ok(progress) => {
                     #[cfg(feature = "mono")]
                     defmt::assert!(progress.dropped_samples == 0, "AARDWOLF L4 dropped samples");
@@ -505,7 +523,7 @@ async fn recording_session(recorder: &mut Recorder) {
                     MAX_CODEC_US.fetch_max(progress.codec_elapsed_us as u32, Relaxed);
                     if cfg!(any(feature = "bench-codec", feature = "bench-audio-ui"))
                         && progress.rotated
-                        && streams::CLOSED.load(Relaxed) >= 2
+                        && streams::CLOSED.load(Relaxed) >= BENCH_RECORDING_SEGMENTS
                     {
                         recorder.stop().await.unwrap();
                         finish_bench();
@@ -536,6 +554,16 @@ async fn recording_session(recorder: &mut Recorder) {
 }
 
 fn finish_bench() {
+    #[cfg(feature = "bench-l4-minute")]
+    defmt::info!("L4 SD RECORDING writes={} write_blocks={} max_write_blocks={}",
+        sd::WRITES.load(Relaxed).wrapping_sub(streams::SD_WRITES_AT_START.load(Relaxed)),
+        sd::WRITE_BLOCKS.load(Relaxed).wrapping_sub(streams::SD_WRITE_BLOCKS_AT_START.load(Relaxed)),
+        sd::MAX_WRITE_BLOCKS.load(Relaxed));
+    #[cfg(feature = "bench-l4-profile")]
+    raylar_stage_profiling::set_running(false);
+    #[cfg(any(feature = "bench-l4-32k", feature = "bench-l4-minute"))]
+    defmt::info!("L4 BENCH COMPLETE segments={} dma_errors={} dma_rejoins={} dma_silence_frames={} retention_silence_frames={}",
+        streams::CLOSED.load(Relaxed), audio::DMA_ERRORS.load(Relaxed), audio::DMA_RECOVERIES.load(Relaxed), audio::DMA_SILENCE_FRAMES.load(Relaxed), RETENTION_SILENCE_FRAMES.load(Relaxed));
     streams::log(format_args!(
         "bench_complete segments={} retention_silence_frames={} local_time={}",
         streams::CLOSED.load(Relaxed),
@@ -631,6 +659,8 @@ async fn logging_session(
         fault::park(fault::Fault::Storage).await;
     }
     let stats = logging.stats();
+    #[cfg(feature = "bench-l4-minute")]
+    defmt::info!("L4 BENCH LOG FINAL dropped={} truncated={} failures={} queue_depth={}", stats.dropped_messages, stats.truncated_messages, stats.write_failures, stats.queue_depth);
     defmt::assert!(
         stats.dropped_messages == 0
             && stats.truncated_messages == 0

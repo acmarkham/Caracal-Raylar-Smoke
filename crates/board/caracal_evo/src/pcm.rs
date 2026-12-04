@@ -3,18 +3,19 @@
 pub const SYS_HZ: u32 = 80_000_000;
 pub const CLOCK_DIVIDER: u32 = 25;
 pub const PDM_HZ: u32 = SYS_HZ / CLOCK_DIVIDER;
-// Decimate directly to 16 kHz: avoid a weak boxcar-only final 64 -> 16 kHz stage.
+// Both profiles produce PCM directly in DFSDM, with no software filtering.
 pub const SINC_ORDER: u32 = 4;
-pub const FOSR: u32 = 200;
+pub const FOSR: u32 = if cfg!(feature = "bench-32k") { 100 } else { 200 };
 pub const IOSR: u32 = 1;
-pub const RIGHT_SHIFT: u32 = 8;
+// Halving Sinc4 oversampling reduces gain by 16; retain the nominal PCM scale.
+pub const RIGHT_SHIFT: u32 = if cfg!(feature = "bench-32k") { 4 } else { 8 };
 pub const SAMPLE_RATE: u32 = PDM_HZ / FOSR / IOSR;
 pub const CIC_GAIN: u64 = (FOSR as u64).pow(SINC_ORDER) * IOSR as u64;
 pub const HALF: usize = 512;
 pub const RING: usize = HALF * 2;
 pub const SNAPSHOT_WORDS: usize = 8192;
 pub const WARMUP_BLOCKS: u32 = 64;
-pub const QUALIFICATION_BLOCKS: u32 = 1875; // Exactly 960000 samples / 60 seconds.
+pub const QUALIFICATION_BLOCKS: u32 = SAMPLE_RATE * 60 / HALF as u32;
 
 /// First sample at/after the UTC start translated to the local sample clock.
 /// A DMA packet completed before the start is intentionally not published.
@@ -113,6 +114,7 @@ pub fn hash_words(words: &[u32]) -> u32 {
 mod tests {
     use super::*;
     #[test]
+    #[cfg(not(feature = "bench-32k"))]
     fn utc_start_selects_the_first_available_sample_without_a_pre_start_prefix() {
         assert_eq!(start_offset(100_000, 99_000), 0);
         assert_eq!(start_offset(100_000, 100_000), 0);
@@ -139,13 +141,22 @@ mod tests {
     #[test]
     fn exact_rate_and_internal_gain_fit_signed_widths() {
         assert_eq!(PDM_HZ, 3_200_000);
-        assert_eq!(SAMPLE_RATE, 16_000);
+        assert_eq!(SAMPLE_RATE, if cfg!(feature = "bench-32k") { 32_000 } else { 16_000 });
         assert_eq!(SYS_HZ % (CLOCK_DIVIDER * FOSR * IOSR), 0);
         assert_eq!(SINC_ORDER, 4);
         assert!(FOSR <= 215);
-        assert_eq!(CIC_GAIN, 1_600_000_000);
+        assert_eq!(CIC_GAIN, if cfg!(feature = "bench-32k") { 100_000_000 } else { 1_600_000_000 });
+        assert_eq!(CIC_GAIN >> RIGHT_SHIFT, 6_250_000);
         assert!(CIC_GAIN <= i32::MAX as u64 && CIC_GAIN >> RIGHT_SHIFT < (1 << 23));
-        assert_eq!(QUALIFICATION_BLOCKS as usize * HALF, 960_000);
+        assert_eq!(QUALIFICATION_BLOCKS as usize * HALF, SAMPLE_RATE as usize * 60);
+    }
+    #[test]
+    #[cfg(feature = "bench-32k")]
+    fn hardware_32k_start_offset_uses_the_actual_rate() {
+        assert_eq!((FOSR, IOSR, RIGHT_SHIFT), (100, 1, 4));
+        assert_eq!(start_offset(100_000, 100_031), 1);
+        assert_eq!(start_offset(100_000, 100_032), 2);
+        assert_eq!(start_offset(100_000, 116_000), HALF);
     }
     #[test]
     fn wav_full_scale_sign_and_little_endian_packing_remove_metadata() {

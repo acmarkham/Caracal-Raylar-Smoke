@@ -5,7 +5,8 @@ use embassy_time::{Duration, Ticker};
 #[embassy_executor::task]
 pub async fn cpu_task() -> ! {
     let mut previous = aardwolf::cpu::reset();
-    let mut ticker = Ticker::every(Duration::from_secs(60));
+    let mut windows = 0u32;
+    let mut ticker = Ticker::every(Duration::from_secs(if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute")) { 1 } else { 60 }));
     loop {
         ticker.next().await;
         if crate::streams::STOP_LOG.load(Ordering::Relaxed) {
@@ -16,7 +17,23 @@ pub async fn cpu_task() -> ! {
         let active = sample.active_ms * 1000;
         let idle = sample.idle_ms * 1000;
         let elapsed = sample.window_ms * 1000;
+        #[cfg(any(feature = "bench-l4-32k", feature = "bench-l4-minute"))]
+        defmt::info!("L4 BENCH CPU active_ms={} idle_ms={} window_ms={} recording={} published_frames={} closed={} dma_rejoins={} dma_silence_frames={} retention_silence_frames={}",
+            sample.active_ms, sample.idle_ms, sample.window_ms,
+            crate::ARMED.load(Ordering::Relaxed) && crate::audio::PUBLISHED_BLOCKS.load(Ordering::Relaxed) > 0,
+            crate::audio::PUBLISHED_SAMPLES.load(Ordering::Relaxed) / u32::from(crate::configuration::channels()),
+            crate::streams::CLOSED.load(Ordering::Relaxed),
+            crate::audio::DMA_RECOVERIES.load(Ordering::Relaxed),
+            crate::audio::DMA_SILENCE_FRAMES.load(Ordering::Relaxed),
+            crate::RETENTION_SILENCE_FRAMES.load(Ordering::Relaxed));
+        #[cfg(not(any(feature = "bench-l4-32k", feature = "bench-l4-minute")))]
         crate::streams::log(format_args!("cpu {}", sample));
+        #[cfg(any(feature = "bench-l4-32k", feature = "bench-l4-minute"))]
+        crate::streams::log(format_args!("cpu usage={}.{}% active_ms={} idle_ms={} window_ms={} cadence_s=1 basis=executors", sample.permille / 10, sample.permille % 10, sample.active_ms, sample.idle_ms, sample.window_ms));
+        windows += 1;
+        if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute")) && windows % 60 != 0 {
+            continue;
+        }
         let log = crate::LOGGING.stats();
         crate::streams::log(format_args!(
             "health log_dropped={} log_truncated={} log_errors={} queue_max={} append_us={} copy_us={} codec_max_us={}",

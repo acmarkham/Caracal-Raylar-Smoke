@@ -91,7 +91,8 @@ impl QuadDfsdm {
         write(FLT_CR1, Self::config(0) | 1 | (1 << 17));
         for filter in 0..4 {
             defmt::assert!(read(FLT_CR1 + filter * 0x80) == Self::config(filter) | 1);
-            defmt::assert!(read(FLT_FCR + filter * 0x80) == 0x80c7_0000);
+            defmt::assert!(read(FLT_FCR + filter * 0x80)
+                == (SINC_ORDER << 29) | ((FOSR - 1) << 16) | (IOSR - 1));
             defmt::info!(
                 "L4 QUAD filter={} channel={} cr1={:08x} fcr={:08x}",
                 filter,

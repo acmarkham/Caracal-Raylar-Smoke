@@ -38,6 +38,7 @@ dependencies = [
  "raylar-radio-service",
  "raylar-rpc-service",
  "raylar-scheduler-service",
+ "raylar-stage-profiling",
  "raylar-storage-service",
  "raylar-time-service",
  "raylar-versioning-service",

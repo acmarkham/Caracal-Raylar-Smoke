@@ -24,3 +24,6 @@ integrationtests/integration003_radiorange/radio_test_config.rs
 /docs/scheduler/l4-minute/evidence
 /docs/deployments
 /docs/audio/u5-hardware-only-20261203
+/docs/audio/l4-32k-20261204
+/docs/audio/l4-buffers-20261204
+/docs/audio/l4-minute-20261204

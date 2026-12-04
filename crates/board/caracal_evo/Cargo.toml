@@ -6,6 +6,7 @@ license.workspace = true
 
 [features]
 default = []
+bench-32k = []
 firmware = ["dep:embassy-stm32", "dep:embassy-time", "dep:embassy-sync", "dep:critical-section", "dep:cortex-m", "dep:defmt", "dep:aligned", "dep:raylar-drivers"]
 
 [dependencies]

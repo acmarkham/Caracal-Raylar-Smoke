@@ -47,6 +47,12 @@ bench-gps-cycle = []
 bench-audio-ui = []
 bench-codec = []
 bench-local-time = ["local-time", "bench-codec"]
+bench-l4-32k = ["board-l4", "bench-local-time", "caracal-evo/bench-32k"]
+bench-l4-minute = ["board-l4", "bench-local-time", "bench-sd-detect-bypass"]
+bench-l4-mic1 = ["bench-l4-minute"]
+bench-l4-profile = ["bench-l4-minute", "dep:raylar-stage-profiling", "raylar-stage-profiling/detail"]
+bench-l4-sd2k = ["bench-l4-minute"]
+bench-l4-sd4k = ["bench-l4-minute"]
 bench-glitches = ["bench-local-time"]
 inspect-syslog = []
 # Retired reference modes are rejected by build.rs for firmware builds.
@@ -55,6 +61,7 @@ wav = ["mono"]
 trustzone-secure = ["board-u5", "embassy-stm32/trustzone-secure", "raylar-drivers/trustzone-secure", "raylar-versioning-service/trustzone-secure"]
 
 [dependencies]
+raylar-stage-profiling = { path = "../../crates/profiling", optional = true }
 raylar-config-service = { path = "../../crates/services/config" }
 raylar-rpc-service = { path = "../../crates/services/rpc" }
 raylar-scheduler-service = { path = "../../crates/services/scheduler" }

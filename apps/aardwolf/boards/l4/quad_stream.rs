@@ -69,7 +69,7 @@ impl Recording {
         Ok(())
     }
     pub async fn export_fixture(&mut self) {
-        #[cfg(feature = "bench-codec")]
+        #[cfg(all(feature = "bench-codec", not(feature = "bench-l4-minute")))]
         crate::quad_fixture::export().await;
     }
     fn lane(&self, stream: StreamHandle) -> usize {
@@ -129,7 +129,7 @@ impl RecordingStorage for Recording {
         }
         if lane == 0
             && ((cfg!(any(feature = "bench-codec", feature = "bench-audio-ui"))
-                && self.opened >= 2)
+                && self.opened >= BENCH_RECORDING_SEGMENTS)
                 || (cfg!(feature = "bench-gps-cycle") && crate::gnss::BENCH_FINISH.load(Relaxed)))
         {
             return Err(RecordError::BenchComplete);
@@ -161,11 +161,12 @@ impl RecordingStorage for Recording {
         AUDIO_OPEN.store(true, Relaxed);
         opened();
         log(format_args!(
-            "segment_begin index={} utc={} stream={} channels={} rate=16000 bits=32",
+            "segment_begin index={} utc={} stream={} channels={} rate={} bits=32",
             self.opened,
             utc.seconds,
             suffix,
-            if lane == 0 { 1 } else { 3 }
+            if lane == 0 { 1 } else { 3 },
+            SAMPLE_RATE
         ));
         defmt::info!(
             "L4 QUAD begin index={} utc={} stream={} open={}",
@@ -203,7 +204,7 @@ impl RecordingStorage for Recording {
             .await
             .map_err(RecordError::Storage)?;
         let lane = self.lane(stream);
-        #[cfg(feature = "bench-codec")]
+        #[cfg(all(feature = "bench-codec", not(feature = "bench-l4-minute")))]
         crate::quad_fixture::encoded(lane, bytes);
         let active = self.active[lane].as_mut().unwrap();
         active.hash = if lane == 0 {

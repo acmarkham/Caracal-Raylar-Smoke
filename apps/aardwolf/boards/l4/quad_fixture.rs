@@ -50,7 +50,7 @@ pub async fn export() {
         let frame = (LENGTHS[0] - HEADERS[0]) as u32;
         reference[12..15].copy_from_slice(&frame.to_be_bytes()[1..]);
         reference[15..18].copy_from_slice(&frame.to_be_bytes()[1..]);
-        let properties = (16_000u64 << 44) | (31u64 << 36) | aardwolf::FLAC_BLOCK as u64;
+        let properties = (u64::from(aardwolf::SAMPLE_RATE) << 44) | (31u64 << 36) | aardwolf::FLAC_BLOCK as u64;
         reference[18..26].copy_from_slice(&properties.to_be_bytes());
         (
             core::slice::from_raw_parts(core::ptr::addr_of!(PCM).cast::<u8>(), 4096),
