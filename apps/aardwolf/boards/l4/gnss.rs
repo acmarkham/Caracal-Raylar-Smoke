@@ -475,14 +475,17 @@ pub async fn location_task() {
 }
 #[embassy_executor::task]
 pub async fn driver_task(
-    mut serial: Serial,
+    uart: BufferedUart<'static>,
     pps: Pps,
     enable: embassy_stm32::gpio::Input<'static>,
 ) {
     let _enable = enable; // Pin remains input throughout all states.
+    // Construct the large protocol state inside the task, then lend it to the
+    // shared driver. Task arguments and nested futures retain only handles.
+    let mut serial = Serial::new(uart);
     let receiver = serial.initialize().await;
     let config = aardwolf::config::gps(receiver);
-    gps::GpsDriver::new(serial, pps, RetainedPower, &GPS, config)
+    gps::GpsDriver::new(&mut serial, pps, RetainedPower, &GPS, config)
         .run()
         .await;
 }

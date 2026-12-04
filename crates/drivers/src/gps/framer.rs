@@ -116,7 +116,7 @@ mod tests {
     fn frames_sentence() {
         let mut framer = NmeaFramer::<128>::new();
         let mut event = None;
-        for b in b"$GPRMC,092751.000,A,5321.6802,N,00630.3372,W,0.06,31.66,280511,,,A*43\r\n" {
+        for b in b"$GPRMC,092751.000,A,5321.6802,N,00630.3372,W,0.06,31.66,280511,,,A*46\r\n" {
             event = framer.push(*b).or(event);
         }
         assert!(matches!(event, Some(FramerEvent::Sentence(_))));

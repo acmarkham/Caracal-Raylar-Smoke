@@ -253,7 +253,7 @@ where
 {
     pub async fn run(self) -> ! {
         let Self {
-            uart,
+            mut uart,
             pps,
             power,
             resources,
@@ -261,7 +261,9 @@ where
         } = self;
 
         let manager = manager_task(power, resources, config);
-        let serial = serial_rx_task(uart, resources, config.serial_poll_interval);
+        // Borrow the transport so the serial coroutine does not retain a
+        // second owned UART state alongside its original async argument.
+        let serial = serial_rx_task(&mut uart, resources, config.serial_poll_interval);
         let pps = pps_task(pps, resources);
 
         let mut manager = pin!(manager);
@@ -913,7 +915,7 @@ async fn serial_rx_task<
     const COMMAND_DEPTH: usize,
     const RAW_DEPTH: usize,
 >(
-    mut uart: UART,
+    uart: &mut UART,
     resources: &'static GpsResources<SENTENCE_LEN, WATCHERS, COMMAND_DEPTH, RAW_DEPTH>,
     poll_interval: Duration,
 ) -> !

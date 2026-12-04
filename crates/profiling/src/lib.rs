@@ -217,34 +217,66 @@ pub fn sample(index: usize) -> bool {
     }
 }
 
+// A disabled probe must not add an async frame: an async forwarding function
+// can retain both its input future and its awaitee in the task's static storage.
+#[cfg(not(feature = "dwt"))]
 #[inline]
-pub async fn measure<F: Future>(stage: Stage, future: F) -> F::Output {
-    #[cfg(feature = "dwt")]
-    {
-        let enabled = active::wanted(stage);
-        let start = enabled.then(embassy_time::Instant::now);
-        let mut future = core::pin::pin!(future);
-        let result = core::future::poll_fn(|cx| {
-            let _span = Span::new(stage);
-            future.as_mut().poll(cx)
-        })
-        .await;
-        if let Some(start) = start {
-            use core::sync::atomic::Ordering::Relaxed;
-            let elapsed = start.elapsed().as_micros();
-            let counter = &active::COUNTERS[stage as usize];
-            let previous = counter.wall_low.fetch_add(elapsed as u32, Relaxed);
-            counter.wall_high.fetch_add(
-                (elapsed >> 32) as u32 + u32::from(previous.checked_add(elapsed as u32).is_none()),
-                Relaxed,
-            );
+pub fn measure<F: Future>(_stage: Stage, future: F) -> F {
+    future
+}
+
+#[cfg(feature = "dwt")]
+#[inline]
+pub fn measure<F: Future>(stage: Stage, future: F) -> impl Future<Output = F::Output> {
+    Measured {
+        future,
+        stage,
+        started: false,
+        start: None,
+    }
+}
+
+#[cfg(feature = "dwt")]
+struct Measured<F> {
+    future: F,
+    stage: Stage,
+    started: bool,
+    start: Option<embassy_time::Instant>,
+}
+
+#[cfg(feature = "dwt")]
+impl<F: Future> Future for Measured<F> {
+    type Output = F::Output;
+
+    fn poll(
+        self: core::pin::Pin<&mut Self>,
+        cx: &mut core::task::Context<'_>,
+    ) -> core::task::Poll<Self::Output> {
+        // SAFETY: future is structurally pinned. Neither it nor the enclosing
+        // value is moved or replaced, including when the inner poll is ready.
+        let this = unsafe { self.get_unchecked_mut() };
+        if !this.started {
+            this.started = true;
+            this.start = active::wanted(this.stage).then(embassy_time::Instant::now);
+        }
+        let result = {
+            let _span = Span::new(this.stage);
+            unsafe { core::pin::Pin::new_unchecked(&mut this.future) }.poll(cx)
+        };
+        if result.is_ready() {
+            if let Some(start) = this.start.take() {
+                use core::sync::atomic::Ordering::Relaxed;
+                let elapsed = start.elapsed().as_micros();
+                let counter = &active::COUNTERS[this.stage as usize];
+                let previous = counter.wall_low.fetch_add(elapsed as u32, Relaxed);
+                counter.wall_high.fetch_add(
+                    (elapsed >> 32) as u32
+                        + u32::from(previous.checked_add(elapsed as u32).is_none()),
+                    Relaxed,
+                );
+            }
         }
         result
-    }
-    #[cfg(not(feature = "dwt"))]
-    {
-        let _ = stage;
-        future.await
     }
 }
 
@@ -320,6 +352,76 @@ pub fn snapshot(stage: Stage) -> Snapshot {
         max_cycles: c.maximum.load(Relaxed),
         wall_us: (u64::from(c.wall_high.load(Relaxed)) << 32) | u64::from(c.wall_low.load(Relaxed)),
         bytes: c.bytes.load(Relaxed),
+    }
+}
+
+#[cfg(test)]
+mod future_storage_tests {
+    use super::{measure, Stage};
+    use core::{
+        cell::Cell,
+        future::Future,
+        marker::PhantomPinned,
+        pin::Pin,
+        task::{Context, Poll, Waker},
+    };
+
+    // A sizable !Unpin future catches duplicate async storage and verifies that
+    // projection preserves its address, output and single-drop behavior.
+    struct PinnedPayload<'a> {
+        payload: [u8; 1024],
+        address: Cell<*const Self>,
+        drops: &'a Cell<usize>,
+        _pin: PhantomPinned,
+    }
+
+    impl Future for PinnedPayload<'_> {
+        type Output = u8;
+
+        fn poll(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<u8> {
+            let this = self.as_ref().get_ref();
+            if this.address.get().is_null() {
+                this.address.set(this);
+                Poll::Pending
+            } else {
+                assert_eq!(this.address.get(), this as *const _);
+                Poll::Ready(this.payload[1023])
+            }
+        }
+    }
+
+    impl Drop for PinnedPayload<'_> {
+        fn drop(&mut self) {
+            if !self.address.get().is_null() {
+                assert_eq!(self.address.get(), self as *const _);
+            }
+            self.drops.set(self.drops.get() + 1);
+        }
+    }
+
+    #[test]
+    fn probe_keeps_one_pinned_payload_and_drops_it_once() {
+        let drops = Cell::new(0);
+        let payload = PinnedPayload {
+            payload: [42; 1024],
+            address: Cell::new(core::ptr::null()),
+            drops: &drops,
+            _pin: PhantomPinned,
+        };
+        let original_size = core::mem::size_of_val(&payload);
+        {
+            let measured = measure(Stage::Probe, payload);
+            #[cfg(not(feature = "dwt"))]
+            assert_eq!(core::mem::size_of_val(&measured), original_size);
+            #[cfg(feature = "dwt")]
+            assert!(core::mem::size_of_val(&measured) <= original_size + 32);
+            let mut measured = core::pin::pin!(measured);
+            let mut cx = Context::from_waker(Waker::noop());
+            assert_eq!(measured.as_mut().poll(&mut cx), Poll::Pending);
+            assert_eq!(measured.as_mut().poll(&mut cx), Poll::Ready(42));
+            assert_eq!(drops.get(), 0);
+        }
+        assert_eq!(drops.get(), 1);
     }
 }
 

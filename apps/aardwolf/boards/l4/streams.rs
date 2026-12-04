@@ -15,7 +15,7 @@ use raylar_time_service::{TimeResources, UtcTimestamp};
 pub type Backend = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1, 96>;
 pub const WRITE_BUFFER_BYTES: usize = if cfg!(feature = "bench-l4-sd4k") {
     4096
-} else if cfg!(feature = "bench-l4-sd2k") {
+} else if cfg!(any(feature = "bench-l4-sd2k", feature = "test-l4-32k-quad")) {
     2048
 } else {
     512

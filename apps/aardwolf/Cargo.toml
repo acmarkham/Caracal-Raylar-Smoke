@@ -48,6 +48,8 @@ bench-audio-ui = []
 bench-codec = []
 bench-local-time = ["local-time", "bench-codec"]
 bench-l4-32k = ["board-l4", "bench-local-time", "caracal-evo/bench-32k"]
+# Continuous hardware test: real GPS, quad capture, no stage probes.
+test-l4-32k-quad = ["board-l4", "caracal-evo/bench-32k", "bench-sd-detect-bypass"]
 bench-l4-minute = ["board-l4", "bench-local-time", "bench-sd-detect-bypass"]
 bench-l4-mic1 = ["bench-l4-minute"]
 bench-l4-profile = ["bench-l4-minute", "dep:raylar-stage-profiling", "raylar-stage-profiling/detail"]

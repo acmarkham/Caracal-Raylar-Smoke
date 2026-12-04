@@ -166,7 +166,6 @@ pub async fn capture(
     let mut coalesced = 0;
     #[cfg(feature = "bench-glitches")]
     let mut injected = false;
-    let mut summary = [Stats::default(); 4];
     while !STOP.load(Relaxed) {
         #[cfg(feature = "bench-glitches")]
         if !injected && timeline.frames() >= 3 * u64::from(SAMPLE_RATE) {
@@ -260,7 +259,6 @@ pub async fn capture(
         let begun = Instant::now();
         #[cfg(feature = "bench-l4-profile")]
         let _capture_profile = raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
-        summary.fill(Stats::default());
         for filter in 0..4 {
             defmt::assert!(
                 dfsdm::read(dfsdm::FLT_ISR + filter * 0x80) & ((1 << 3) | (1 << 2) | (1 << 17))
@@ -321,9 +319,18 @@ pub async fn capture(
             if crate::ARMED.load(Relaxed) {
                 crate::MAX_BACKLOG.fetch_max(lag.min(crate::AUDIO_CAPACITY as u32), Relaxed);
             }
-            for lane in 0..4 {
-                for word in &process[lane][offset..] {
-                    summary[lane].add(*word);
+            if block % (60 * SAMPLE_RATE / HALF as u32) == 0 {
+                for (lane, words) in process.iter().enumerate() {
+                    let mut stats = Stats::default();
+                    for word in &words[offset..] {
+                        stats.add(*word);
+                    }
+                    defmt::info!(
+                        "L4 QUAD PCM lane={} samples={} min={} max={} hash={:08x} bad_metadata={}",
+                        lane, stats.count, stats.min, stats.max,
+                        caracal_evo::pcm::hash_words(words), stats.bad_metadata
+                    );
+                    defmt::assert!(stats.bad_metadata == 0 && stats.max - stats.min > 32);
                 }
             }
             #[cfg(all(feature = "bench-codec", not(feature = "bench-l4-minute")))]
@@ -350,20 +357,6 @@ pub async fn capture(
             }
             PUBLISHED_BLOCKS.fetch_add(1, Relaxed);
             PUBLISHED_SAMPLES.fetch_add(samples as u32, Relaxed);
-        }
-        if block % (60 * SAMPLE_RATE / HALF as u32) == 0 {
-            for (lane, stats) in summary.iter().enumerate() {
-                defmt::info!(
-                    "L4 QUAD PCM lane={} samples={} min={} max={} hash={:08x} bad_metadata={}",
-                    lane,
-                    stats.count,
-                    stats.min,
-                    stats.max,
-                    caracal_evo::pcm::hash_words(&process[lane]),
-                    stats.bad_metadata
-                );
-                defmt::assert!(stats.bad_metadata == 0 && stats.max - stats.min > 32);
-            }
         }
         MAX_COPY_US.fetch_max((Instant::now() - begun).as_micros() as u32, Relaxed);
     }

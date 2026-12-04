@@ -53,6 +53,10 @@ use static_cell::StaticCell;
 
 const AUDIO_CAPACITY: usize = if cfg!(feature = "mono") {
     4096
+} else if cfg!(feature = "test-l4-32k-quad") {
+    // Borrowed GPS state and zero-cost disabled probes leave room for 1280
+    // quad frames (40 ms at 32 kHz), real GPS and 2 KiB stream buffers.
+    5120
 } else if cfg!(all(feature = "local-time", not(feature = "bench-codec"))) {
     6144
 } else {
@@ -194,7 +198,7 @@ async fn run(spawner: Spawner) -> ! {
         spawner.spawn(gnss::location_task().unwrap());
         spawner.spawn(gnss::quality_task().unwrap());
         spawner.spawn(
-            gnss::driver_task(gnss::Serial::new(uart), gnss::Pps { _chain: chain }, enable)
+            gnss::driver_task(uart, gnss::Pps { _chain: chain }, enable)
                 .unwrap(),
         );
         GPS.command_sender()
@@ -274,7 +278,7 @@ async fn run(spawner: Spawner) -> ! {
     streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),SAMPLE_RATE,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
     defmt::assert!(SAMPLE_RATE == caracal_evo::pcm::SAMPLE_RATE);
     defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", SAMPLE_RATE, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, caracal_evo::pcm::FOSR, caracal_evo::pcm::IOSR, caracal_evo::pcm::RIGHT_SHIFT);
-    #[cfg(feature = "bench-l4-minute")]
+    #[cfg(any(feature = "bench-l4-minute", feature = "test-l4-32k-quad"))]
     defmt::info!("L4 SD BUFFER bytes_per_stream={} streams={} total_buffer_bytes={} source_capacity_scalars={}", streams::WRITE_BUFFER_BYTES, STREAM_COUNT, streams::WRITE_BUFFER_BYTES * STREAM_COUNT, AUDIO_CAPACITY);
     if Phase(logging.drain()).await.is_err() || Phase(logging.flush()).await.is_err() {
         fault::park(fault::Fault::Storage).await;
