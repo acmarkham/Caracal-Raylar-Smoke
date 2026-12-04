@@ -98,4 +98,10 @@ test('storage uses decimal units, WAV MIC1 and compressed companions', () => {
   assert.equal(C.estimates(m).minute, 11.52);
   assert.deepEqual(C.estimates(m).cpu, {mean: 36.7, max: 39.1});
   m.target = 'l4'; assert.equal(C.estimates(m).cpu, null);
+  m.channels = 1;
+  assert.deepEqual(C.estimates(m).cpu, {mean: 36.8, max: 38.3});
+  m.channels = 4;
+  assert.deepEqual(C.estimates(m).cpu, {mean: 62.3, max: 65.5});
+  m.rate = 32000;
+  assert.equal(C.estimates(m).cpu, null); // Bench-only rates must not look deployable.
 });

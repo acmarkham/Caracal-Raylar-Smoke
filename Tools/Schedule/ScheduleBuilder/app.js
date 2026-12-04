@@ -207,7 +207,9 @@
       $('cpu-fill').style.width = `${estimate.cpu.mean}%`;
       $('cpu-meter').setAttribute('aria-valuenow', estimate.cpu.mean);
       $('cpu-meter').setAttribute('aria-valuetext', `${estimate.cpu.mean}% mean; ${estimate.cpu.max}% peak`);
-      $('cpu-note').textContent = 'Hardware-only U5 firmware: 605 seconds at 6 ch / 16 kHz / FLAC + CRCL, 3 December 2026. Full application load, measured in 10-second executor windows while recording.';
+      $('cpu-note').textContent = model.target === 'l4'
+        ? 'L4 with default 512-byte stream buffers: one-minute hardware-only bench, 4 December 2026. Mean and peak use approximately one-second recording windows. GPS and the SD presence switch were bypassed; zero lost/substituted frames and SD readback passed. See the 2 KiB buffer comparison below.'
+        : 'Hardware-only U5 firmware: 605 seconds at 6 ch / 16 kHz / FLAC + CRCL, 3 December 2026. Full application load, measured in 10-second executor windows while recording.';
     } else {
       $('cpu-value').replaceChildren(document.createTextNode('Not measured'));
       $('cpu-fill').style.width = '0';
@@ -215,6 +217,9 @@
       $('cpu-meter').setAttribute('aria-valuetext', 'Not measured');
       $('cpu-note').textContent = 'No comparable CPU measurement is available for this hardware-only profile. Supported settings do not imply field qualification.';
     }
+    $('buffer-note').textContent = model.target === 'u5'
+      ? 'U5 already buffers 16 KiB per stream across three streams (48 KiB total). Its 512-byte sector size is not the stream buffer size. It already batches writes; the L4 buffer improvement does not directly apply. Further increases would need separate profiling, and occasional SD card stalls can still occur.'
+      : 'L4 defaults to 512 bytes per stream. A 2 KiB firmware bench reduced SD polling overhead and passed 32 kHz quad capture for one minute. This is a bench result: deployment settings here remain limited to 16 kHz. Stream buffer size is selected in firmware and cannot be changed by config.caracal.';
     $('command-budget').textContent = `${result.commands}/256 RPC bytes · ${result.schedule}/512 schedule bytes · ${result.bytes}/4096 file bytes`;
   }
   function paint(index) {

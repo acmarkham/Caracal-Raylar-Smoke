@@ -30,6 +30,19 @@
           <label class="check-row"><input type="checkbox" id="enabled" checked><span>Enable recording at startup<span class="help">Applies before the first schedule transition, subject to device readiness.</span></span></label>
           <div class="load-row"><div><span class="small muted">ANTICIPATED CPU LOAD</span><p id="cpu-value" class="cpu-value"></p></div><div class="cpu-track" role="meter" aria-label="Measured average recording CPU load" aria-valuemin="0" aria-valuemax="100" id="cpu-meter"><span id="cpu-fill"></span></div></div>
           <p id="cpu-note" class="help"></p>
+          <p id="buffer-note" class="help"></p>
+          <details class="buffer-bench"><summary>L4 stream-buffer measurements · 4 December 2026</summary>
+            <p class="help">CPU mean / peak in approximately one-second windows. Each 2 KiB case recorded one minute with zero lost/substituted frames or DMA errors, and passed audio and syslog SD readback. Hardware-only filtering; GPS and the SD presence switch bypassed.</p>
+            <table class="bench-table"><caption class="sr-only">L4 CPU usage with default and experimental stream buffers</caption><thead><tr><th scope="col">FLAC mode</th><th scope="col">512 bytes<br>mean / peak</th><th scope="col">2 KiB<br>mean / peak</th></tr></thead><tbody>
+              <tr><th scope="row">16 kHz mono</th><td>36.8% / 38.3%</td><td>27.6% / 29.0%</td></tr>
+              <tr><th scope="row">32 kHz mono</th><td>66.1% / 67.7%</td><td>54.1% / 55.2%</td></tr>
+              <tr><th scope="row">16 kHz quad + CRCL</th><td>62.3% / 65.5%</td><td>44.5% / 46.1%</td></tr>
+              <tr><th scope="row">32 kHz quad + CRCL</th><td>99.6% / 99.7%<br>Failed</td><td>86.5% / 87.9%</td></tr>
+            </tbody></table>
+            <p class="help">The 512-byte 32 kHz quad result is from a failing five-minute run that replaced 80.5% of frames with silence. Other rows are one-minute runs. These short benches establish feasibility; they do not qualify field reliability or enable 32 kHz L4 scheduling.</p>
+            <p class="help">4 KiB buffers gave mono almost the same CPU usage as 2 KiB, with little stack margin; the 32 kHz quad build exceeded SRAM1 by 1,324 bytes. Filesystem append cycle time fell from about 21.6% to 3.1% in a separate profiled 16 kHz quad comparison (inclusive spans). Occasional card stalls remain: one 2 KiB mono append took 51.5 ms.</p>
+            <p class="help"><a href="../../../docs/audio/l4-buffers-20261204/README.md">L4 buffer report and evidence</a> · <a href="../../../docs/audio/l4-minute-20261204/README.md">Baseline measurements</a></p>
+          </details>
         </section>
         <section class="card schedule-card" aria-labelledby="schedule-title">
           <div class="section-heading"><div><span class="step">03</span><h2 id="schedule-title">Recording schedule</h2><span class="muted small">Optional</span></div><label class="switch"><input id="schedule-enabled" type="checkbox"><span></span><span class="sr-only">Enable schedule</span></label></div>

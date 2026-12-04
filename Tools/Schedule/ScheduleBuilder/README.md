@@ -46,8 +46,21 @@ dropdowns can only reapply those startup values. See `apps/aardwolf/outputs.rs`,
   10-second window**, U5 six-channel 16 kHz FLAC + CRCL, 605-second hardware-only
   application screening on 3 December 2026. Source:
   `docs/audio/u5-hardware-only-20261203/README.md` and `combinations.csv`.
-  Other cells display **Not measured**; retired software-filter CPU figures
-  are not reused. Supported profiles are not necessarily field qualified.
+  L4 16 kHz FLAC defaults (512-byte stream buffers) display **36.8% / 38.3%**
+  for mono and **62.3% / 65.5%** for quad, from one-minute laboratory runs on
+  4 December 2026 with approximately one-second CPU windows, GPS disabled and
+  the SD presence switch bypassed. Other cells display **Not measured**;
+  retired software-filter CPU figures are not reused. Supported profiles are
+  not necessarily field qualified.
+- The audio panel explains that U5 already uses **16 KiB per stream** across
+  three streams (48 KiB total); its 512-byte sector size is separate. L4 still
+  defaults to 512-byte stream buffers. An expandable comparison shows the
+  L4 2 KiB bench results, including a clean one-minute 32 kHz quad run at
+  **86.5% mean / 87.9% peak CPU**. It distinguishes bench results from the
+  production 16 kHz admission limit; buffer size is a firmware setting, not
+  a `config.caracal` property. The 4 KiB RAM limit and remaining SD stalls are
+  documented with links to `docs/audio/l4-buffers-20261204/README.md` and the
+  baseline evidence. The L4 improvement is not assumed to apply to U5.
 - Storage uses decimal MB/GB, four bytes per raw scalar sample, and an adjustable
   compressed-payload percentage (default **50%**, an explicit planning
   assumption). FLAC applies it to MIC1 and CRCL to companions; WAV MIC1 remains

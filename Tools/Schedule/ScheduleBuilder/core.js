@@ -128,7 +128,12 @@
     const ratio = model.compression / 100, raw = model.rate * model.channels * 4;
     const bytesPerSecond = model.format === 'flac' ? raw * ratio : model.rate * 4 * (1 + (model.channels - 1) * ratio);
     const fraction = duty(model);
-    const cpu = model.target === 'u5' && model.channels === 6 && model.rate === 16000 && model.format === 'flac' ? {mean: 36.7, max: 39.1} : null;
+    let cpu = null;
+    if (model.rate === 16000 && model.format === 'flac') {
+      if (model.target === 'u5' && model.channels === 6) cpu = {mean: 36.7, max: 39.1};
+      if (model.target === 'l4' && model.channels === 1) cpu = {mean: 36.8, max: 38.3};
+      if (model.target === 'l4' && model.channels === 4) cpu = {mean: 62.3, max: 65.5};
+    }
     return {bytesPerSecond, minute: bytesPerSecond * 60 / 1e6, hour: bytesPerSecond * 3600 / 1e6,
       day: bytesPerSecond * 86400 / 1e9, scheduledDay: bytesPerSecond * 86400 * fraction / 1e9, fraction, cpu};
   }

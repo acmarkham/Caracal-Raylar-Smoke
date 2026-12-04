@@ -61,6 +61,7 @@ try {
   assert.equal((await config()).audio.channel_count, 6);
   assert.equal((await config()).schedule.enabled, false);
   assert((await evaluate('document.getElementById("cpu-value").textContent')).includes('36.7%'));
+  assert((await evaluate('document.getElementById("buffer-note").textContent')).includes('16 KiB per stream'));
 
   // Every combination offered by the UI must produce a feasible profile.
   for (const target of ['l4', 'u5']) {
@@ -76,7 +77,12 @@ try {
         assert.equal(await evaluate('document.getElementById("download").disabled'), false);
         assert.equal(output.audio.sampling_rate_hz, Number(rate));
         assert.equal(output.audio.channel_count, Number(channel));
-        if (target === 'l4') {assert.equal(Number(rate), 16000); assert.equal(format, 'flac');}
+        if (target === 'l4') {
+          assert.equal(Number(rate), 16000); assert.equal(format, 'flac');
+          assert((await evaluate('document.getElementById("cpu-value").textContent')).includes(channel === '1' ? '36.8%' : '62.3%'));
+          assert((await evaluate('document.getElementById("cpu-note").textContent')).includes('default 512-byte'));
+          assert((await evaluate('document.getElementById("buffer-note").textContent')).includes('cannot be changed by config.caracal'));
+        }
         else assert(Number(rate) * Number(channel) <= 96000);
       }
     }
@@ -147,6 +153,7 @@ try {
   await click('preset-day');
 
   // Inspect desktop and mobile geometry; screenshots remain in the temporary directory.
+  await evaluate('document.querySelector(".buffer-bench").open=true;true');
   for (const width of [1440, 760, 390]) {
     await call('Emulation.setDeviceMetricsOverride', {width, height: 1100, deviceScaleFactor: 1, mobile: false});
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, `Horizontal overflow at ${width}px`);
