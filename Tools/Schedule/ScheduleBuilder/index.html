@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Caracal · Configuration builder</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="#"><span class="brand-mark" aria-hidden="true">C</span> CARACAL <span class="brand-divider"></span><span class="brand-sub">FIELD TOOLS</span></a><span class="offline"><span></span> Offline ready</span></header>
+  <main>
+    <div class="page-heading"><div><p class="eyebrow">DEPLOYMENT / CONFIGURATION</p><h1>Set up your next deployment.</h1><p class="intro">Choose your recorder, tune the audio, and build a recording schedule.</p></div><span class="file-badge">SD / config.caracal</span></div>
+    <noscript>This builder needs JavaScript enabled. It runs entirely in your browser.</noscript>
+    <div class="layout">
+      <div class="workspace">
+        <section class="card" aria-labelledby="target-title">
+          <div class="section-heading"><div><span class="step">01</span><h2 id="target-title">Choose your recorder</h2></div><span class="muted small">Target hardware</span></div>
+          <fieldset class="targets"><legend class="sr-only">Target recorder</legend>
+            <label class="target"><input type="radio" name="target" value="l4"><span class="device-icon evo" aria-hidden="true"><i></i></span><span><strong>Caracal Evo</strong><span class="muted small">L4 · up to 4 microphones</span></span><span class="radio-dot"></span></label>
+            <label class="target"><input type="radio" name="target" value="u5" checked><span class="device-icon raylar" aria-hidden="true"><i></i></span><span><strong>Caracal Raylar</strong><span class="muted small">U5 · up to 6 microphones</span></span><span class="radio-dot"></span></label>
+          </fieldset>
+        </section>
+        <section class="card" aria-labelledby="audio-title">
+          <div class="section-heading"><div><span class="step">02</span><h2 id="audio-title">Audio settings</h2></div><span class="pill">Hardware filtered</span></div>
+          <div class="form-grid three"><label>Channels<select id="channels"></select></label><label>Sampling rate<select id="rate"></select></label><label>Encoding<select id="format"></select></label></div>
+          <p id="profile-note" class="help"></p>
+          <label class="check-row"><input type="checkbox" id="enabled" checked><span>Enable recording at startup<span class="help">Applies before the first schedule transition, subject to device readiness.</span></span></label>
+          <div class="load-row"><div><span class="small muted">ANTICIPATED CPU LOAD</span><p id="cpu-value" class="cpu-value"></p></div><div class="cpu-track" role="meter" aria-label="Measured average recording CPU load" aria-valuemin="0" aria-valuemax="100" id="cpu-meter"><span id="cpu-fill"></span></div></div>
+          <p id="cpu-note" class="help"></p>
+        </section>
+        <section class="card schedule-card" aria-labelledby="schedule-title">
+          <div class="section-heading"><div><span class="step">03</span><h2 id="schedule-title">Recording schedule</h2><span class="muted small">Optional</span></div><label class="switch"><input id="schedule-enabled" type="checkbox"><span></span><span class="sr-only">Enable schedule</span></label></div>
+          <p id="schedule-off" class="help">Record continuously using the startup setting, or enable a repeating schedule to control when the recorder is active.</p>
+          <div id="schedule-content" hidden>
+            <div class="notice">Schedules follow <strong>UTC</strong> and wait for GPS time. Rate, channel count, and encoding remain fixed for the deployment.</div>
+            <div class="form-grid three"><label>Repeat<select id="repeat"><option value="hourly">Every hour</option><option value="daily" selected>Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select></label><label>Slots per period<input id="slot-count" type="number" min="1" max="256" step="1" value="24"></label><label>Revision<input id="revision" type="number" min="0" max="4294967295" step="1" value="1"></label></div>
+            <p class="help" id="period-note"></p>
+            <div class="subheading"><h3>States</h3><button type="button" id="add-state" class="text-button">+ Add state</button></div>
+            <p class="help">Select a state to paint slots and edit its entry and exit commands.</p>
+            <div id="state-palette" class="state-palette" aria-label="Select a state"></div>
+            <div class="timeline-heading"><strong id="timeline-title">Daily timeline</strong><span id="slot-duration" class="small muted"></span></div>
+            <p class="help">Click or drag across slots to paint. With a keyboard, focus a slot and press Space or Enter. Every slot also shows its state number.</p>
+            <div id="slots" class="slots" aria-label="Schedule slots"></div>
+            <div class="paint-range"><label>From slot<select id="range-start"></select></label><label>Through slot<select id="range-end"></select></label><button id="apply-range" type="button" class="secondary">Paint range</button><button id="fill-slots" type="button" class="text-button">Fill all</button></div>
+            <div class="presets"><span class="small muted">Quick start</span><button id="preset-day" class="chip" type="button">06:00–18:00 daily</button><button id="preset-duty" class="chip" type="button">5 min each hour</button></div>
+            <div class="state-editor">
+              <div class="editor-heading"><h3>Edit state <span id="state-number"></span></h3><button type="button" id="delete-state" class="text-button danger">Delete state</button></div>
+              <div class="state-fields"><label>State name<input id="state-name" type="text" maxlength="40"></label><label>Colour<input id="state-color" type="color"></label></div>
+              <p class="help">Names and colours are for this editor. The device uses state numbers.</p>
+              <div id="chains"></div>
+              <p class="help">Commands run in order, only on a state change. The outgoing exit chain runs before the incoming entry chain. Adjacent slots with the same state do not repeat commands.</p>
+            </div>
+            <div id="command-budget" class="budget"></div>
+          </div>
+        </section>
+      </div>
+      <aside class="summary">
+        <section class="card storage-card" aria-labelledby="storage-title"><p class="eyebrow">PLAN YOUR STORAGE</p><h2 id="storage-title">A little foresight. More field time.</h2><p class="help">Estimated audio volume while recording.</p>
+          <div class="storage-stats"><div><strong id="mb-minute"></strong><span>MB / minute</span></div><div><strong id="mb-hour"></strong><span>MB / hour</span></div><div><strong id="gb-day"></strong><span>GB / day</span></div></div>
+          <div class="scheduled-volume"><span id="duty-label">Recording duty</span><strong id="duty"></strong><span>Estimated average per day</span><strong id="scheduled-day"></strong></div>
+          <details><summary>Storage assumptions</summary><label id="compression-label">Compressed payload (% of raw PCM)<input type="number" id="compression" min="1" max="150" step="1" value="50"></label><p class="help">A planning assumption, not a measured compression ratio. Raw PCM uses 4 bytes per sample. FLAC applies this ratio to MIC1; CRCL applies it to companion channels. WAV keeps MIC1 uncompressed. Excludes headers, logs, card reserve and filesystem overhead. MB/GB are decimal.</p><p class="help">Scheduled volume averages one full repeat cycle, including entry and exit commands. Assumes commands succeed and the device is ready. GPS, power and storage policies can delay or prevent recording.</p></details>
+        </section>
+        <section class="card export-card" aria-labelledby="export-title"><div class="section-heading"><h2 id="export-title">Ready for the field</h2><span class="sd-icon" aria-hidden="true">SD</span></div><p class="help">Download the configuration and copy it to the <strong>root of your SD card</strong>, then restart the recorder.</p><div id="validation" role="status" aria-live="polite"></div><button type="button" id="download" class="primary">↓ &nbsp; Download config.caracal</button><button type="button" id="copy" class="secondary full">Copy configuration</button><p class="help small">A valid SD configuration replaces saved settings. The recorder stores it for subsequent boots.</p><details class="preview-details"><summary>Preview config.caracal <span id="file-size"></span></summary><pre id="preview" tabindex="0"></pre></details></section>
+        <p class="footnote">Local by design. No upload, account, or connection required. Keep index.html, styles.css, core.js, and app.js together.</p>
+      </aside>
+    </div>
+    <footer><span>CARACAL <span class="muted">/ Configuration builder</span></span><span>Firmware schema 1 · Hardware profiles, December 2026</span></footer>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[package]
+name = "schedule-builder-firmware-check"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+aardwolf = { path = "../../../../../apps/aardwolf" }
+critical-section = { version = "1.2.0", features = ["std"] }
+embassy-time = { version = "0.5.1", features = ["std", "generic-queue-8"] }
+defmt = { version = "1.1.0", features = ["unstable-test"] }
+
+[patch.crates-io]
+exfat-slim = { path = "../../../../../third_party/exfat-slim" }
