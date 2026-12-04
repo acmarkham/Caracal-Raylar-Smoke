@@ -102,7 +102,7 @@ pub fn apply<F: raylar_config_service::persistence::FlashStorage>(
 pub struct Capabilities {
     pub maximum_channels: u8,
     pub maximum_scalar_rate: u32,
-    pub fixed_rate: Option<u32>,
+    pub supported_rates: &'static [u32],
     pub fixed_channels: Option<u8>,
     pub fixed_recording_format: Option<RecordingFormat>,
 }
@@ -110,14 +110,14 @@ impl Capabilities {
     pub const U5: Self = Self {
         maximum_channels: 6,
         maximum_scalar_rate: 96_000,
-        fixed_rate: None,
+        supported_rates: &raylar_audio_service::RATES,
         fixed_channels: None,
         fixed_recording_format: None,
     };
     pub const L4: Self = Self {
         maximum_channels: 4,
-        maximum_scalar_rate: 64_000,
-        fixed_rate: Some(16_000),
+        maximum_scalar_rate: 128_000,
+        supported_rates: &[16_000, 32_000],
         fixed_channels: None,
         fixed_recording_format: Some(RecordingFormat::Flac),
     };
@@ -149,9 +149,9 @@ impl Validator for Capabilities {
                 code: 4,
             });
         }
-        if self
-            .fixed_rate
-            .is_some_and(|rate| rate != settings.audio.sampling_rate_hz)
+        if !self
+            .supported_rates
+            .contains(&settings.audio.sampling_rate_hz)
             || settings.audio.sampling_rate_hz * u32::from(settings.audio.channel_count)
                 > self.maximum_scalar_rate
         {
@@ -168,7 +168,7 @@ impl Validator for Capabilities {
 mod tests {
     use super::*;
     #[test]
-    fn l4_accepts_mono_and_quad_flac_only_at_16khz() {
+    fn l4_accepts_mono_and_quad_flac_at_16_and_32khz() {
         for channels in [1, 4, 6] {
             for rate in raylar_audio_service::RATES {
                 for format in [RecordingFormat::Flac, RecordingFormat::Wav] {
@@ -178,7 +178,9 @@ mod tests {
                     settings.recording.format = format;
                     assert_eq!(
                         Capabilities::L4.validate(&settings.snapshot()).is_ok(),
-                        channels <= 4 && rate == 16_000 && format == RecordingFormat::Flac
+                        channels <= 4
+                            && matches!(rate, 16_000 | 32_000)
+                            && format == RecordingFormat::Flac
                     );
                 }
             }
@@ -193,6 +195,32 @@ mod tests {
         assert!(Capabilities::L4.validate(&settings.snapshot()).is_err());
         settings.audio.channel_count = 6;
         assert!(Capabilities::U5.validate(&settings.snapshot()).is_err());
+    }
+
+    #[test]
+    fn l4_schedule_loads_with_each_startup_audio_profile() {
+        let input = include_str!("../../docs/scheduler/l4-minute/config.caracal");
+        let registry = crate::rpc::registry();
+        let baseline = manager()
+            .resolve(input.as_bytes(), &registry, &Capabilities::L4)
+            .unwrap();
+        let schedule = baseline.schedule().unwrap().encode().unwrap();
+        for rate in [16_000, 32_000] {
+            for channels in [1, 4] {
+                let json = input.replace("16000", &std::format!("{rate}")).replace(
+                    "\"channel_count\": 1",
+                    &std::format!("\"channel_count\": {channels}"),
+                );
+                let selected = manager()
+                    .resolve(json.as_bytes(), &registry, &Capabilities::L4)
+                    .unwrap();
+                let settings = Settings::from_snapshot(&selected).unwrap();
+                assert_eq!(settings.audio.sampling_rate_hz, rate);
+                assert_eq!(settings.audio.channel_count, channels);
+                assert!(!settings.audio.enabled);
+                assert_eq!(selected.schedule().unwrap().encode().unwrap(), schedule);
+            }
+        }
     }
 
     #[test]

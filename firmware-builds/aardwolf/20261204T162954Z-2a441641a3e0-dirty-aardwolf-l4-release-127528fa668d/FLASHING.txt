@@ -1,0 +1,14 @@
+aardwolf 0.1.0 - CaracalEvo
+Built 2026-12-04T16:29:54.493337+00:00 from 2a441641a3e00957690a30ad77d394789d29ff24-dirty
+
+STM32CubeProgrammer: select the board's USB DFU device, connect, and open
+aardwolf-l4.bin in Erasing & Programming. Set start address to
+0x08000000, enable verification, and program. Start the application
+after leaving the board's bootloader mode. Alternatively open aardwolf-l4.elf;
+the ELF carries its own load addresses. Use the board's documented BOOT0/reset
+procedure to enter USB DFU; this image does not add a USB DFU bootloader.
+
+BIN SHA256: da64687932ca3a5d12d3178819643ddfa237b543065c69f063e212152060a307
+ELF SHA256: 127528fa668d1de72525bab33f9647f86df706e5f5581347d6cd8b3df2ce52b7
+Intended MCU: STM32L476RGTx. This is the application image for the recorded board and
+security configuration; option bytes are not changed by this package.

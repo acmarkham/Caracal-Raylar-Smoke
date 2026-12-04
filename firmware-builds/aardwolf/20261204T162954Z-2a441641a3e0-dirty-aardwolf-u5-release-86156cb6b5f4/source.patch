@@ -1,0 +1,1174 @@
+diff --git a/Tools/Schedule/ScheduleBuilder/README.md b/Tools/Schedule/ScheduleBuilder/README.md
+index 2917a2e..00102bc 100644
+--- a/Tools/Schedule/ScheduleBuilder/README.md
++++ b/Tools/Schedule/ScheduleBuilder/README.md
+@@ -24,14 +24,14 @@ The editor offers mono or hexaphonic for Raylar and mono or quadrophonic for Evo
+ 
+ | Target | Channels | Rates (kHz) | Encoding |
+ | --- | --- | --- | --- |
+-| L4 / Evo | 1 or 4 (quadrophonic) | 16 | FLAC |
++| L4 / Evo | 1 or 4 (quadrophonic) | 16, 32 | FLAC |
+ | U5 / Raylar | 1 | 2, 4, 8, 16, 32, 48, 96 | FLAC or WAV |
+ | U5 / Raylar | 6 (hexaphonic) | 2, 4, 8, 16 | FLAC or WAV |
+ 
+ Multichannel means the existing MIC1 FLAC/WAV reference plus CRCL companion
+ channels. All rates use hardware MDF/DFSDM filtering. Selecting another target
+-adjusts incompatible audio settings; selecting multichannel from a high mono
+-rate adjusts to 16 kHz. LED commands outside the new target's range remain
++adjusts incompatible audio settings; on Raylar, selecting multichannel from a
++high mono rate adjusts to 16 kHz. LED commands outside the new target's range remain
+ visible and block export until corrected (Evo indices 0–2, Raylar indices 0–4).
+ 
+ Scheduling controls recording and the registered LED/beeper outputs. The live
+@@ -46,18 +46,20 @@ dropdowns can only reapply those startup values. See `apps/aardwolf/outputs.rs`,
+   10-second window**, U5 six-channel 16 kHz FLAC + CRCL, 605-second hardware-only
+   application screening on 3 December 2026. Source:
+   `docs/audio/u5-hardware-only-20261203/README.md` and `combinations.csv`.
+-  L4 16 kHz FLAC defaults (512-byte stream buffers) display **36.8% / 38.3%**
+-  for mono and **62.3% / 65.5%** for quad, from one-minute laboratory runs on
++  L4 16 kHz FLAC with 2 KiB stream buffers displays **27.6% / 29.0%**
++  for mono and **44.5% / 46.1%** for quad; 32 kHz displays **54.1% / 55.2%**
++  for mono and **86.5% / 87.9%** for quad, from earlier one-minute laboratory runs on
+   4 December 2026 with approximately one-second CPU windows, GPS disabled and
+   the SD presence switch bypassed. Other cells display **Not measured**;
+   retired software-filter CPU figures are not reused. Supported profiles are
+   not necessarily field qualified.
+ - The audio panel explains that U5 already uses **16 KiB per stream** across
+-  three streams (48 KiB total); its 512-byte sector size is separate. L4 still
+-  defaults to 512-byte stream buffers. An expandable comparison shows the
++  three streams (48 KiB total); its 512-byte sector size is separate. L4 now
++  defaults to 2 KiB stream buffers. An expandable comparison shows the
+   L4 2 KiB bench results, including a clean one-minute 32 kHz quad run at
+   **86.5% mean / 87.9% peak CPU**. It distinguishes bench results from the
+-  production 16 kHz admission limit; buffer size is a firmware setting, not
++  current GPS/scheduler reference, which has not been recording-qualified;
++  buffer size is a firmware setting, not
+   a `config.caracal` property. The 4 KiB RAM limit and remaining SD stalls are
+   documented with links to `docs/audio/l4-buffers-20261204/README.md` and the
+   baseline evidence. The L4 improvement is not assumed to apply to U5.
+@@ -103,7 +105,7 @@ Screenshots and the downloaded file are retained in the printed temporary folder
+ The firmware contract check needs the Windows Rust host toolchain and the
+ repository's cached Cargo dependencies. It builds an isolated host utility
+ offline, seeds its ignored lockfile from the repository lockfile, and submits
+-53 generated configurations to the actual firmware parser, board capability
++57 generated configurations to the actual firmware parser, board capability
+ validator, and flash encoder. It invokes no RPC handlers or hardware. Build
+ output goes under the repository's ignored `target/schedule-builder-check`.
+ 
+diff --git a/Tools/Schedule/ScheduleBuilder/app.js b/Tools/Schedule/ScheduleBuilder/app.js
+index fbb3ed3..e619085 100644
+--- a/Tools/Schedule/ScheduleBuilder/app.js
++++ b/Tools/Schedule/ScheduleBuilder/app.js
+@@ -30,7 +30,7 @@
+     options($('rate'), C.rates(model.target, model.channels).map(rate => [rate, `${rate / 1000} kHz`]), model.rate);
+     options($('format'), target.formats.map(format => [format, format.toUpperCase()]), model.format);
+     const companions = model.channels - 1;
+-    $('profile-note').textContent = `${model.channels === 1 ? `MIC1 ${model.format.toUpperCase()}.` : `MIC1 ${model.format.toUpperCase()} reference + ${companions} CRCL companion channels.`} ${model.target === 'l4' ? 'Evo supports 16 kHz FLAC, in mono or quadrophonic mode.' : 'Raylar supports mono up to 96 kHz; hexaphonic up to 16 kHz.'}`;
++    $('profile-note').textContent = `${model.channels === 1 ? `MIC1 ${model.format.toUpperCase()}.` : `MIC1 ${model.format.toUpperCase()} reference + ${companions} CRCL companion channels.`} ${model.target === 'l4' ? 'Evo supports 16 or 32 kHz FLAC, in mono or quadrophonic mode.' : 'Raylar supports mono up to 96 kHz; hexaphonic up to 16 kHz.'}`;
+     $('compression').disabled = model.format === 'wav' && model.channels === 1;
+     $('compression-label').title = $('compression').disabled ? 'Mono WAV is uncompressed; this assumption has no effect.' : '';
+   }
+@@ -208,7 +208,7 @@
+       $('cpu-meter').setAttribute('aria-valuenow', estimate.cpu.mean);
+       $('cpu-meter').setAttribute('aria-valuetext', `${estimate.cpu.mean}% mean; ${estimate.cpu.max}% peak`);
+       $('cpu-note').textContent = model.target === 'l4'
+-        ? 'L4 with default 512-byte stream buffers: one-minute hardware-only bench, 4 December 2026. Mean and peak use approximately one-second recording windows. GPS and the SD presence switch were bypassed; zero lost/substituted frames and SD readback passed. See the 2 KiB buffer comparison below.'
++        ? 'Earlier L4 bench with 2 KiB stream buffers: one minute, 4 December 2026. Mean and peak use approximately one-second recording windows. GPS and the SD presence switch were bypassed; zero lost/substituted frames and SD readback passed. The current GPS/scheduler reference has not been recording-qualified.'
+         : 'Hardware-only U5 firmware: 605 seconds at 6 ch / 16 kHz / FLAC + CRCL, 3 December 2026. Full application load, measured in 10-second executor windows while recording.';
+     } else {
+       $('cpu-value').replaceChildren(document.createTextNode('Not measured'));
+@@ -219,7 +219,7 @@
+     }
+     $('buffer-note').textContent = model.target === 'u5'
+       ? 'U5 already buffers 16 KiB per stream across three streams (48 KiB total). Its 512-byte sector size is not the stream buffer size. It already batches writes; the L4 buffer improvement does not directly apply. Further increases would need separate profiling, and occasional SD card stalls can still occur.'
+-      : 'L4 defaults to 512 bytes per stream. A 2 KiB firmware bench reduced SD polling overhead and passed 32 kHz quad capture for one minute. This is a bench result: deployment settings here remain limited to 16 kHz. Stream buffer size is selected in firmware and cannot be changed by config.caracal.';
++      : 'L4 now uses 2 KiB per stream and supports 16 or 32 kHz mono and quad FLAC in the 4 December reference. Earlier short benches show limited CPU margin at 32 kHz quad; field reliability is unqualified. Stream buffer size is selected in firmware and cannot be changed by config.caracal.';
+     $('command-budget').textContent = `${result.commands}/256 RPC bytes · ${result.schedule}/512 schedule bytes · ${result.bytes}/4096 file bytes`;
+   }
+   function paint(index) {
+diff --git a/Tools/Schedule/ScheduleBuilder/core.js b/Tools/Schedule/ScheduleBuilder/core.js
+index 28fd260..fa28988 100644
+--- a/Tools/Schedule/ScheduleBuilder/core.js
++++ b/Tools/Schedule/ScheduleBuilder/core.js
+@@ -19,7 +19,7 @@
+   };
+   const byteLength = text => new TextEncoder().encode(text).length;
+   const integer = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+-  const rates = (target, channels) => target === 'l4' ? [16000] : RATES.filter(rate => rate * channels <= 96000);
++  const rates = (target, channels) => target === 'l4' ? [16000, 32000] : RATES.filter(rate => rate * channels <= 96000);
+   const expression = call => `${call.name}(${call.args.map(value => JSON.stringify(value)).join(',')})`;
+   function defaults() {
+     return {target: 'u5', channels: 6, rate: 16000, format: 'flac', enabled: true, compression: 50,
+@@ -131,8 +131,12 @@
+     let cpu = null;
+     if (model.rate === 16000 && model.format === 'flac') {
+       if (model.target === 'u5' && model.channels === 6) cpu = {mean: 36.7, max: 39.1};
+-      if (model.target === 'l4' && model.channels === 1) cpu = {mean: 36.8, max: 38.3};
+-      if (model.target === 'l4' && model.channels === 4) cpu = {mean: 62.3, max: 65.5};
++    }
++    if (model.target === 'l4' && model.format === 'flac') {
++      if (model.rate === 16000 && model.channels === 1) cpu = {mean: 27.6, max: 29.0};
++      if (model.rate === 16000 && model.channels === 4) cpu = {mean: 44.5, max: 46.1};
++      if (model.rate === 32000 && model.channels === 1) cpu = {mean: 54.1, max: 55.2};
++      if (model.rate === 32000 && model.channels === 4) cpu = {mean: 86.5, max: 87.9};
+     }
+     return {bytesPerSecond, minute: bytesPerSecond * 60 / 1e6, hour: bytesPerSecond * 3600 / 1e6,
+       day: bytesPerSecond * 86400 / 1e9, scheduledDay: bytesPerSecond * 86400 * fraction / 1e9, fraction, cpu};
+diff --git a/Tools/Schedule/ScheduleBuilder/index.html b/Tools/Schedule/ScheduleBuilder/index.html
+index 7f063a8..87d5608 100644
+--- a/Tools/Schedule/ScheduleBuilder/index.html
++++ b/Tools/Schedule/ScheduleBuilder/index.html
+@@ -33,13 +33,13 @@
+           <p id="buffer-note" class="help"></p>
+           <details class="buffer-bench"><summary>L4 stream-buffer measurements · 4 December 2026</summary>
+             <p class="help">CPU mean / peak in approximately one-second windows. Each 2 KiB case recorded one minute with zero lost/substituted frames or DMA errors, and passed audio and syslog SD readback. Hardware-only filtering; GPS and the SD presence switch bypassed.</p>
+-            <table class="bench-table"><caption class="sr-only">L4 CPU usage with default and experimental stream buffers</caption><thead><tr><th scope="col">FLAC mode</th><th scope="col">512 bytes<br>mean / peak</th><th scope="col">2 KiB<br>mean / peak</th></tr></thead><tbody>
++            <table class="bench-table"><caption class="sr-only">L4 CPU usage with 512-byte and 2 KiB stream buffers</caption><thead><tr><th scope="col">FLAC mode</th><th scope="col">512 bytes<br>mean / peak</th><th scope="col">2 KiB<br>mean / peak</th></tr></thead><tbody>
+               <tr><th scope="row">16 kHz mono</th><td>36.8% / 38.3%</td><td>27.6% / 29.0%</td></tr>
+               <tr><th scope="row">32 kHz mono</th><td>66.1% / 67.7%</td><td>54.1% / 55.2%</td></tr>
+               <tr><th scope="row">16 kHz quad + CRCL</th><td>62.3% / 65.5%</td><td>44.5% / 46.1%</td></tr>
+               <tr><th scope="row">32 kHz quad + CRCL</th><td>99.6% / 99.7%<br>Failed</td><td>86.5% / 87.9%</td></tr>
+             </tbody></table>
+-            <p class="help">The 512-byte 32 kHz quad result is from a failing five-minute run that replaced 80.5% of frames with silence. Other rows are one-minute runs. These short benches establish feasibility; they do not qualify field reliability or enable 32 kHz L4 scheduling.</p>
++            <p class="help">The 512-byte 32 kHz quad result is from a failing five-minute run that replaced 80.5% of frames with silence. Other rows are one-minute runs. The current reference enables 32 kHz L4 configuration and scheduling; these earlier short benches do not qualify its field reliability.</p>
+             <p class="help">4 KiB buffers gave mono almost the same CPU usage as 2 KiB, with little stack margin; the 32 kHz quad build exceeded SRAM1 by 1,324 bytes. Filesystem append cycle time fell from about 21.6% to 3.1% in a separate profiled 16 kHz quad comparison (inclusive spans). Occasional card stalls remain: one 2 KiB mono append took 51.5 ms.</p>
+             <p class="help"><a href="../../../docs/audio/l4-buffers-20261204/README.md">L4 buffer report and evidence</a> · <a href="../../../docs/audio/l4-minute-20261204/README.md">Baseline measurements</a></p>
+           </details>
+diff --git a/Tools/Schedule/ScheduleBuilder/tests/browser.mjs b/Tools/Schedule/ScheduleBuilder/tests/browser.mjs
+index 0e4a826..90003fe 100644
+--- a/Tools/Schedule/ScheduleBuilder/tests/browser.mjs
++++ b/Tools/Schedule/ScheduleBuilder/tests/browser.mjs
+@@ -78,9 +78,10 @@ try {
+         assert.equal(output.audio.sampling_rate_hz, Number(rate));
+         assert.equal(output.audio.channel_count, Number(channel));
+         if (target === 'l4') {
+-          assert.equal(Number(rate), 16000); assert.equal(format, 'flac');
+-          assert((await evaluate('document.getElementById("cpu-value").textContent')).includes(channel === '1' ? '36.8%' : '62.3%'));
+-          assert((await evaluate('document.getElementById("cpu-note").textContent')).includes('default 512-byte'));
++          assert([16000, 32000].includes(Number(rate))); assert.equal(format, 'flac');
++          const mean = Number(rate) === 16000 ? (channel === '1' ? '27.6%' : '44.5%') : (channel === '1' ? '54.1%' : '86.5%');
++          assert((await evaluate('document.getElementById("cpu-value").textContent')).includes(mean));
++          assert((await evaluate('document.getElementById("cpu-note").textContent')).includes('2 KiB stream buffers'));
+           assert((await evaluate('document.getElementById("buffer-note").textContent')).includes('cannot be changed by config.caracal'));
+         }
+         else assert(Number(rate) * Number(channel) <= 96000);
+@@ -169,7 +170,7 @@ try {
+   assert(!JSON.stringify(downloaded).includes('color'));
+   assert.equal(external.length, 0, 'Unexpected external network requests');
+   assert.deepEqual(errors, [], 'Browser exceptions');
+-  console.log(`PASS: 24 audio profiles; presets; keyboard/drag/range painting; RPC arguments; target constraints; capacity guards; UTC periods; desktop/mobile layout; actual config.caracal download; zero external requests.\nPreviews: ${dir}`);
++  console.log(`PASS: 26 audio profiles; presets; keyboard/drag/range painting; RPC arguments; target constraints; capacity guards; UTC periods; desktop/mobile layout; actual config.caracal download; zero external requests.\nPreviews: ${dir}`);
+ } finally {
+   socket?.close();
+   browser.kill();
+diff --git a/Tools/Schedule/ScheduleBuilder/tests/core.test.cjs b/Tools/Schedule/ScheduleBuilder/tests/core.test.cjs
+index 929a79f..4528faa 100644
+--- a/Tools/Schedule/ScheduleBuilder/tests/core.test.cjs
++++ b/Tools/Schedule/ScheduleBuilder/tests/core.test.cjs
+@@ -9,7 +9,7 @@ test('all exported audio profiles match the firmware admission matrix', () => {
+   let allowed = 0;
+   for (const target of ['l4', 'u5']) for (const channels of [1, 4, 6]) for (const rate of C.RATES) for (const format of ['flac', 'wav']) {
+     const m = {...C.defaults(), target, channels, rate, format};
+-    const expected = target === 'l4' ? channels <= 4 && rate === 16000 && format === 'flac' : channels !== 4 && rate * channels <= 96000;
++    const expected = target === 'l4' ? channels <= 4 && [16000, 32000].includes(rate) && format === 'flac' : channels !== 4 && rate * channels <= 96000;
+     assert.equal(C.inspect(m).errors.length === 0, expected, `${target}/${channels}/${rate}/${format}`);
+     if (expected) {
+       allowed++;
+@@ -18,7 +18,7 @@ test('all exported audio profiles match the firmware admission matrix', () => {
+       assert(C.TARGETS[target].formats.includes(format));
+     }
+   }
+-  assert.equal(allowed, 24);
++  assert.equal(allowed, 26);
+ });
+ 
+ test('target/profile changes keep every startup reassertion feasible', () => {
+@@ -99,9 +99,11 @@ test('storage uses decimal units, WAV MIC1 and compressed companions', () => {
+   assert.deepEqual(C.estimates(m).cpu, {mean: 36.7, max: 39.1});
+   m.target = 'l4'; assert.equal(C.estimates(m).cpu, null);
+   m.channels = 1;
+-  assert.deepEqual(C.estimates(m).cpu, {mean: 36.8, max: 38.3});
++  assert.deepEqual(C.estimates(m).cpu, {mean: 27.6, max: 29.0});
+   m.channels = 4;
+-  assert.deepEqual(C.estimates(m).cpu, {mean: 62.3, max: 65.5});
++  assert.deepEqual(C.estimates(m).cpu, {mean: 44.5, max: 46.1});
+   m.rate = 32000;
+-  assert.equal(C.estimates(m).cpu, null); // Bench-only rates must not look deployable.
++  assert.deepEqual(C.estimates(m).cpu, {mean: 86.5, max: 87.9});
++  m.channels = 1;
++  assert.deepEqual(C.estimates(m).cpu, {mean: 54.1, max: 55.2});
+ });
+diff --git a/apps/aardwolf/README.md b/apps/aardwolf/README.md
+index 4163873..c8c2e39 100644
+--- a/apps/aardwolf/README.md
++++ b/apps/aardwolf/README.md
+@@ -48,14 +48,14 @@ U5 audio uses MDF hardware CIC, reshape /4 and high-pass filtering at every
+ supported rate (2, 4, 8, 16, 32, 48 and 96 kHz). DMA PCM is already at the
+ requested rate; software FIR decimation and software DC blocking are removed.
+ The hardware HPF corner is 0.000625 times the output rate (1.25�60 Hz).
+-Lower rates use supported lower PDM clock bands. L4 retains direct 16 kHz
++Lower rates use supported lower PDM clock bands. L4 supports direct 16 and 32 kHz
+ DFSDM hardware decimation with no software audio filters.
+ 
+ ## Agreed feature merge
+ 
+ | Behavior | U5 Raylar | L4 Evo |
+ | --- | --- | --- |
+-| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 kHz, selected at startup |
++| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 or 32 kHz, selected at startup |
+ | Reference | MIC1 lossless signed-32-bit mono FLAC | Same; the ADC's 24 significant bits remain right-justified in the signed word |
+ | Companions | Five channels, cheap CRCL v2 | Three channels for quad; no companion for mono |
+ | CRCL policy | Independent rounded shift, temporal Rice, 10 retained bits, minimum shift 6 | Same |
+@@ -120,7 +120,11 @@ management, logging and filesystem services.
+ 
+ Both common firmware variants also load persistent UTC RPC schedules from
+ `/config.caracal` on the SD card. L4's `audio.channel_count` selects mono (`1`)
+-or quad (`4`) FLAC at 16 kHz; no compile-time mono feature is required.
++or quad (`4`) FLAC at 16 or 32 kHz; no compile-time mono feature is required.
++`audio.sampling_rate_hz` selects `16000` or `32000` in the same image.
++Production L4 uses 2 KiB per SD stream, compact GPS state and 5120 retained
++PCM scalars. See the [2026-12-04 reference](../../docs/aardwolf-reference-20261204.md)
++for the supported matrix, memory policy and exact archived firmware.
+ See the [minute-cycle configuration](../../docs/scheduler/l4-minute/config.caracal).
+ The L4 bench card-detect bypass can be used with real GPS; simulated time must
+ be selected separately with `scheduler-sd-test`.
+diff --git a/apps/aardwolf/audio_recovery.rs b/apps/aardwolf/audio_recovery.rs
+index 74f8cd9..091d0b5 100644
+--- a/apps/aardwolf/audio_recovery.rs
++++ b/apps/aardwolf/audio_recovery.rs
+@@ -5,7 +5,11 @@ pub fn rejoin_bank(
+     now_us: u64,
+     remaining: [usize; 4],
+     half: usize,
++    sample_rate_hz: u32,
+ ) -> Option<u32> {
++    if !matches!(sample_rate_hz, 16_000 | 32_000) || half < sample_rate_hz as usize / 500 {
++        return None;
++    }
+     let ring = 2 * half;
+     if remaining.iter().any(|&n| n == 0 || n > ring) {
+         return None;
+@@ -14,13 +18,14 @@ pub fn rejoin_bank(
+     let bank = positions[0] / half;
+     // Stay at least 1 ms away from a bank boundary while clearing all readers.
+     // Every lane will then skip to the same following full aligned bank.
++    let margin = sample_rate_hz as usize / 1000;
+     if positions
+         .iter()
+-        .any(|&p| p / half != bank || p % half < 16 || p % half > half - 16)
++        .any(|&p| p / half != bank || p % half < margin || p % half > half - margin)
+     {
+         return None;
+     }
+-    let bank_us = half as u64 * 1_000_000 / 16_000;
++    let bank_us = half as u64 * 1_000_000 / u64::from(sample_rate_hz);
+     let completed = now_us.checked_add(bank_us)?.checked_sub(first_irq_us)? / bank_us;
+     if completed % 2 != bank as u64 {
+         return None;
+@@ -33,31 +38,44 @@ mod tests {
+     use super::*;
+     #[test]
+     fn rejoin_uses_elapsed_samples_even_when_irq_flags_coalesce() {
+-        for half in [128, 256] {
+-            let us = half as u64 * 1_000_000 / 16000;
+-            for completed in [1, 2, 7, 1000, 10001] {
+-                let pos = completed as usize % 2 * half + 32;
+-                let now = 1_000_000 + (completed - 1) * us + 2000;
++        for rate in [16_000, 32_000] {
++            for half in [128, 256] {
++                let us = half as u64 * 1_000_000 / u64::from(rate);
++                let elapsed = 32 * 1_000_000 / u64::from(rate);
++                for completed in [1, 2, 7, 1000, 10001] {
++                    let pos = completed as usize % 2 * half + 32;
++                    let now = 1_000_000 + (completed - 1) * us + elapsed;
++                    assert_eq!(
++                        rejoin_bank(1_000_000, now, [half * 2 - pos; 4], half, rate),
++                        Some(completed as u32)
++                    );
++                }
++                assert_eq!(
++                    rejoin_bank(
++                        1_000_000,
++                        1_000_000 + elapsed,
++                        [half * 2 - 32; 4],
++                        half,
++                        rate
++                    ),
++                    None
++                );
++                assert_eq!(
++                    rejoin_bank(1_000_000, 1_002_000, [half - 1; 4], half, rate),
++                    None
++                );
++                assert_eq!(rejoin_bank(1_000_000, 1_002_000, [0; 4], half, rate), None);
+                 assert_eq!(
+-                    rejoin_bank(1_000_000, now, [half * 2 - pos; 4], half),
+-                    Some(completed as u32)
++                    rejoin_bank(
++                        1_000_000,
++                        1_002_000,
++                        [half - 32, half + 32, half - 32, half - 32],
++                        half,
++                        rate
++                    ),
++                    None
+                 );
+             }
+-            assert_eq!(
+-                rejoin_bank(1_000_000, 1_002_000, [half * 2 - 32; 4], half),
+-                None
+-            );
+-            assert_eq!(rejoin_bank(1_000_000, 1_002_000, [half - 1; 4], half), None);
+-            assert_eq!(rejoin_bank(1_000_000, 1_002_000, [0; 4], half), None);
+-            assert_eq!(
+-                rejoin_bank(
+-                    1_000_000,
+-                    1_002_000,
+-                    [half - 32, half + 32, half - 32, half - 32],
+-                    half
+-                ),
+-                None
+-            );
+         }
+     }
+ }
+diff --git a/apps/aardwolf/boards/l4/composition.rs b/apps/aardwolf/boards/l4/composition.rs
+index 9a70d2e..072fcaa 100644
+--- a/apps/aardwolf/boards/l4/composition.rs
++++ b/apps/aardwolf/boards/l4/composition.rs
+@@ -12,7 +12,11 @@ mod gnss_diagnostics;
+ #[cfg(feature = "local-time")]
+ mod local_time;
+ mod quad;
+-#[cfg(all(not(feature = "mono"), feature = "bench-codec", not(feature = "bench-l4-minute")))]
++#[cfg(all(
++    not(feature = "mono"),
++    feature = "bench-codec",
++    not(feature = "bench-l4-minute")
++))]
+ mod quad_fixture;
+ mod setup;
+ mod streams;
+@@ -62,7 +66,11 @@ const AUDIO_CAPACITY: usize = if cfg!(feature = "mono") {
+ } else {
+     5120
+ };
+-const STREAM_COUNT: usize = if cfg!(any(feature = "mono", feature = "bench-l4-mic1")) { 2 } else { 3 };
++const STREAM_COUNT: usize = if cfg!(any(feature = "mono", feature = "bench-l4-mic1")) {
++    2
++} else {
++    3
++};
+ static AUDIO: AudioSource<AUDIO_CAPACITY, 1> =
+     AudioSource::new(AudioFormat::new(SAMPLE_RATE, CHANNELS as u8, 1_000_000));
+ static TIME: TimeResources<2, 2> = TimeResources::new();
+@@ -197,10 +205,7 @@ async fn run(spawner: Spawner) -> ! {
+         spawner.spawn(gnss::anchors_task().unwrap());
+         spawner.spawn(gnss::location_task().unwrap());
+         spawner.spawn(gnss::quality_task().unwrap());
+-        spawner.spawn(
+-            gnss::driver_task(uart, gnss::Pps { _chain: chain }, enable)
+-                .unwrap(),
+-        );
++        spawner.spawn(gnss::driver_task(uart, gnss::Pps { _chain: chain }, enable).unwrap());
+         GPS.command_sender()
+             .send(raylar_drivers::gps::GpsCommand::Start)
+             .await;
+@@ -275,10 +280,10 @@ async fn run(spawner: Spawner) -> ! {
+             version.as_str()
+         }
+     ));
+-    streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),SAMPLE_RATE,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
+-    defmt::assert!(SAMPLE_RATE == caracal_evo::pcm::SAMPLE_RATE);
+-    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", SAMPLE_RATE, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, caracal_evo::pcm::FOSR, caracal_evo::pcm::IOSR, caracal_evo::pcm::RIGHT_SHIFT);
+-    #[cfg(any(feature = "bench-l4-minute", feature = "test-l4-32k-quad"))]
++    let sample_rate = configuration::sample_rate();
++    let hardware = configuration::hardware_profile();
++    streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),sample_rate,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
++    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", sample_rate, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, hardware.fosr, caracal_evo::pcm::IOSR, hardware.right_shift);
+     defmt::info!("L4 SD BUFFER bytes_per_stream={} streams={} total_buffer_bytes={} source_capacity_scalars={}", streams::WRITE_BUFFER_BYTES, STREAM_COUNT, streams::WRITE_BUFFER_BYTES * STREAM_COUNT, AUDIO_CAPACITY);
+     if Phase(logging.drain()).await.is_err() || Phase(logging.flush()).await.is_err() {
+         fault::park(fault::Fault::Storage).await;
+@@ -306,7 +311,7 @@ async fn run(spawner: Spawner) -> ! {
+     let mut recorder = {
+         AUDIO
+             .reconfigure_stopped(AudioFormat::new(
+-                SAMPLE_RATE,
++                sample_rate,
+                 configuration::channels(),
+                 1_000_000,
+             ))
+@@ -337,7 +342,15 @@ async fn run(spawner: Spawner) -> ! {
+         Timer::after_millis(60).await;
+         for stage in raylar_stage_profiling::STAGES {
+             let s = raylar_stage_profiling::snapshot(stage);
+-            defmt::info!("L4 PROFILE stage={} calls={} cycles={} max_cycles={} wall_us={} bytes={}", stage.name(), s.calls, s.cycles, s.max_cycles, s.wall_us, s.bytes);
++            defmt::info!(
++                "L4 PROFILE stage={} calls={} cycles={} max_cycles={} wall_us={} bytes={}",
++                stage.name(),
++                s.calls,
++                s.cycles,
++                s.max_cycles,
++                s.wall_us,
++                s.bytes
++            );
+             Timer::after_millis(20).await;
+         }
+     }
+@@ -515,7 +528,10 @@ async fn recording_session(recorder: &mut Recorder) {
+                 streams::log(format_args!("audio disabled by RPC; recording closed"));
+                 break;
+             }
+-            match recorder.record_next_with_source_timeout(Duration::from_secs(3)).await {
++            match recorder
++                .record_next_with_source_timeout(Duration::from_secs(3))
++                .await
++            {
+                 Ok(progress) => {
+                     #[cfg(feature = "mono")]
+                     defmt::assert!(progress.dropped_samples == 0, "AARDWOLF L4 dropped samples");
+@@ -559,10 +575,16 @@ async fn recording_session(recorder: &mut Recorder) {
+ 
+ fn finish_bench() {
+     #[cfg(feature = "bench-l4-minute")]
+-    defmt::info!("L4 SD RECORDING writes={} write_blocks={} max_write_blocks={}",
+-        sd::WRITES.load(Relaxed).wrapping_sub(streams::SD_WRITES_AT_START.load(Relaxed)),
+-        sd::WRITE_BLOCKS.load(Relaxed).wrapping_sub(streams::SD_WRITE_BLOCKS_AT_START.load(Relaxed)),
+-        sd::MAX_WRITE_BLOCKS.load(Relaxed));
++    defmt::info!(
++        "L4 SD RECORDING writes={} write_blocks={} max_write_blocks={}",
++        sd::WRITES
++            .load(Relaxed)
++            .wrapping_sub(streams::SD_WRITES_AT_START.load(Relaxed)),
++        sd::WRITE_BLOCKS
++            .load(Relaxed)
++            .wrapping_sub(streams::SD_WRITE_BLOCKS_AT_START.load(Relaxed)),
++        sd::MAX_WRITE_BLOCKS.load(Relaxed)
++    );
+     #[cfg(feature = "bench-l4-profile")]
+     raylar_stage_profiling::set_running(false);
+     #[cfg(any(feature = "bench-l4-32k", feature = "bench-l4-minute"))]
+@@ -664,7 +686,13 @@ async fn logging_session(
+     }
+     let stats = logging.stats();
+     #[cfg(feature = "bench-l4-minute")]
+-    defmt::info!("L4 BENCH LOG FINAL dropped={} truncated={} failures={} queue_depth={}", stats.dropped_messages, stats.truncated_messages, stats.write_failures, stats.queue_depth);
++    defmt::info!(
++        "L4 BENCH LOG FINAL dropped={} truncated={} failures={} queue_depth={}",
++        stats.dropped_messages,
++        stats.truncated_messages,
++        stats.write_failures,
++        stats.queue_depth
++    );
+     defmt::assert!(
+         stats.dropped_messages == 0
+             && stats.truncated_messages == 0
+diff --git a/apps/aardwolf/boards/l4/configuration.rs b/apps/aardwolf/boards/l4/configuration.rs
+index 3496129..005defc 100644
+--- a/apps/aardwolf/boards/l4/configuration.rs
++++ b/apps/aardwolf/boards/l4/configuration.rs
+@@ -1,12 +1,13 @@
+ //! L4 startup adapter for the shared Configuration Manager and RPC registry.
+ use aardwolf::configuration::{self, Capabilities, Settings};
+-use core::sync::atomic::{AtomicBool, AtomicU8, Ordering::Relaxed};
++use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering::Relaxed};
+ use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
+ use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
+ use raylar_scheduler_service::ScheduleView;
+ 
+ static ENABLED: AtomicBool = AtomicBool::new(true);
+ static CHANNELS: AtomicU8 = AtomicU8::new(4);
++static SAMPLE_RATE: AtomicU32 = AtomicU32::new(aardwolf::settings::SAMPLE_RATE);
+ static SCHEDULED: AtomicBool = AtomicBool::new(false);
+ static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
+     static_cell::StaticCell::new();
+@@ -17,6 +18,18 @@ pub fn enabled() -> bool {
+ pub fn channels() -> u8 {
+     CHANNELS.load(Relaxed)
+ }
++pub fn sample_rate() -> u32 {
++    SAMPLE_RATE.load(Relaxed)
++}
++pub fn hardware_profile() -> caracal_evo::pcm::DfsdmProfile {
++    caracal_evo::pcm::DfsdmProfile::for_rate(sample_rate()).expect("validated L4 rate")
++}
++pub fn audio_file_bytes() -> u64 {
++    let mut settings = Settings::compiled();
++    settings.audio.sampling_rate_hz = sample_rate();
++    settings.audio.channel_count = channels();
++    settings.audio_file_bytes()
++}
+ pub fn scheduled() -> bool {
+     SCHEDULED.load(Relaxed)
+ }
+@@ -42,8 +55,19 @@ pub fn finalize(
+ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<RecordLocation> {
+     // Laboratory override must not persist a bench configuration or run the
+     // deployment schedule. Leave both SD settings and the flash journal intact.
+-    if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute", feature = "test-l4-32k-quad")) {
+-        CHANNELS.store(if cfg!(feature = "bench-l4-mic1") { 1 } else { 4 }, Relaxed);
++    if cfg!(any(
++        feature = "bench-l4-32k",
++        feature = "bench-l4-minute",
++        feature = "test-l4-32k-quad"
++    )) {
++        CHANNELS.store(
++            if cfg!(feature = "bench-l4-mic1") {
++                1
++            } else {
++                4
++            },
++            Relaxed,
++        );
+         defmt::info!("L4 BENCH override rate={} channels={} enabled=true configuration_preserved=true schedule_disabled=true", crate::SAMPLE_RATE, channels());
+         return None;
+     }
+@@ -51,6 +75,7 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Reco
+         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
+     ENABLED.store(settings.audio.enabled, Relaxed);
+     CHANNELS.store(settings.audio.channel_count, Relaxed);
++    SAMPLE_RATE.store(settings.audio.sampling_rate_hz, Relaxed);
+     SCHEDULED.store(
+         report.snapshot.schedule().is_some_and(|s| s.enabled),
+         Relaxed,
+@@ -101,11 +126,7 @@ pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
+     };
+     let settings = Settings::compiled();
+     let audio = raylar_audio_service::FixedFormatAudio::new(
+-        raylar_audiosource::AudioFormat::new(
+-            settings.audio.sampling_rate_hz,
+-            channels(),
+-            1_000_000,
+-        ),
++        raylar_audiosource::AudioFormat::new(sample_rate(), channels(), 1_000_000),
+         set_enabled,
+     );
+     let recording =
+diff --git a/apps/aardwolf/boards/l4/format.rs b/apps/aardwolf/boards/l4/format.rs
+index c1ad15c..582d694 100644
+--- a/apps/aardwolf/boards/l4/format.rs
++++ b/apps/aardwolf/boards/l4/format.rs
+@@ -23,7 +23,13 @@ pub const BENCH_SEGMENTS: usize = if cfg!(feature = "bench-gps-cycle") {
+ } else {
+     2
+ };
+-pub const BENCH_RECORDING_SEGMENTS: u32 = if cfg!(feature = "bench-l4-minute") { 1 } else if cfg!(feature = "bench-l4-32k") { 5 } else { 2 };
++pub const BENCH_RECORDING_SEGMENTS: u32 = if cfg!(feature = "bench-l4-minute") {
++    1
++} else if cfg!(feature = "bench-l4-32k") {
++    5
++} else {
++    2
++};
+ pub const FNV_INITIAL: u32 = 0x811c9dc5;
+ pub fn hash_bytes(mut hash: u32, bytes: &[u8]) -> u32 {
+     for byte in bytes {
+@@ -47,13 +53,17 @@ pub fn recording_hash(mut hash: u32, offset: u64, bytes: &[u8]) -> u32 {
+ }
+ 
+ pub fn valid_streaminfo(bytes: &[u8], samples: u64) -> bool {
++    valid_streaminfo_at_rate(bytes, samples, SAMPLE_RATE)
++}
++
++pub fn valid_streaminfo_at_rate(bytes: &[u8], samples: u64, sample_rate_hz: u32) -> bool {
+     if bytes.len() != 34 {
+         return false;
+     }
+     let properties = u64::from_be_bytes(bytes[10..18].try_into().unwrap());
+     u16::from_be_bytes(bytes[..2].try_into().unwrap()) == FLAC_BLOCK as u16
+         && u16::from_be_bytes(bytes[2..4].try_into().unwrap()) == FLAC_BLOCK as u16
+-        && properties >> 44 == u64::from(SAMPLE_RATE)
++        && properties >> 44 == u64::from(sample_rate_hz)
+         && (properties >> 41) & 7 == 0
+         && (properties >> 36) & 31 == u64::from(SOURCE_BITS - 1)
+         && properties & ((1 << 36) - 1) == samples
+@@ -148,6 +158,19 @@ mod tests {
+         assert!(!valid_streaminfo(&info, 960000));
+     }
+     #[test]
++    fn flac_streaminfo_checks_the_configured_rate() {
++        for rate in [16_000, 32_000] {
++            let frames = u64::from(rate) * 60;
++            let mut info = [0u8; 34];
++            info[..2].copy_from_slice(&(FLAC_BLOCK as u16).to_be_bytes());
++            info[2..4].copy_from_slice(&(FLAC_BLOCK as u16).to_be_bytes());
++            let properties = (u64::from(rate) << 44) | (31u64 << 36) | frames;
++            info[10..18].copy_from_slice(&properties.to_be_bytes());
++            assert!(valid_streaminfo_at_rate(&info, frames, rate));
++            assert!(!valid_streaminfo_at_rate(&info, frames, 48_000 - rate));
++        }
++    }
++    #[test]
+     fn utc_gate_remains_next_minute_and_full_minute_pcm() {
+         assert_eq!(policy::next_minute(60_000_000), 120_000_000);
+         assert_eq!(policy::next_minute(119_999_999), 120_000_000);
+diff --git a/apps/aardwolf/boards/l4/quad.rs b/apps/aardwolf/boards/l4/quad.rs
+index d041326..c079bba 100644
+--- a/apps/aardwolf/boards/l4/quad.rs
++++ b/apps/aardwolf/boards/l4/quad.rs
+@@ -93,6 +93,11 @@ pub fn startup_bytes(pcm: &mut [i32; SPATIAL_BLOCK * 4]) -> &mut [u8] {
+ // on the main task's stack during JSON parsing and journal recovery as well.
+ #[inline(never)]
+ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
++    let hardware = super::configuration::hardware_profile();
++    let flac = raylar_audio_recorder_service::FlacConfig {
++        sample_rate_hz: hardware.sample_rate_hz,
++        ..config::FLAC_CONFIG
++    };
+     if super::configuration::channels() == 1 {
+         return Recorder::Mono(
+             raylar_audio_recorder_service::AudioRecorder::new_flac_with_buffers(
+@@ -103,7 +108,7 @@ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
+                     recording_seconds: SEGMENT_SECONDS,
+                     storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
+                 },
+-                config::FLAC_CONFIG,
++                flac,
+                 REFERENCE.take(),
+                 REFERENCE_PCM.take(),
+             )
+@@ -120,12 +125,12 @@ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
+                 storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
+             },
+             spatial: config::CRCL_CONFIG,
+-            reference: ReferenceFormat::Flac(config::FLAC_CONFIG),
++            reference: ReferenceFormat::Flac(flac),
+             capture: CaptureParameters {
+                 pdm_clock_hz: caracal_evo::pcm::PDM_HZ,
+                 sinc_order: caracal_evo::pcm::SINC_ORDER as u8,
+-                decimation: caracal_evo::pcm::FOSR as u16,
+-                cic_scale: caracal_evo::pcm::RIGHT_SHIFT as u8,
++                decimation: hardware.fosr as u16,
++                cic_scale: hardware.right_shift as u8,
+                 hpf_enabled: false,
+                 pcm_shift: 0,
+                 gain_tenths_db: 0,
+diff --git a/apps/aardwolf/boards/l4/quad_audio.rs b/apps/aardwolf/boards/l4/quad_audio.rs
+index 075db7f..977ee4e 100644
+--- a/apps/aardwolf/boards/l4/quad_audio.rs
++++ b/apps/aardwolf/boards/l4/quad_audio.rs
+@@ -1,6 +1,6 @@
+ //! Four synchronous DFSDM filters, each with an independent circular DMA ring.
+ use crate::{dfsdm, AUDIO};
+-use caracal_evo::pcm::{pcm24, Stats, SAMPLE_RATE, WARMUP_BLOCKS};
++use caracal_evo::pcm::{pcm24, Stats, WARMUP_BLOCKS};
+ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+ use embassy_stm32::{
+     bind_interrupts,
+@@ -108,7 +108,9 @@ pub async fn capture(
+     dma3: Peri<'static, peripherals::DMA1_CH7>,
+ ) {
+     let publish_at = START.wait().await.as_micros();
+-    let mut microphone = dfsdm::QuadDfsdm::new(clock, a, b, c, d);
++    let profile = crate::configuration::hardware_profile();
++    let sample_rate = profile.sample_rate_hz;
++    let mut microphone = dfsdm::QuadDfsdm::new_with_profile(clock, a, b, c, d, profile);
+     Timer::after_millis(100).await;
+     let [buf0, buf1, buf2, buf3] = unsafe { &mut *core::ptr::addr_of_mut!(DMA_WORDS) };
+     defmt::assert!(
+@@ -168,7 +170,7 @@ pub async fn capture(
+     let mut injected = false;
+     while !STOP.load(Relaxed) {
+         #[cfg(feature = "bench-glitches")]
+-        if !injected && timeline.frames() >= 3 * u64::from(SAMPLE_RATE) {
++        if !injected && timeline.frames() >= 3 * u64::from(sample_rate) {
+             injected = true;
+             defmt::warn!("L4 GLITCH inject DMA consumer pause_ms=100");
+             Timer::after_millis(100).await;
+@@ -215,6 +217,7 @@ pub async fn capture(
+                         Instant::now().as_micros(),
+                         remaining,
+                         HALF,
++                        sample_rate,
+                     )?;
+                     r0.clear();
+                     r1.clear();
+@@ -258,7 +261,8 @@ pub async fn capture(
+         }
+         let begun = Instant::now();
+         #[cfg(feature = "bench-l4-profile")]
+-        let _capture_profile = raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
++        let _capture_profile =
++            raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
+         for filter in 0..4 {
+             defmt::assert!(
+                 dfsdm::read(dfsdm::FLT_ISR + filter * 0x80) & ((1 << 3) | (1 << 2) | (1 << 17))
+@@ -275,18 +279,18 @@ pub async fn capture(
+         // Actual loss is checked by HAL overwrite checks, flags and bank counts.
+         let first_stamp = *epoch.get_or_insert(irq_stamp);
+         let stamp =
+-            first_stamp + (u64::from(block) - 1) * HALF as u64 * 1_000_000 / u64::from(SAMPLE_RATE);
++            first_stamp + (u64::from(block) - 1) * HALF as u64 * 1_000_000 / u64::from(sample_rate);
+         let jitter = irq_stamp.abs_diff(stamp);
+         MAX_IRQ_JITTER_US.fetch_max(jitter as u32, Relaxed);
+         defmt::assert!(
+-            jitter < HALF as u64 * 1_000_000 / u64::from(SAMPLE_RATE),
++            jitter < HALF as u64 * 1_000_000 / u64::from(sample_rate),
+             "L4 QUAD sample clock epoch changed"
+         );
+         if block > WARMUP_BLOCKS * 512 / HALF as u32 {
+-            let first = stamp - (HALF as u64 - 1) * 1_000_000 / u64::from(SAMPLE_RATE);
++            let first = stamp - (HALF as u64 - 1) * 1_000_000 / u64::from(sample_rate);
+             let offset = publish_at
+                 .saturating_sub(first)
+-                .saturating_mul(u64::from(SAMPLE_RATE))
++                .saturating_mul(u64::from(sample_rate))
+                 .div_ceil(1_000_000)
+                 .min(HALF as u64) as usize;
+             if offset == HALF {
+@@ -295,8 +299,10 @@ pub async fn capture(
+             if PUBLISHED_BLOCKS.load(Relaxed) == 0 {
+                 #[cfg(feature = "bench-l4-minute")]
+                 {
+-                    crate::streams::SD_WRITES_AT_START.store(crate::sd::WRITES.load(Relaxed), Relaxed);
+-                    crate::streams::SD_WRITE_BLOCKS_AT_START.store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
++                    crate::streams::SD_WRITES_AT_START
++                        .store(crate::sd::WRITES.load(Relaxed), Relaxed);
++                    crate::streams::SD_WRITE_BLOCKS_AT_START
++                        .store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
+                 }
+                 #[cfg(feature = "bench-l4-profile")]
+                 {
+@@ -306,12 +312,12 @@ pub async fn capture(
+                 crate::diagnostics::reset_poll_peak();
+                 defmt::info!(
+                     "L4 QUAD first PCM ticks={} channels=4 order=PB12,PC7,PB6,PB10",
+-                    first + offset as u64 * 1_000_000 / u64::from(SAMPLE_RATE)
++                    first + offset as u64 * 1_000_000 / u64::from(sample_rate)
+                 );
+             }
+             let channels = AUDIO.format().channels as usize;
+             let samples = (HALF - offset) * channels;
+-            let packet_first = first + offset as u64 * 1_000_000 / u64::from(SAMPLE_RATE);
++            let packet_first = first + offset as u64 * 1_000_000 / u64::from(sample_rate);
+             // A recorder call can copy PCM, then spend tens of milliseconds
+             // finishing/writing it before returning its progress. Use the
+             // actual reader cursor, not the count of completed recorder calls.
+@@ -319,7 +325,7 @@ pub async fn capture(
+             if crate::ARMED.load(Relaxed) {
+                 crate::MAX_BACKLOG.fetch_max(lag.min(crate::AUDIO_CAPACITY as u32), Relaxed);
+             }
+-            if block % (60 * SAMPLE_RATE / HALF as u32) == 0 {
++            if block % (60 * sample_rate / HALF as u32) == 0 {
+                 for (lane, words) in process.iter().enumerate() {
+                     let mut stats = Stats::default();
+                     for word in &words[offset..] {
+@@ -327,8 +333,12 @@ pub async fn capture(
+                     }
+                     defmt::info!(
+                         "L4 QUAD PCM lane={} samples={} min={} max={} hash={:08x} bad_metadata={}",
+-                        lane, stats.count, stats.min, stats.max,
+-                        caracal_evo::pcm::hash_words(words), stats.bad_metadata
++                        lane,
++                        stats.count,
++                        stats.min,
++                        stats.max,
++                        caracal_evo::pcm::hash_words(words),
++                        stats.bad_metadata
+                     );
+                     defmt::assert!(stats.bad_metadata == 0 && stats.max - stats.min > 32);
+                 }
+diff --git a/apps/aardwolf/boards/l4/quad_stream.rs b/apps/aardwolf/boards/l4/quad_stream.rs
+index 9b42982..530aab1 100644
+--- a/apps/aardwolf/boards/l4/quad_stream.rs
++++ b/apps/aardwolf/boards/l4/quad_stream.rs
+@@ -43,13 +43,15 @@ impl Recording {
+     /// The budget includes the full log reserve and this recording's maximum
+     /// size; the only other writer during the pause is the bounded syslog.
+     pub async fn preflight(&mut self) -> Result<(), RecordError> {
+-        self.admit_audio_bytes(config::AUDIO_FILE_BYTES).await?;
++        self.admit_audio_bytes(crate::configuration::audio_file_bytes())
++            .await?;
+         self.admitted = true;
+         Ok(())
+     }
+     pub async fn prepare_at(&mut self, utc: UtcTimestamp) -> Result<(), RecordError> {
+         if !self.admitted {
+-            self.admit_audio_bytes(config::AUDIO_FILE_BYTES).await?;
++            self.admit_audio_bytes(crate::configuration::audio_file_bytes())
++                .await?;
+         }
+         self.admitted = false;
+         for suffix in ["flac", "CRCL"]
+@@ -166,7 +168,7 @@ impl RecordingStorage for Recording {
+             utc.seconds,
+             suffix,
+             if lane == 0 { 1 } else { 3 },
+-            SAMPLE_RATE
++            crate::configuration::sample_rate()
+         ));
+         defmt::info!(
+             "L4 QUAD begin index={} utc={} stream={} open={}",
+@@ -231,7 +233,11 @@ impl RecordingStorage for Recording {
+         defmt::assert!(self.lane(stream) == 0 && offset == 8 && bytes.len() == 34);
+         let properties = u64::from_be_bytes(bytes[10..18].try_into().unwrap());
+         let frames = properties & ((1 << 36) - 1);
+-        defmt::assert!(valid_streaminfo(bytes, frames));
++        defmt::assert!(valid_streaminfo_at_rate(
++            bytes,
++            frames,
++            crate::configuration::sample_rate()
++        ));
+         let index = self.index();
+         self.streaminfo_hashes[index] = hash_bytes(FNV_INITIAL, bytes);
+         self.frames[index] = frames;
+diff --git a/apps/aardwolf/boards/l4/quad_verify.rs b/apps/aardwolf/boards/l4/quad_verify.rs
+index 035d350..4ce36eb 100644
+--- a/apps/aardwolf/boards/l4/quad_verify.rs
++++ b/apps/aardwolf/boards/l4/quad_verify.rs
+@@ -51,7 +51,11 @@ pub async fn files(
+                     if lane == 0 {
+                         defmt::assert!(
+                             &buffer[..8] == b"fLaC\0\0\0\x22"
+-                                && valid_streaminfo(&buffer[8..42], recording.frames[n])
++                                && valid_streaminfo_at_rate(
++                                    &buffer[8..42],
++                                    recording.frames[n],
++                                    crate::configuration::sample_rate()
++                                )
+                         );
+                         defmt::assert!(
+                             hash_bytes(FNV_INITIAL, &buffer[8..42])
+diff --git a/apps/aardwolf/boards/l4/setup.rs b/apps/aardwolf/boards/l4/setup.rs
+index 5b9ec1c..3eae3bd 100644
+--- a/apps/aardwolf/boards/l4/setup.rs
++++ b/apps/aardwolf/boards/l4/setup.rs
+@@ -45,7 +45,12 @@ pub async fn storage(
+     crate::stack_probe::check("configuration_loaded");
+     let (_, free, cluster) = Phase(fs.space_info()).await.unwrap();
+     defmt::assert!(
+-        aardwolf::policy::can_start_audio(free, cluster, 0),
++        aardwolf::policy::can_start_audio_bytes(
++            free,
++            cluster,
++            0,
++            super::configuration::audio_file_bytes()
++        ),
+         "AARDWOLF L4 insufficient free space"
+     );
+     let (mut old_log_length, needs_separator) = Phase(inspect_syslog(&mut fs)).await;
+diff --git a/apps/aardwolf/boards/l4/streams.rs b/apps/aardwolf/boards/l4/streams.rs
+index f5a80fb..185e521 100644
+--- a/apps/aardwolf/boards/l4/streams.rs
++++ b/apps/aardwolf/boards/l4/streams.rs
+@@ -15,13 +15,19 @@ use raylar_time_service::{TimeResources, UtcTimestamp};
+ pub type Backend = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1, 96>;
+ pub const WRITE_BUFFER_BYTES: usize = if cfg!(feature = "bench-l4-sd4k") {
+     4096
+-} else if cfg!(any(feature = "bench-l4-sd2k", feature = "test-l4-32k-quad")) {
+-    2048
+-} else {
++} else if cfg!(feature = "bench-l4-minute") && !cfg!(feature = "bench-l4-sd2k") {
++    // Preserve the explicit experiment's original 512-byte baseline.
+     512
++} else {
++    2048
+ };
+-pub type Service =
+-    StorageService<Backend, &'static TimeResources<2, 2>, 512, { crate::STREAM_COUNT }, WRITE_BUFFER_BYTES>;
++pub type Service = StorageService<
++    Backend,
++    &'static TimeResources<2, 2>,
++    512,
++    { crate::STREAM_COUNT },
++    WRITE_BUFFER_BYTES,
++>;
+ #[cfg(feature = "bench-l4-minute")]
+ pub static SD_WRITES_AT_START: AtomicU32 = AtomicU32::new(0);
+ #[cfg(feature = "bench-l4-minute")]
+diff --git a/apps/aardwolf/configuration.rs b/apps/aardwolf/configuration.rs
+index d58972e..3d9165c 100644
+--- a/apps/aardwolf/configuration.rs
++++ b/apps/aardwolf/configuration.rs
+@@ -102,7 +102,7 @@ pub fn apply<F: raylar_config_service::persistence::FlashStorage>(
+ pub struct Capabilities {
+     pub maximum_channels: u8,
+     pub maximum_scalar_rate: u32,
+-    pub fixed_rate: Option<u32>,
++    pub supported_rates: &'static [u32],
+     pub fixed_channels: Option<u8>,
+     pub fixed_recording_format: Option<RecordingFormat>,
+ }
+@@ -110,14 +110,14 @@ impl Capabilities {
+     pub const U5: Self = Self {
+         maximum_channels: 6,
+         maximum_scalar_rate: 96_000,
+-        fixed_rate: None,
++        supported_rates: &raylar_audio_service::RATES,
+         fixed_channels: None,
+         fixed_recording_format: None,
+     };
+     pub const L4: Self = Self {
+         maximum_channels: 4,
+-        maximum_scalar_rate: 64_000,
+-        fixed_rate: Some(16_000),
++        maximum_scalar_rate: 128_000,
++        supported_rates: &[16_000, 32_000],
+         fixed_channels: None,
+         fixed_recording_format: Some(RecordingFormat::Flac),
+     };
+@@ -149,9 +149,9 @@ impl Validator for Capabilities {
+                 code: 4,
+             });
+         }
+-        if self
+-            .fixed_rate
+-            .is_some_and(|rate| rate != settings.audio.sampling_rate_hz)
++        if !self
++            .supported_rates
++            .contains(&settings.audio.sampling_rate_hz)
+             || settings.audio.sampling_rate_hz * u32::from(settings.audio.channel_count)
+                 > self.maximum_scalar_rate
+         {
+@@ -168,7 +168,7 @@ impl Validator for Capabilities {
+ mod tests {
+     use super::*;
+     #[test]
+-    fn l4_accepts_mono_and_quad_flac_only_at_16khz() {
++    fn l4_accepts_mono_and_quad_flac_at_16_and_32khz() {
+         for channels in [1, 4, 6] {
+             for rate in raylar_audio_service::RATES {
+                 for format in [RecordingFormat::Flac, RecordingFormat::Wav] {
+@@ -178,7 +178,9 @@ mod tests {
+                     settings.recording.format = format;
+                     assert_eq!(
+                         Capabilities::L4.validate(&settings.snapshot()).is_ok(),
+-                        channels <= 4 && rate == 16_000 && format == RecordingFormat::Flac
++                        channels <= 4
++                            && matches!(rate, 16_000 | 32_000)
++                            && format == RecordingFormat::Flac
+                     );
+                 }
+             }
+@@ -195,6 +197,32 @@ mod tests {
+         assert!(Capabilities::U5.validate(&settings.snapshot()).is_err());
+     }
+ 
++    #[test]
++    fn l4_schedule_loads_with_each_startup_audio_profile() {
++        let input = include_str!("../../docs/scheduler/l4-minute/config.caracal");
++        let registry = crate::rpc::registry();
++        let baseline = manager()
++            .resolve(input.as_bytes(), &registry, &Capabilities::L4)
++            .unwrap();
++        let schedule = baseline.schedule().unwrap().encode().unwrap();
++        for rate in [16_000, 32_000] {
++            for channels in [1, 4] {
++                let json = input.replace("16000", &std::format!("{rate}")).replace(
++                    "\"channel_count\": 1",
++                    &std::format!("\"channel_count\": {channels}"),
++                );
++                let selected = manager()
++                    .resolve(json.as_bytes(), &registry, &Capabilities::L4)
++                    .unwrap();
++                let settings = Settings::from_snapshot(&selected).unwrap();
++                assert_eq!(settings.audio.sampling_rate_hz, rate);
++                assert_eq!(settings.audio.channel_count, channels);
++                assert!(!settings.audio.enabled);
++                assert_eq!(selected.schedule().unwrap().encode().unwrap(), schedule);
++            }
++        }
++    }
++
+     #[test]
+     fn u5_rate_channel_matrix_respects_storage_budget() {
+         for channels in [1, 4, 6] {
+diff --git a/crates/board/caracal_evo/src/dfsdm.rs b/crates/board/caracal_evo/src/dfsdm.rs
+index 09cddd0..67f8265 100644
+--- a/crates/board/caracal_evo/src/dfsdm.rs
++++ b/crates/board/caracal_evo/src/dfsdm.rs
+@@ -1,5 +1,5 @@
+ //! RM0351 DFSDM registers are untyped in the pinned PAC. Keep accesses here.
+-use crate::pcm::{CLOCK_DIVIDER, FOSR, IOSR, RIGHT_SHIFT, SINC_ORDER};
++use crate::pcm::{DfsdmProfile, CLOCK_DIVIDER, FOSR, IOSR, RIGHT_SHIFT, SINC_ORDER};
+ use core::sync::atomic::{AtomicBool, Ordering};
+ use embassy_stm32::{
+     gpio::{AfType, Flex, OutputType, Pull, Speed},
+@@ -28,6 +28,7 @@ pub fn read(offset: usize) -> u32 {
+ /// microphone pairs are M1/M5, M2/M6, M4/M8, M3/M7 respectively.
+ pub struct QuadDfsdm {
+     _pins: [Flex<'static>; 5],
++    profile: DfsdmProfile,
+ }
+ pub fn filter_data_ptr(filter: usize) -> *mut u32 {
+     assert!(filter < 4);
+@@ -41,6 +42,24 @@ impl QuadDfsdm {
+         c: Peri<'static, PB6>,
+         d: Peri<'static, PB10>,
+     ) -> Self {
++        Self::new_with_profile(
++            clock,
++            a,
++            b,
++            c,
++            d,
++            DfsdmProfile::for_rate(crate::pcm::SAMPLE_RATE).unwrap(),
++        )
++    }
++    pub fn new_with_profile(
++        clock: Peri<'static, PC2>,
++        a: Peri<'static, PB12>,
++        b: Peri<'static, PC7>,
++        c: Peri<'static, PB6>,
++        d: Peri<'static, PB10>,
++        profile: DfsdmProfile,
++    ) -> Self {
++        defmt::assert!(DfsdmProfile::for_rate(profile.sample_rate_hz) == Some(profile));
+         defmt::assert!(!CLAIMED.swap(true, Ordering::AcqRel));
+         let mut pins = [
+             Flex::new(clock),
+@@ -62,17 +81,20 @@ impl QuadDfsdm {
+         write(CH0, (CLOCK_DIVIDER - 1) << 16);
+         for filter in 0..4 {
+             let channel = 2 * filter + 1;
+-            write(channel * 0x20 + 4, RIGHT_SHIFT << 3);
++            write(channel * 0x20 + 4, profile.right_shift << 3);
+             write(channel * 0x20, (1 << 7) | (1 << 6) | (1 << 2));
+             write(FLT_CR2 + filter * 0x80, 0);
+             write(
+                 FLT_FCR + filter * 0x80,
+-                (SINC_ORDER << 29) | ((FOSR - 1) << 16) | (IOSR - 1),
++                (SINC_ORDER << 29) | ((profile.fosr - 1) << 16) | (IOSR - 1),
+             );
+             write(FLT_CR1 + filter * 0x80, Self::config(filter));
+         }
+         write(CH0, read(CH0) | (1 << 31));
+-        Self { _pins: pins }
++        Self {
++            _pins: pins,
++            profile,
++        }
+     }
+     fn config(filter: usize) -> u32 {
+         (1 << 29)
+@@ -91,8 +113,11 @@ impl QuadDfsdm {
+         write(FLT_CR1, Self::config(0) | 1 | (1 << 17));
+         for filter in 0..4 {
+             defmt::assert!(read(FLT_CR1 + filter * 0x80) == Self::config(filter) | 1);
+-            defmt::assert!(read(FLT_FCR + filter * 0x80)
+-                == (SINC_ORDER << 29) | ((FOSR - 1) << 16) | (IOSR - 1));
++            defmt::assert!(
++                read(FLT_FCR + filter * 0x80)
++                    == (SINC_ORDER << 29) | ((self.profile.fosr - 1) << 16) | (IOSR - 1)
++            );
++            defmt::assert!(read((2 * filter + 1) * 0x20 + 4) == self.profile.right_shift << 3);
+             defmt::info!(
+                 "L4 QUAD filter={} channel={} cr1={:08x} fcr={:08x}",
+                 filter,
+diff --git a/crates/board/caracal_evo/src/pcm.rs b/crates/board/caracal_evo/src/pcm.rs
+index 388765f..77826d6 100644
+--- a/crates/board/caracal_evo/src/pcm.rs
++++ b/crates/board/caracal_evo/src/pcm.rs
+@@ -5,7 +5,11 @@ pub const CLOCK_DIVIDER: u32 = 25;
+ pub const PDM_HZ: u32 = SYS_HZ / CLOCK_DIVIDER;
+ // Both profiles produce PCM directly in DFSDM, with no software filtering.
+ pub const SINC_ORDER: u32 = 4;
+-pub const FOSR: u32 = if cfg!(feature = "bench-32k") { 100 } else { 200 };
++pub const FOSR: u32 = if cfg!(feature = "bench-32k") {
++    100
++} else {
++    200
++};
+ pub const IOSR: u32 = 1;
+ // Halving Sinc4 oversampling reduces gain by 16; retain the nominal PCM scale.
+ pub const RIGHT_SHIFT: u32 = if cfg!(feature = "bench-32k") { 4 } else { 8 };
+@@ -17,6 +21,29 @@ pub const SNAPSHOT_WORDS: usize = 8192;
+ pub const WARMUP_BLOCKS: u32 = 64;
+ pub const QUALIFICATION_BLOCKS: u32 = SAMPLE_RATE * 60 / HALF as u32;
+ 
++/// Startup-selected hardware decimation. Both rates retain the same nominal
++/// PCM scale and produce the requested rate directly from the 3.2 MHz clock.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct DfsdmProfile {
++    pub sample_rate_hz: u32,
++    pub fosr: u32,
++    pub right_shift: u32,
++}
++impl DfsdmProfile {
++    pub const fn for_rate(sample_rate_hz: u32) -> Option<Self> {
++        let (fosr, right_shift) = match sample_rate_hz {
++            16_000 => (200, 8),
++            32_000 => (100, 4),
++            _ => return None,
++        };
++        Some(Self {
++            sample_rate_hz,
++            fosr,
++            right_shift,
++        })
++    }
++}
++
+ /// First sample at/after the UTC start translated to the local sample clock.
+ /// A DMA packet completed before the start is intentionally not published.
+ pub fn start_offset(first_sample_us: u64, start_us: u64) -> usize {
+@@ -114,6 +141,20 @@ pub fn hash_words(words: &[u32]) -> u32 {
+ mod tests {
+     use super::*;
+     #[test]
++    fn startup_profiles_have_exact_hardware_rates_and_matching_gain() {
++        for rate in [16_000, 32_000] {
++            let profile = DfsdmProfile::for_rate(rate).unwrap();
++            assert_eq!(PDM_HZ / profile.fosr / IOSR, rate);
++            assert_eq!(PDM_HZ % (profile.fosr * IOSR), 0);
++            let gain = (profile.fosr as u64).pow(SINC_ORDER) * IOSR as u64;
++            assert!(gain <= i32::MAX as u64);
++            assert_eq!(gain >> profile.right_shift, 6_250_000);
++        }
++        for rate in [0, 8_000, 48_000, 96_000] {
++            assert!(DfsdmProfile::for_rate(rate).is_none());
++        }
++    }
++    #[test]
+     #[cfg(not(feature = "bench-32k"))]
+     fn utc_start_selects_the_first_available_sample_without_a_pre_start_prefix() {
+         assert_eq!(start_offset(100_000, 99_000), 0);
+@@ -141,14 +182,31 @@ mod tests {
+     #[test]
+     fn exact_rate_and_internal_gain_fit_signed_widths() {
+         assert_eq!(PDM_HZ, 3_200_000);
+-        assert_eq!(SAMPLE_RATE, if cfg!(feature = "bench-32k") { 32_000 } else { 16_000 });
++        assert_eq!(
++            SAMPLE_RATE,
++            if cfg!(feature = "bench-32k") {
++                32_000
++            } else {
++                16_000
++            }
++        );
+         assert_eq!(SYS_HZ % (CLOCK_DIVIDER * FOSR * IOSR), 0);
+         assert_eq!(SINC_ORDER, 4);
+         assert!(FOSR <= 215);
+-        assert_eq!(CIC_GAIN, if cfg!(feature = "bench-32k") { 100_000_000 } else { 1_600_000_000 });
++        assert_eq!(
++            CIC_GAIN,
++            if cfg!(feature = "bench-32k") {
++                100_000_000
++            } else {
++                1_600_000_000
++            }
++        );
+         assert_eq!(CIC_GAIN >> RIGHT_SHIFT, 6_250_000);
+         assert!(CIC_GAIN <= i32::MAX as u64 && CIC_GAIN >> RIGHT_SHIFT < (1 << 23));
+-        assert_eq!(QUALIFICATION_BLOCKS as usize * HALF, SAMPLE_RATE as usize * 60);
++        assert_eq!(
++            QUALIFICATION_BLOCKS as usize * HALF,
++            SAMPLE_RATE as usize * 60
++        );
+     }
+     #[test]
+     #[cfg(feature = "bench-32k")]
+diff --git a/crates/services/scheduler/README.md b/crates/services/scheduler/README.md
+index c5ca1b4..9e4d426 100644
+--- a/crates/services/scheduler/README.md
++++ b/crates/services/scheduler/README.md
+@@ -84,7 +84,8 @@ An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
+   and its reader starts before SD file creation so retained PCM covers setup.
+   The scheduler itself accepts any registered
+   operations, including future controls with coordinated format changes.
+-- L4 startup configuration admits 16 kHz mono or four-channel FLAC. The L4 reads
++- L4 startup configuration admits 16 or 32 kHz mono or four-channel FLAC
++  (MIC1 FLAC plus three CRCL companion channels for quad). The L4 reads
+   `/config.caracal` from the SD root.
+   Its final two 2 KiB flash pages hold the same transaction format used on U5.
+   The linker reserves those pages. The SD read reuses the recorder's PCM buffer

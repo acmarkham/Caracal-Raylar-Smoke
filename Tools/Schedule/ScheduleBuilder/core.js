@@ -19,7 +19,7 @@
   };
   const byteLength = text => new TextEncoder().encode(text).length;
   const integer = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-  const rates = (target, channels) => target === 'l4' ? [16000] : RATES.filter(rate => rate * channels <= 96000);
+  const rates = (target, channels) => target === 'l4' ? [16000, 32000] : RATES.filter(rate => rate * channels <= 96000);
   const expression = call => `${call.name}(${call.args.map(value => JSON.stringify(value)).join(',')})`;
   function defaults() {
     return {target: 'u5', channels: 6, rate: 16000, format: 'flac', enabled: true, compression: 50,
@@ -131,8 +131,12 @@
     let cpu = null;
     if (model.rate === 16000 && model.format === 'flac') {
       if (model.target === 'u5' && model.channels === 6) cpu = {mean: 36.7, max: 39.1};
-      if (model.target === 'l4' && model.channels === 1) cpu = {mean: 36.8, max: 38.3};
-      if (model.target === 'l4' && model.channels === 4) cpu = {mean: 62.3, max: 65.5};
+    }
+    if (model.target === 'l4' && model.format === 'flac') {
+      if (model.rate === 16000 && model.channels === 1) cpu = {mean: 27.6, max: 29.0};
+      if (model.rate === 16000 && model.channels === 4) cpu = {mean: 44.5, max: 46.1};
+      if (model.rate === 32000 && model.channels === 1) cpu = {mean: 54.1, max: 55.2};
+      if (model.rate === 32000 && model.channels === 4) cpu = {mean: 86.5, max: 87.9};
     }
     return {bytesPerSecond, minute: bytesPerSecond * 60 / 1e6, hour: bytesPerSecond * 3600 / 1e6,
       day: bytesPerSecond * 86400 / 1e9, scheduledDay: bytesPerSecond * 86400 * fraction / 1e9, fraction, cpu};

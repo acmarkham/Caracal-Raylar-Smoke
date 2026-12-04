@@ -1,6 +1,6 @@
 //! Four synchronous DFSDM filters, each with an independent circular DMA ring.
 use crate::{dfsdm, AUDIO};
-use caracal_evo::pcm::{pcm24, Stats, SAMPLE_RATE, WARMUP_BLOCKS};
+use caracal_evo::pcm::{pcm24, Stats, WARMUP_BLOCKS};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use embassy_stm32::{
     bind_interrupts,
@@ -108,7 +108,9 @@ pub async fn capture(
     dma3: Peri<'static, peripherals::DMA1_CH7>,
 ) {
     let publish_at = START.wait().await.as_micros();
-    let mut microphone = dfsdm::QuadDfsdm::new(clock, a, b, c, d);
+    let profile = crate::configuration::hardware_profile();
+    let sample_rate = profile.sample_rate_hz;
+    let mut microphone = dfsdm::QuadDfsdm::new_with_profile(clock, a, b, c, d, profile);
     Timer::after_millis(100).await;
     let [buf0, buf1, buf2, buf3] = unsafe { &mut *core::ptr::addr_of_mut!(DMA_WORDS) };
     defmt::assert!(
@@ -168,7 +170,7 @@ pub async fn capture(
     let mut injected = false;
     while !STOP.load(Relaxed) {
         #[cfg(feature = "bench-glitches")]
-        if !injected && timeline.frames() >= 3 * u64::from(SAMPLE_RATE) {
+        if !injected && timeline.frames() >= 3 * u64::from(sample_rate) {
             injected = true;
             defmt::warn!("L4 GLITCH inject DMA consumer pause_ms=100");
             Timer::after_millis(100).await;
@@ -215,6 +217,7 @@ pub async fn capture(
                         Instant::now().as_micros(),
                         remaining,
                         HALF,
+                        sample_rate,
                     )?;
                     r0.clear();
                     r1.clear();
@@ -258,7 +261,8 @@ pub async fn capture(
         }
         let begun = Instant::now();
         #[cfg(feature = "bench-l4-profile")]
-        let _capture_profile = raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
+        let _capture_profile =
+            raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
         for filter in 0..4 {
             defmt::assert!(
                 dfsdm::read(dfsdm::FLT_ISR + filter * 0x80) & ((1 << 3) | (1 << 2) | (1 << 17))
@@ -275,18 +279,18 @@ pub async fn capture(
         // Actual loss is checked by HAL overwrite checks, flags and bank counts.
         let first_stamp = *epoch.get_or_insert(irq_stamp);
         let stamp =
-            first_stamp + (u64::from(block) - 1) * HALF as u64 * 1_000_000 / u64::from(SAMPLE_RATE);
+            first_stamp + (u64::from(block) - 1) * HALF as u64 * 1_000_000 / u64::from(sample_rate);
         let jitter = irq_stamp.abs_diff(stamp);
         MAX_IRQ_JITTER_US.fetch_max(jitter as u32, Relaxed);
         defmt::assert!(
-            jitter < HALF as u64 * 1_000_000 / u64::from(SAMPLE_RATE),
+            jitter < HALF as u64 * 1_000_000 / u64::from(sample_rate),
             "L4 QUAD sample clock epoch changed"
         );
         if block > WARMUP_BLOCKS * 512 / HALF as u32 {
-            let first = stamp - (HALF as u64 - 1) * 1_000_000 / u64::from(SAMPLE_RATE);
+            let first = stamp - (HALF as u64 - 1) * 1_000_000 / u64::from(sample_rate);
             let offset = publish_at
                 .saturating_sub(first)
-                .saturating_mul(u64::from(SAMPLE_RATE))
+                .saturating_mul(u64::from(sample_rate))
                 .div_ceil(1_000_000)
                 .min(HALF as u64) as usize;
             if offset == HALF {
@@ -295,8 +299,10 @@ pub async fn capture(
             if PUBLISHED_BLOCKS.load(Relaxed) == 0 {
                 #[cfg(feature = "bench-l4-minute")]
                 {
-                    crate::streams::SD_WRITES_AT_START.store(crate::sd::WRITES.load(Relaxed), Relaxed);
-                    crate::streams::SD_WRITE_BLOCKS_AT_START.store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
+                    crate::streams::SD_WRITES_AT_START
+                        .store(crate::sd::WRITES.load(Relaxed), Relaxed);
+                    crate::streams::SD_WRITE_BLOCKS_AT_START
+                        .store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
                 }
                 #[cfg(feature = "bench-l4-profile")]
                 {
@@ -306,12 +312,12 @@ pub async fn capture(
                 crate::diagnostics::reset_poll_peak();
                 defmt::info!(
                     "L4 QUAD first PCM ticks={} channels=4 order=PB12,PC7,PB6,PB10",
-                    first + offset as u64 * 1_000_000 / u64::from(SAMPLE_RATE)
+                    first + offset as u64 * 1_000_000 / u64::from(sample_rate)
                 );
             }
             let channels = AUDIO.format().channels as usize;
             let samples = (HALF - offset) * channels;
-            let packet_first = first + offset as u64 * 1_000_000 / u64::from(SAMPLE_RATE);
+            let packet_first = first + offset as u64 * 1_000_000 / u64::from(sample_rate);
             // A recorder call can copy PCM, then spend tens of milliseconds
             // finishing/writing it before returning its progress. Use the
             // actual reader cursor, not the count of completed recorder calls.
@@ -319,7 +325,7 @@ pub async fn capture(
             if crate::ARMED.load(Relaxed) {
                 crate::MAX_BACKLOG.fetch_max(lag.min(crate::AUDIO_CAPACITY as u32), Relaxed);
             }
-            if block % (60 * SAMPLE_RATE / HALF as u32) == 0 {
+            if block % (60 * sample_rate / HALF as u32) == 0 {
                 for (lane, words) in process.iter().enumerate() {
                     let mut stats = Stats::default();
                     for word in &words[offset..] {
@@ -327,8 +333,12 @@ pub async fn capture(
                     }
                     defmt::info!(
                         "L4 QUAD PCM lane={} samples={} min={} max={} hash={:08x} bad_metadata={}",
-                        lane, stats.count, stats.min, stats.max,
-                        caracal_evo::pcm::hash_words(words), stats.bad_metadata
+                        lane,
+                        stats.count,
+                        stats.min,
+                        stats.max,
+                        caracal_evo::pcm::hash_words(words),
+                        stats.bad_metadata
                     );
                     defmt::assert!(stats.bad_metadata == 0 && stats.max - stats.min > 32);
                 }

@@ -45,7 +45,12 @@ pub async fn storage(
     crate::stack_probe::check("configuration_loaded");
     let (_, free, cluster) = Phase(fs.space_info()).await.unwrap();
     defmt::assert!(
-        aardwolf::policy::can_start_audio(free, cluster, 0),
+        aardwolf::policy::can_start_audio_bytes(
+            free,
+            cluster,
+            0,
+            super::configuration::audio_file_bytes()
+        ),
         "AARDWOLF L4 insufficient free space"
     );
     let (mut old_log_length, needs_separator) = Phase(inspect_syslog(&mut fs)).await;

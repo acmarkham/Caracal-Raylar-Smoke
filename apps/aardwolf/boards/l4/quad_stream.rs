@@ -43,13 +43,15 @@ impl Recording {
     /// The budget includes the full log reserve and this recording's maximum
     /// size; the only other writer during the pause is the bounded syslog.
     pub async fn preflight(&mut self) -> Result<(), RecordError> {
-        self.admit_audio_bytes(config::AUDIO_FILE_BYTES).await?;
+        self.admit_audio_bytes(crate::configuration::audio_file_bytes())
+            .await?;
         self.admitted = true;
         Ok(())
     }
     pub async fn prepare_at(&mut self, utc: UtcTimestamp) -> Result<(), RecordError> {
         if !self.admitted {
-            self.admit_audio_bytes(config::AUDIO_FILE_BYTES).await?;
+            self.admit_audio_bytes(crate::configuration::audio_file_bytes())
+                .await?;
         }
         self.admitted = false;
         for suffix in ["flac", "CRCL"]
@@ -166,7 +168,7 @@ impl RecordingStorage for Recording {
             utc.seconds,
             suffix,
             if lane == 0 { 1 } else { 3 },
-            SAMPLE_RATE
+            crate::configuration::sample_rate()
         ));
         defmt::info!(
             "L4 QUAD begin index={} utc={} stream={} open={}",
@@ -231,7 +233,11 @@ impl RecordingStorage for Recording {
         defmt::assert!(self.lane(stream) == 0 && offset == 8 && bytes.len() == 34);
         let properties = u64::from_be_bytes(bytes[10..18].try_into().unwrap());
         let frames = properties & ((1 << 36) - 1);
-        defmt::assert!(valid_streaminfo(bytes, frames));
+        defmt::assert!(valid_streaminfo_at_rate(
+            bytes,
+            frames,
+            crate::configuration::sample_rate()
+        ));
         let index = self.index();
         self.streaminfo_hashes[index] = hash_bytes(FNV_INITIAL, bytes);
         self.frames[index] = frames;

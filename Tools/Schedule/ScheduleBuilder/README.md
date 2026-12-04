@@ -24,14 +24,14 @@ The editor offers mono or hexaphonic for Raylar and mono or quadrophonic for Evo
 
 | Target | Channels | Rates (kHz) | Encoding |
 | --- | --- | --- | --- |
-| L4 / Evo | 1 or 4 (quadrophonic) | 16 | FLAC |
+| L4 / Evo | 1 or 4 (quadrophonic) | 16, 32 | FLAC |
 | U5 / Raylar | 1 | 2, 4, 8, 16, 32, 48, 96 | FLAC or WAV |
 | U5 / Raylar | 6 (hexaphonic) | 2, 4, 8, 16 | FLAC or WAV |
 
 Multichannel means the existing MIC1 FLAC/WAV reference plus CRCL companion
 channels. All rates use hardware MDF/DFSDM filtering. Selecting another target
-adjusts incompatible audio settings; selecting multichannel from a high mono
-rate adjusts to 16 kHz. LED commands outside the new target's range remain
+adjusts incompatible audio settings; on Raylar, selecting multichannel from a
+high mono rate adjusts to 16 kHz. LED commands outside the new target's range remain
 visible and block export until corrected (Evo indices 0–2, Raylar indices 0–4).
 
 Scheduling controls recording and the registered LED/beeper outputs. The live
@@ -46,18 +46,20 @@ dropdowns can only reapply those startup values. See `apps/aardwolf/outputs.rs`,
   10-second window**, U5 six-channel 16 kHz FLAC + CRCL, 605-second hardware-only
   application screening on 3 December 2026. Source:
   `docs/audio/u5-hardware-only-20261203/README.md` and `combinations.csv`.
-  L4 16 kHz FLAC defaults (512-byte stream buffers) display **36.8% / 38.3%**
-  for mono and **62.3% / 65.5%** for quad, from one-minute laboratory runs on
+  L4 16 kHz FLAC with 2 KiB stream buffers displays **27.6% / 29.0%**
+  for mono and **44.5% / 46.1%** for quad; 32 kHz displays **54.1% / 55.2%**
+  for mono and **86.5% / 87.9%** for quad, from earlier one-minute laboratory runs on
   4 December 2026 with approximately one-second CPU windows, GPS disabled and
   the SD presence switch bypassed. Other cells display **Not measured**;
   retired software-filter CPU figures are not reused. Supported profiles are
   not necessarily field qualified.
 - The audio panel explains that U5 already uses **16 KiB per stream** across
-  three streams (48 KiB total); its 512-byte sector size is separate. L4 still
-  defaults to 512-byte stream buffers. An expandable comparison shows the
+  three streams (48 KiB total); its 512-byte sector size is separate. L4 now
+  defaults to 2 KiB stream buffers. An expandable comparison shows the
   L4 2 KiB bench results, including a clean one-minute 32 kHz quad run at
   **86.5% mean / 87.9% peak CPU**. It distinguishes bench results from the
-  production 16 kHz admission limit; buffer size is a firmware setting, not
+  current GPS/scheduler reference, which has not been recording-qualified;
+  buffer size is a firmware setting, not
   a `config.caracal` property. The 4 KiB RAM limit and remaining SD stalls are
   documented with links to `docs/audio/l4-buffers-20261204/README.md` and the
   baseline evidence. The L4 improvement is not assumed to apply to U5.
@@ -103,7 +105,7 @@ Screenshots and the downloaded file are retained in the printed temporary folder
 The firmware contract check needs the Windows Rust host toolchain and the
 repository's cached Cargo dependencies. It builds an isolated host utility
 offline, seeds its ignored lockfile from the repository lockfile, and submits
-53 generated configurations to the actual firmware parser, board capability
+57 generated configurations to the actual firmware parser, board capability
 validator, and flash encoder. It invokes no RPC handlers or hardware. Build
 output goes under the repository's ignored `target/schedule-builder-check`.
 

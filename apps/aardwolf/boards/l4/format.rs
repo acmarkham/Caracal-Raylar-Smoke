@@ -23,7 +23,13 @@ pub const BENCH_SEGMENTS: usize = if cfg!(feature = "bench-gps-cycle") {
 } else {
     2
 };
-pub const BENCH_RECORDING_SEGMENTS: u32 = if cfg!(feature = "bench-l4-minute") { 1 } else if cfg!(feature = "bench-l4-32k") { 5 } else { 2 };
+pub const BENCH_RECORDING_SEGMENTS: u32 = if cfg!(feature = "bench-l4-minute") {
+    1
+} else if cfg!(feature = "bench-l4-32k") {
+    5
+} else {
+    2
+};
 pub const FNV_INITIAL: u32 = 0x811c9dc5;
 pub fn hash_bytes(mut hash: u32, bytes: &[u8]) -> u32 {
     for byte in bytes {
@@ -47,13 +53,17 @@ pub fn recording_hash(mut hash: u32, offset: u64, bytes: &[u8]) -> u32 {
 }
 
 pub fn valid_streaminfo(bytes: &[u8], samples: u64) -> bool {
+    valid_streaminfo_at_rate(bytes, samples, SAMPLE_RATE)
+}
+
+pub fn valid_streaminfo_at_rate(bytes: &[u8], samples: u64, sample_rate_hz: u32) -> bool {
     if bytes.len() != 34 {
         return false;
     }
     let properties = u64::from_be_bytes(bytes[10..18].try_into().unwrap());
     u16::from_be_bytes(bytes[..2].try_into().unwrap()) == FLAC_BLOCK as u16
         && u16::from_be_bytes(bytes[2..4].try_into().unwrap()) == FLAC_BLOCK as u16
-        && properties >> 44 == u64::from(SAMPLE_RATE)
+        && properties >> 44 == u64::from(sample_rate_hz)
         && (properties >> 41) & 7 == 0
         && (properties >> 36) & 31 == u64::from(SOURCE_BITS - 1)
         && properties & ((1 << 36) - 1) == samples
@@ -146,6 +156,19 @@ mod tests {
         info[17] ^= 1;
         info[13] ^= 0x10;
         assert!(!valid_streaminfo(&info, 960000));
+    }
+    #[test]
+    fn flac_streaminfo_checks_the_configured_rate() {
+        for rate in [16_000, 32_000] {
+            let frames = u64::from(rate) * 60;
+            let mut info = [0u8; 34];
+            info[..2].copy_from_slice(&(FLAC_BLOCK as u16).to_be_bytes());
+            info[2..4].copy_from_slice(&(FLAC_BLOCK as u16).to_be_bytes());
+            let properties = (u64::from(rate) << 44) | (31u64 << 36) | frames;
+            info[10..18].copy_from_slice(&properties.to_be_bytes());
+            assert!(valid_streaminfo_at_rate(&info, frames, rate));
+            assert!(!valid_streaminfo_at_rate(&info, frames, 48_000 - rate));
+        }
     }
     #[test]
     fn utc_gate_remains_next_minute_and_full_minute_pcm() {

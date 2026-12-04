@@ -1,12 +1,13 @@
 //! L4 startup adapter for the shared Configuration Manager and RPC registry.
 use aardwolf::configuration::{self, Capabilities, Settings};
-use core::sync::atomic::{AtomicBool, AtomicU8, Ordering::Relaxed};
+use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU8, Ordering::Relaxed};
 use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
 use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
 use raylar_scheduler_service::ScheduleView;
 
 static ENABLED: AtomicBool = AtomicBool::new(true);
 static CHANNELS: AtomicU8 = AtomicU8::new(4);
+static SAMPLE_RATE: AtomicU32 = AtomicU32::new(aardwolf::settings::SAMPLE_RATE);
 static SCHEDULED: AtomicBool = AtomicBool::new(false);
 static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
     static_cell::StaticCell::new();
@@ -16,6 +17,18 @@ pub fn enabled() -> bool {
 }
 pub fn channels() -> u8 {
     CHANNELS.load(Relaxed)
+}
+pub fn sample_rate() -> u32 {
+    SAMPLE_RATE.load(Relaxed)
+}
+pub fn hardware_profile() -> caracal_evo::pcm::DfsdmProfile {
+    caracal_evo::pcm::DfsdmProfile::for_rate(sample_rate()).expect("validated L4 rate")
+}
+pub fn audio_file_bytes() -> u64 {
+    let mut settings = Settings::compiled();
+    settings.audio.sampling_rate_hz = sample_rate();
+    settings.audio.channel_count = channels();
+    settings.audio_file_bytes()
 }
 pub fn scheduled() -> bool {
     SCHEDULED.load(Relaxed)
@@ -42,8 +55,19 @@ pub fn finalize(
 pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<RecordLocation> {
     // Laboratory override must not persist a bench configuration or run the
     // deployment schedule. Leave both SD settings and the flash journal intact.
-    if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute", feature = "test-l4-32k-quad")) {
-        CHANNELS.store(if cfg!(feature = "bench-l4-mic1") { 1 } else { 4 }, Relaxed);
+    if cfg!(any(
+        feature = "bench-l4-32k",
+        feature = "bench-l4-minute",
+        feature = "test-l4-32k-quad"
+    )) {
+        CHANNELS.store(
+            if cfg!(feature = "bench-l4-mic1") {
+                1
+            } else {
+                4
+            },
+            Relaxed,
+        );
         defmt::info!("L4 BENCH override rate={} channels={} enabled=true configuration_preserved=true schedule_disabled=true", crate::SAMPLE_RATE, channels());
         return None;
     }
@@ -51,6 +75,7 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Reco
         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
     ENABLED.store(settings.audio.enabled, Relaxed);
     CHANNELS.store(settings.audio.channel_count, Relaxed);
+    SAMPLE_RATE.store(settings.audio.sampling_rate_hz, Relaxed);
     SCHEDULED.store(
         report.snapshot.schedule().is_some_and(|s| s.enabled),
         Relaxed,
@@ -101,11 +126,7 @@ pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
     };
     let settings = Settings::compiled();
     let audio = raylar_audio_service::FixedFormatAudio::new(
-        raylar_audiosource::AudioFormat::new(
-            settings.audio.sampling_rate_hz,
-            channels(),
-            1_000_000,
-        ),
+        raylar_audiosource::AudioFormat::new(sample_rate(), channels(), 1_000_000),
         set_enabled,
     );
     let recording =

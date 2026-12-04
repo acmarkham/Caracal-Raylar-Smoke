@@ -93,6 +93,11 @@ pub fn startup_bytes(pcm: &mut [i32; SPATIAL_BLOCK * 4]) -> &mut [u8] {
 // on the main task's stack during JSON parsing and journal recovery as well.
 #[inline(never)]
 pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
+    let hardware = super::configuration::hardware_profile();
+    let flac = raylar_audio_recorder_service::FlacConfig {
+        sample_rate_hz: hardware.sample_rate_hz,
+        ..config::FLAC_CONFIG
+    };
     if super::configuration::channels() == 1 {
         return Recorder::Mono(
             raylar_audio_recorder_service::AudioRecorder::new_flac_with_buffers(
@@ -103,7 +108,7 @@ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
                     recording_seconds: SEGMENT_SECONDS,
                     storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
                 },
-                config::FLAC_CONFIG,
+                flac,
                 REFERENCE.take(),
                 REFERENCE_PCM.take(),
             )
@@ -120,12 +125,12 @@ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
                 storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
             },
             spatial: config::CRCL_CONFIG,
-            reference: ReferenceFormat::Flac(config::FLAC_CONFIG),
+            reference: ReferenceFormat::Flac(flac),
             capture: CaptureParameters {
                 pdm_clock_hz: caracal_evo::pcm::PDM_HZ,
                 sinc_order: caracal_evo::pcm::SINC_ORDER as u8,
-                decimation: caracal_evo::pcm::FOSR as u16,
-                cic_scale: caracal_evo::pcm::RIGHT_SHIFT as u8,
+                decimation: hardware.fosr as u16,
+                cic_scale: hardware.right_shift as u8,
                 hpf_enabled: false,
                 pcm_shift: 0,
                 gain_tenths_db: 0,

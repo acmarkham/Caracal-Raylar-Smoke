@@ -15,13 +15,19 @@ use raylar_time_service::{TimeResources, UtcTimestamp};
 pub type Backend = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1, 96>;
 pub const WRITE_BUFFER_BYTES: usize = if cfg!(feature = "bench-l4-sd4k") {
     4096
-} else if cfg!(any(feature = "bench-l4-sd2k", feature = "test-l4-32k-quad")) {
-    2048
-} else {
+} else if cfg!(feature = "bench-l4-minute") && !cfg!(feature = "bench-l4-sd2k") {
+    // Preserve the explicit experiment's original 512-byte baseline.
     512
+} else {
+    2048
 };
-pub type Service =
-    StorageService<Backend, &'static TimeResources<2, 2>, 512, { crate::STREAM_COUNT }, WRITE_BUFFER_BYTES>;
+pub type Service = StorageService<
+    Backend,
+    &'static TimeResources<2, 2>,
+    512,
+    { crate::STREAM_COUNT },
+    WRITE_BUFFER_BYTES,
+>;
 #[cfg(feature = "bench-l4-minute")]
 pub static SD_WRITES_AT_START: AtomicU32 = AtomicU32::new(0);
 #[cfg(feature = "bench-l4-minute")]

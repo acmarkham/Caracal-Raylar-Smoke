@@ -84,7 +84,8 @@ An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
   and its reader starts before SD file creation so retained PCM covers setup.
   The scheduler itself accepts any registered
   operations, including future controls with coordinated format changes.
-- L4 startup configuration admits 16 kHz mono or four-channel FLAC. The L4 reads
+- L4 startup configuration admits 16 or 32 kHz mono or four-channel FLAC
+  (MIC1 FLAC plus three CRCL companion channels for quad). The L4 reads
   `/config.caracal` from the SD root.
   Its final two 2 KiB flash pages hold the same transaction format used on U5.
   The linker reserves those pages. The SD read reuses the recorder's PCM buffer

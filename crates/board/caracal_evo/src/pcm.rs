@@ -5,7 +5,11 @@ pub const CLOCK_DIVIDER: u32 = 25;
 pub const PDM_HZ: u32 = SYS_HZ / CLOCK_DIVIDER;
 // Both profiles produce PCM directly in DFSDM, with no software filtering.
 pub const SINC_ORDER: u32 = 4;
-pub const FOSR: u32 = if cfg!(feature = "bench-32k") { 100 } else { 200 };
+pub const FOSR: u32 = if cfg!(feature = "bench-32k") {
+    100
+} else {
+    200
+};
 pub const IOSR: u32 = 1;
 // Halving Sinc4 oversampling reduces gain by 16; retain the nominal PCM scale.
 pub const RIGHT_SHIFT: u32 = if cfg!(feature = "bench-32k") { 4 } else { 8 };
@@ -16,6 +20,29 @@ pub const RING: usize = HALF * 2;
 pub const SNAPSHOT_WORDS: usize = 8192;
 pub const WARMUP_BLOCKS: u32 = 64;
 pub const QUALIFICATION_BLOCKS: u32 = SAMPLE_RATE * 60 / HALF as u32;
+
+/// Startup-selected hardware decimation. Both rates retain the same nominal
+/// PCM scale and produce the requested rate directly from the 3.2 MHz clock.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DfsdmProfile {
+    pub sample_rate_hz: u32,
+    pub fosr: u32,
+    pub right_shift: u32,
+}
+impl DfsdmProfile {
+    pub const fn for_rate(sample_rate_hz: u32) -> Option<Self> {
+        let (fosr, right_shift) = match sample_rate_hz {
+            16_000 => (200, 8),
+            32_000 => (100, 4),
+            _ => return None,
+        };
+        Some(Self {
+            sample_rate_hz,
+            fosr,
+            right_shift,
+        })
+    }
+}
 
 /// First sample at/after the UTC start translated to the local sample clock.
 /// A DMA packet completed before the start is intentionally not published.
@@ -114,6 +141,20 @@ pub fn hash_words(words: &[u32]) -> u32 {
 mod tests {
     use super::*;
     #[test]
+    fn startup_profiles_have_exact_hardware_rates_and_matching_gain() {
+        for rate in [16_000, 32_000] {
+            let profile = DfsdmProfile::for_rate(rate).unwrap();
+            assert_eq!(PDM_HZ / profile.fosr / IOSR, rate);
+            assert_eq!(PDM_HZ % (profile.fosr * IOSR), 0);
+            let gain = (profile.fosr as u64).pow(SINC_ORDER) * IOSR as u64;
+            assert!(gain <= i32::MAX as u64);
+            assert_eq!(gain >> profile.right_shift, 6_250_000);
+        }
+        for rate in [0, 8_000, 48_000, 96_000] {
+            assert!(DfsdmProfile::for_rate(rate).is_none());
+        }
+    }
+    #[test]
     #[cfg(not(feature = "bench-32k"))]
     fn utc_start_selects_the_first_available_sample_without_a_pre_start_prefix() {
         assert_eq!(start_offset(100_000, 99_000), 0);
@@ -141,14 +182,31 @@ mod tests {
     #[test]
     fn exact_rate_and_internal_gain_fit_signed_widths() {
         assert_eq!(PDM_HZ, 3_200_000);
-        assert_eq!(SAMPLE_RATE, if cfg!(feature = "bench-32k") { 32_000 } else { 16_000 });
+        assert_eq!(
+            SAMPLE_RATE,
+            if cfg!(feature = "bench-32k") {
+                32_000
+            } else {
+                16_000
+            }
+        );
         assert_eq!(SYS_HZ % (CLOCK_DIVIDER * FOSR * IOSR), 0);
         assert_eq!(SINC_ORDER, 4);
         assert!(FOSR <= 215);
-        assert_eq!(CIC_GAIN, if cfg!(feature = "bench-32k") { 100_000_000 } else { 1_600_000_000 });
+        assert_eq!(
+            CIC_GAIN,
+            if cfg!(feature = "bench-32k") {
+                100_000_000
+            } else {
+                1_600_000_000
+            }
+        );
         assert_eq!(CIC_GAIN >> RIGHT_SHIFT, 6_250_000);
         assert!(CIC_GAIN <= i32::MAX as u64 && CIC_GAIN >> RIGHT_SHIFT < (1 << 23));
-        assert_eq!(QUALIFICATION_BLOCKS as usize * HALF, SAMPLE_RATE as usize * 60);
+        assert_eq!(
+            QUALIFICATION_BLOCKS as usize * HALF,
+            SAMPLE_RATE as usize * 60
+        );
     }
     #[test]
     #[cfg(feature = "bench-32k")]

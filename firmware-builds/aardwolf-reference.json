@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "name": "Aardwolf common reference 2026-12-04",
+  "source_git": "2a441641a3e00957690a30ad77d394789d29ff24",
+  "source_dirty": true,
+  "built_utc": "2026-12-04T16:29:54.493337+00:00",
+  "images": [
+    {
+      "board": "u5",
+      "chip": "STM32U595VJ",
+      "features": [
+        "board-u5"
+      ],
+      "build_record": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-u5-release-86156cb6b5f4/build.json",
+      "elf": {
+        "path": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-u5-release-86156cb6b5f4/aardwolf-u5.elf",
+        "sha256": "86156cb6b5f4b194762fa9595b8ba942d411c29813dc6ea8bb067becad313af4",
+        "bytes": 15101336
+      },
+      "bin": {
+        "path": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-u5-release-86156cb6b5f4/aardwolf-u5.bin",
+        "sha256": "017b49dc87f64ba5ca4bef39fba67a01b0e7197f58c583f24cda57e49b944ff6",
+        "bytes": 1351096
+      },
+      "memory": {
+        "sections": {
+          ".debug_abbrev": 52166,
+          ".ARM.attributes": 56,
+          ".rodata": 52000,
+          ".data": 879784,
+          ".debug_line": 965307,
+          ".debug_str": 5804727,
+          ".debug_loc": 1433806,
+          ".vector_table": 592,
+          ".debug_frame": 250808,
+          ".debug_info": 4130216,
+          ".comment": 153,
+          ".defmt": 316,
+          ".uninit": 1024,
+          ".debug_aranges": 102864,
+          ".gnu.sgstubs": 0,
+          ".text": 418720,
+          ".bss": 497644,
+          ".debug_ranges": 548152
+        }
+      }
+    },
+    {
+      "board": "l4",
+      "chip": "STM32L476RGTx",
+      "features": [
+        "bench-sd-detect-bypass",
+        "board-l4"
+      ],
+      "build_record": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/build.json",
+      "elf": {
+        "path": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/aardwolf-l4.elf",
+        "sha256": "127528fa668d1de72525bab33f9647f86df706e5f5581347d6cd8b3df2ce52b7",
+        "bytes": 10064868
+      },
+      "bin": {
+        "path": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/aardwolf-l4.bin",
+        "sha256": "da64687932ca3a5d12d3178819643ddfa237b543065c69f063e212152060a307",
+        "bytes": 385136
+      },
+      "memory": {
+        "sections": {
+          ".debug_abbrev": 47484,
+          ".ARM.attributes": 56,
+          ".rodata": 39880,
+          ".data": 38224,
+          ".debug_line": 732832,
+          ".debug_str": 3856680,
+          ".debug_loc": 1057293,
+          ".vector_table": 392,
+          ".debug_frame": 177784,
+          ".debug_info": 2970086,
+          ".comment": 153,
+          ".defmt": 267,
+          ".uninit": 1024,
+          ".debug_aranges": 72856,
+          ".gnu.sgstubs": 0,
+          ".text": 306640,
+          ".bss": 56180,
+          ".debug_ranges": 404400
+        },
+        "sram1_used_bytes": 95428,
+        "sram1_free_bytes": 2876,
+        "sram2_stack_reserved_bytes": 32768
+      }
+    }
+  ],
+  "host_checks": [
+    "aardwolf U5 profile: 28 tests",
+    "aardwolf L4 plus config/scheduler/RPC/storage: 80 tests",
+    "caracal-evo: 12 tests",
+    "both release builds",
+    "ScheduleBuilder core: 7 tests",
+    "ScheduleBuilder browser: 26 profiles",
+    "ScheduleBuilder Rust contract: 57 configurations"
+  ],
+  "l4_hardware_validation": "Not performed, as requested",
+  "l4_flash": {
+    "status": "Flashed, programming bytes verified, reset and disconnected",
+    "completed_utc": "2026-12-04T16:34:23.054418+00:00",
+    "elf_sha256": "127528fa668d1de72525bab33f9647f86df706e5f5581347d6cd8b3df2ce52b7",
+    "log": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/flash.log",
+    "commands": [
+      [
+        "rtk",
+        "proxy",
+        "probe-rs",
+        "download",
+        "--chip",
+        "STM32L476RGTx",
+        "--probe",
+        "0483:3748",
+        "--speed",
+        "1000",
+        "--non-interactive",
+        "--verify",
+        "--restore-unwritten",
+        "--disable-progressbars",
+        "firmware-builds\\aardwolf\\20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d\\aardwolf-l4.elf"
+      ],
+      [
+        "rtk",
+        "proxy",
+        "probe-rs",
+        "reset",
+        "--chip",
+        "STM32L476RGTx",
+        "--probe",
+        "0483:3748",
+        "--speed",
+        "1000",
+        "--non-interactive"
+      ]
+    ],
+    "runtime_monitoring": false
+  },
+  "u5_flash": "Not requested"
+}

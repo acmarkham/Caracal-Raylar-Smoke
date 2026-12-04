@@ -1,5 +1,5 @@
 //! RM0351 DFSDM registers are untyped in the pinned PAC. Keep accesses here.
-use crate::pcm::{CLOCK_DIVIDER, FOSR, IOSR, RIGHT_SHIFT, SINC_ORDER};
+use crate::pcm::{DfsdmProfile, CLOCK_DIVIDER, FOSR, IOSR, RIGHT_SHIFT, SINC_ORDER};
 use core::sync::atomic::{AtomicBool, Ordering};
 use embassy_stm32::{
     gpio::{AfType, Flex, OutputType, Pull, Speed},
@@ -28,6 +28,7 @@ pub fn read(offset: usize) -> u32 {
 /// microphone pairs are M1/M5, M2/M6, M4/M8, M3/M7 respectively.
 pub struct QuadDfsdm {
     _pins: [Flex<'static>; 5],
+    profile: DfsdmProfile,
 }
 pub fn filter_data_ptr(filter: usize) -> *mut u32 {
     assert!(filter < 4);
@@ -41,6 +42,24 @@ impl QuadDfsdm {
         c: Peri<'static, PB6>,
         d: Peri<'static, PB10>,
     ) -> Self {
+        Self::new_with_profile(
+            clock,
+            a,
+            b,
+            c,
+            d,
+            DfsdmProfile::for_rate(crate::pcm::SAMPLE_RATE).unwrap(),
+        )
+    }
+    pub fn new_with_profile(
+        clock: Peri<'static, PC2>,
+        a: Peri<'static, PB12>,
+        b: Peri<'static, PC7>,
+        c: Peri<'static, PB6>,
+        d: Peri<'static, PB10>,
+        profile: DfsdmProfile,
+    ) -> Self {
+        defmt::assert!(DfsdmProfile::for_rate(profile.sample_rate_hz) == Some(profile));
         defmt::assert!(!CLAIMED.swap(true, Ordering::AcqRel));
         let mut pins = [
             Flex::new(clock),
@@ -62,17 +81,20 @@ impl QuadDfsdm {
         write(CH0, (CLOCK_DIVIDER - 1) << 16);
         for filter in 0..4 {
             let channel = 2 * filter + 1;
-            write(channel * 0x20 + 4, RIGHT_SHIFT << 3);
+            write(channel * 0x20 + 4, profile.right_shift << 3);
             write(channel * 0x20, (1 << 7) | (1 << 6) | (1 << 2));
             write(FLT_CR2 + filter * 0x80, 0);
             write(
                 FLT_FCR + filter * 0x80,
-                (SINC_ORDER << 29) | ((FOSR - 1) << 16) | (IOSR - 1),
+                (SINC_ORDER << 29) | ((profile.fosr - 1) << 16) | (IOSR - 1),
             );
             write(FLT_CR1 + filter * 0x80, Self::config(filter));
         }
         write(CH0, read(CH0) | (1 << 31));
-        Self { _pins: pins }
+        Self {
+            _pins: pins,
+            profile,
+        }
     }
     fn config(filter: usize) -> u32 {
         (1 << 29)
@@ -91,8 +113,11 @@ impl QuadDfsdm {
         write(FLT_CR1, Self::config(0) | 1 | (1 << 17));
         for filter in 0..4 {
             defmt::assert!(read(FLT_CR1 + filter * 0x80) == Self::config(filter) | 1);
-            defmt::assert!(read(FLT_FCR + filter * 0x80)
-                == (SINC_ORDER << 29) | ((FOSR - 1) << 16) | (IOSR - 1));
+            defmt::assert!(
+                read(FLT_FCR + filter * 0x80)
+                    == (SINC_ORDER << 29) | ((self.profile.fosr - 1) << 16) | (IOSR - 1)
+            );
+            defmt::assert!(read((2 * filter + 1) * 0x20 + 4) == self.profile.right_shift << 3);
             defmt::info!(
                 "L4 QUAD filter={} channel={} cr1={:08x} fcr={:08x}",
                 filter,

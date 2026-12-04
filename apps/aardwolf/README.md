@@ -48,14 +48,14 @@ U5 audio uses MDF hardware CIC, reshape /4 and high-pass filtering at every
 supported rate (2, 4, 8, 16, 32, 48 and 96 kHz). DMA PCM is already at the
 requested rate; software FIR decimation and software DC blocking are removed.
 The hardware HPF corner is 0.000625 times the output rate (1.25�60 Hz).
-Lower rates use supported lower PDM clock bands. L4 retains direct 16 kHz
+Lower rates use supported lower PDM clock bands. L4 supports direct 16 and 32 kHz
 DFSDM hardware decimation with no software audio filters.
 
 ## Agreed feature merge
 
 | Behavior | U5 Raylar | L4 Evo |
 | --- | --- | --- |
-| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 kHz, selected at startup |
+| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 or 32 kHz, selected at startup |
 | Reference | MIC1 lossless signed-32-bit mono FLAC | Same; the ADC's 24 significant bits remain right-justified in the signed word |
 | Companions | Five channels, cheap CRCL v2 | Three channels for quad; no companion for mono |
 | CRCL policy | Independent rounded shift, temporal Rice, 10 retained bits, minimum shift 6 | Same |
@@ -120,7 +120,11 @@ management, logging and filesystem services.
 
 Both common firmware variants also load persistent UTC RPC schedules from
 `/config.caracal` on the SD card. L4's `audio.channel_count` selects mono (`1`)
-or quad (`4`) FLAC at 16 kHz; no compile-time mono feature is required.
+or quad (`4`) FLAC at 16 or 32 kHz; no compile-time mono feature is required.
+`audio.sampling_rate_hz` selects `16000` or `32000` in the same image.
+Production L4 uses 2 KiB per SD stream, compact GPS state and 5120 retained
+PCM scalars. See the [2026-12-04 reference](../../docs/aardwolf-reference-20261204.md)
+for the supported matrix, memory policy and exact archived firmware.
 See the [minute-cycle configuration](../../docs/scheduler/l4-minute/config.caracal).
 The L4 bench card-detect bypass can be used with real GPS; simulated time must
 be selected separately with `scheduler-sd-test`.

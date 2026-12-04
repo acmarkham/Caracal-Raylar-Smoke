@@ -1,65 +1,73 @@
 {
-    "schema_version":  2,
-    "package":  "aardwolf",
-    "binary":  "aardwolf-u5",
-    "firmware_version":  "0.1.0",
-    "source_git":  "65b5aec4ecd265f9e55929aac4fe8c024e6f1c7e-dirty",
-    "source_tree_dirty":  true,
-    "build_timestamp_utc":  "2026-12-03T09:29:28.728448+00:00",
-    "build_profile":  "release",
-    "board_revision":  "RaylarV1p0",
-    "target":  "thumbv8m.main-none-eabihf",
-    "artifact_sha256":  "92fc0bb70968a097719cb6f453452de537d5d0334e65545341f3bf3407296808",
-    "runtime_crc32":  null,
-    "features":  [
-                     "board-u5"
-                 ],
-    "local_time":  false,
-    "deployment_config":  "docs/deployments/u5-20261203/config.caracal",
-    "deployment_config_sha256":  "ca3181de6d9a90230f004a2a2e9d5791a40d92ef7cd057dcbcccda0abf77078d",
-    "chip":  "STM32U595VJ",
-    "flash_address":  "0x08000000",
-    "flash_image_bytes":  1354360,
-    "archive_record":  "firmware-builds/aardwolf/20261203T092928Z-65b5aec4ecd2-dirty-aardwolf-u5-release-92fc0bb70968/build.json",
-    "cargo_arguments":  [
-                            "build",
-                            "-p",
-                            "aardwolf",
-                            "--bin",
-                            "aardwolf",
-                            "--no-default-features",
-                            "--target",
-                            "thumbv8m.main-none-eabihf",
-                            "--features",
-                            "board-u5",
-                            "--locked",
-                            "--offline",
-                            "--release"
-                        ],
-    "rustc_version":  "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.0\nLLVM version: 22.1.2",
-    "cargo_version":  "cargo 1.96.0 (30a34c682 2026-05-25)",
-    "objcopy_version":  "llvm-objcopy, compatible with GNU objcopy",
-    "build_environment":  {
-                              "RUSTFLAGS":  null,
-                              "CARGO_ENCODED_RUSTFLAGS":  null,
-                              "CARGO_INCREMENTAL":  null,
-                              "DEFMT_LOG":  null
-                          },
-    "artifacts":  {
-                      "elf":  {
-                                  "path":  "firmware-builds/aardwolf/20261203T092928Z-65b5aec4ecd2-dirty-aardwolf-u5-release-92fc0bb70968/aardwolf-u5.elf",
-                                  "sha256":  "92fc0bb70968a097719cb6f453452de537d5d0334e65545341f3bf3407296808",
-                                  "bytes":  15134968
-                              },
-                      "bin":  {
-                                  "path":  "firmware-builds/aardwolf/20261203T092928Z-65b5aec4ecd2-dirty-aardwolf-u5-release-92fc0bb70968/aardwolf-u5.bin",
-                                  "sha256":  "f5ec86c59c926cd7a8d27af9e1eb701d14eb95827bd06ce9c1dead1ce9b9c3f6",
-                                  "bytes":  1354360
-                              }
-                  },
-    "provenance":  {
-                       "cargo_lock_sha256":  "4b0605894d527b5bc265b55e8b9b4aeaa9afb6e27f6f113d16122c2f718dc2c6",
-                       "source_patch_sha256":  "a1c91ffbb455b3e79229415615aa9ba07b03ca645390dd0baadb90de55158a1a",
-                       "untracked_source_sha256":  "4c36aa00cb4414d17ca0708268f85882d7c3770df4a63549434af81d64314244"
-                   }
+  "package": "aardwolf",
+  "binary": "aardwolf-l4",
+  "firmware_version": "0.1.0",
+  "source_git": "2a441641a3e00957690a30ad77d394789d29ff24-dirty",
+  "source_tree_dirty": true,
+  "build_timestamp_utc": "2026-12-04T16:29:54.493337+00:00",
+  "build_profile": "release",
+  "board_revision": "CaracalEvo",
+  "target": "thumbv7em-none-eabihf",
+  "features": [
+    "bench-sd-detect-bypass",
+    "board-l4"
+  ],
+  "local_time": false,
+  "runtime_crc32": null,
+  "build_metadata": {
+    "RAYLAR_FIRMWARE_VERSION": "0.1.0",
+    "RAYLAR_GIT_HASH": "2a441641a3e00957690a30ad77d394789d29ff24-dirty",
+    "RAYLAR_BUILD_TIMESTAMP": "2026-12-04T16:29:54.493337+00:00",
+    "RAYLAR_BUILD_PROFILE": "release",
+    "RAYLAR_BOARD_REVISION": "CaracalEvo",
+    "AARDWOLF_BUILD_UNIX": "1796401794"
+  },
+  "schema_version": 2,
+  "artifact_sha256": "127528fa668d1de72525bab33f9647f86df706e5f5581347d6cd8b3df2ce52b7",
+  "chip": "STM32L476RGTx",
+  "flash_address": "0x08000000",
+  "flash_image_bytes": 385136,
+  "archive_record": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/build.json",
+  "cargo_arguments": [
+    "build",
+    "-p",
+    "aardwolf",
+    "--bin",
+    "aardwolf",
+    "--no-default-features",
+    "--target",
+    "thumbv7em-none-eabihf",
+    "--features",
+    "bench-sd-detect-bypass,board-l4",
+    "--locked",
+    "--message-format=json-render-diagnostics",
+    "--offline",
+    "--release"
+  ],
+  "rustc_version": "rustc 1.96.0 (ac68faa20 2026-05-25)\nbinary: rustc\ncommit-hash: ac68faa20c58cbccd01ee7208bf3b6e93a7d7f96\ncommit-date: 2026-05-25\nhost: x86_64-pc-windows-msvc\nrelease: 1.96.0\nLLVM version: 22.1.2",
+  "cargo_version": "cargo 1.96.0 (30a34c682 2026-05-25)",
+  "objcopy_version": "llvm-objcopy, compatible with GNU objcopy",
+  "build_environment": {
+    "RUSTFLAGS": null,
+    "CARGO_ENCODED_RUSTFLAGS": null,
+    "CARGO_INCREMENTAL": null,
+    "DEFMT_LOG": null
+  },
+  "artifacts": {
+    "elf": {
+      "path": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/aardwolf-l4.elf",
+      "sha256": "127528fa668d1de72525bab33f9647f86df706e5f5581347d6cd8b3df2ce52b7",
+      "bytes": 10064868
+    },
+    "bin": {
+      "path": "firmware-builds/aardwolf/20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d/aardwolf-l4.bin",
+      "sha256": "da64687932ca3a5d12d3178819643ddfa237b543065c69f063e212152060a307",
+      "bytes": 385136
+    }
+  },
+  "provenance": {
+    "cargo_lock_sha256": "1766d33837486d1e9e163d338f6f41b4ae3fd81a58d8db328e33fc61d004d99c",
+    "source_patch_sha256": "e3061e1e71d63deb659e0098345dc10b158391016d79c79895cf79032437e67d",
+    "untracked_source_sha256": "fa3150e50497da526815ce32feec8e2d4ffeaab86efd39c79792d34b2c8751dc"
+  }
 }

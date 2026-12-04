@@ -12,7 +12,11 @@ mod gnss_diagnostics;
 #[cfg(feature = "local-time")]
 mod local_time;
 mod quad;
-#[cfg(all(not(feature = "mono"), feature = "bench-codec", not(feature = "bench-l4-minute")))]
+#[cfg(all(
+    not(feature = "mono"),
+    feature = "bench-codec",
+    not(feature = "bench-l4-minute")
+))]
 mod quad_fixture;
 mod setup;
 mod streams;
@@ -62,7 +66,11 @@ const AUDIO_CAPACITY: usize = if cfg!(feature = "mono") {
 } else {
     5120
 };
-const STREAM_COUNT: usize = if cfg!(any(feature = "mono", feature = "bench-l4-mic1")) { 2 } else { 3 };
+const STREAM_COUNT: usize = if cfg!(any(feature = "mono", feature = "bench-l4-mic1")) {
+    2
+} else {
+    3
+};
 static AUDIO: AudioSource<AUDIO_CAPACITY, 1> =
     AudioSource::new(AudioFormat::new(SAMPLE_RATE, CHANNELS as u8, 1_000_000));
 static TIME: TimeResources<2, 2> = TimeResources::new();
@@ -197,10 +205,7 @@ async fn run(spawner: Spawner) -> ! {
         spawner.spawn(gnss::anchors_task().unwrap());
         spawner.spawn(gnss::location_task().unwrap());
         spawner.spawn(gnss::quality_task().unwrap());
-        spawner.spawn(
-            gnss::driver_task(uart, gnss::Pps { _chain: chain }, enable)
-                .unwrap(),
-        );
+        spawner.spawn(gnss::driver_task(uart, gnss::Pps { _chain: chain }, enable).unwrap());
         GPS.command_sender()
             .send(raylar_drivers::gps::GpsCommand::Start)
             .await;
@@ -275,10 +280,10 @@ async fn run(spawner: Spawner) -> ! {
             version.as_str()
         }
     ));
-    streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),SAMPLE_RATE,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
-    defmt::assert!(SAMPLE_RATE == caracal_evo::pcm::SAMPLE_RATE);
-    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", SAMPLE_RATE, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, caracal_evo::pcm::FOSR, caracal_evo::pcm::IOSR, caracal_evo::pcm::RIGHT_SHIFT);
-    #[cfg(any(feature = "bench-l4-minute", feature = "test-l4-32k-quad"))]
+    let sample_rate = configuration::sample_rate();
+    let hardware = configuration::hardware_profile();
+    streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),sample_rate,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
+    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", sample_rate, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, hardware.fosr, caracal_evo::pcm::IOSR, hardware.right_shift);
     defmt::info!("L4 SD BUFFER bytes_per_stream={} streams={} total_buffer_bytes={} source_capacity_scalars={}", streams::WRITE_BUFFER_BYTES, STREAM_COUNT, streams::WRITE_BUFFER_BYTES * STREAM_COUNT, AUDIO_CAPACITY);
     if Phase(logging.drain()).await.is_err() || Phase(logging.flush()).await.is_err() {
         fault::park(fault::Fault::Storage).await;
@@ -306,7 +311,7 @@ async fn run(spawner: Spawner) -> ! {
     let mut recorder = {
         AUDIO
             .reconfigure_stopped(AudioFormat::new(
-                SAMPLE_RATE,
+                sample_rate,
                 configuration::channels(),
                 1_000_000,
             ))
@@ -337,7 +342,15 @@ async fn run(spawner: Spawner) -> ! {
         Timer::after_millis(60).await;
         for stage in raylar_stage_profiling::STAGES {
             let s = raylar_stage_profiling::snapshot(stage);
-            defmt::info!("L4 PROFILE stage={} calls={} cycles={} max_cycles={} wall_us={} bytes={}", stage.name(), s.calls, s.cycles, s.max_cycles, s.wall_us, s.bytes);
+            defmt::info!(
+                "L4 PROFILE stage={} calls={} cycles={} max_cycles={} wall_us={} bytes={}",
+                stage.name(),
+                s.calls,
+                s.cycles,
+                s.max_cycles,
+                s.wall_us,
+                s.bytes
+            );
             Timer::after_millis(20).await;
         }
     }
@@ -515,7 +528,10 @@ async fn recording_session(recorder: &mut Recorder) {
                 streams::log(format_args!("audio disabled by RPC; recording closed"));
                 break;
             }
-            match recorder.record_next_with_source_timeout(Duration::from_secs(3)).await {
+            match recorder
+                .record_next_with_source_timeout(Duration::from_secs(3))
+                .await
+            {
                 Ok(progress) => {
                     #[cfg(feature = "mono")]
                     defmt::assert!(progress.dropped_samples == 0, "AARDWOLF L4 dropped samples");
@@ -559,10 +575,16 @@ async fn recording_session(recorder: &mut Recorder) {
 
 fn finish_bench() {
     #[cfg(feature = "bench-l4-minute")]
-    defmt::info!("L4 SD RECORDING writes={} write_blocks={} max_write_blocks={}",
-        sd::WRITES.load(Relaxed).wrapping_sub(streams::SD_WRITES_AT_START.load(Relaxed)),
-        sd::WRITE_BLOCKS.load(Relaxed).wrapping_sub(streams::SD_WRITE_BLOCKS_AT_START.load(Relaxed)),
-        sd::MAX_WRITE_BLOCKS.load(Relaxed));
+    defmt::info!(
+        "L4 SD RECORDING writes={} write_blocks={} max_write_blocks={}",
+        sd::WRITES
+            .load(Relaxed)
+            .wrapping_sub(streams::SD_WRITES_AT_START.load(Relaxed)),
+        sd::WRITE_BLOCKS
+            .load(Relaxed)
+            .wrapping_sub(streams::SD_WRITE_BLOCKS_AT_START.load(Relaxed)),
+        sd::MAX_WRITE_BLOCKS.load(Relaxed)
+    );
     #[cfg(feature = "bench-l4-profile")]
     raylar_stage_profiling::set_running(false);
     #[cfg(any(feature = "bench-l4-32k", feature = "bench-l4-minute"))]
@@ -664,7 +686,13 @@ async fn logging_session(
     }
     let stats = logging.stats();
     #[cfg(feature = "bench-l4-minute")]
-    defmt::info!("L4 BENCH LOG FINAL dropped={} truncated={} failures={} queue_depth={}", stats.dropped_messages, stats.truncated_messages, stats.write_failures, stats.queue_depth);
+    defmt::info!(
+        "L4 BENCH LOG FINAL dropped={} truncated={} failures={} queue_depth={}",
+        stats.dropped_messages,
+        stats.truncated_messages,
+        stats.write_failures,
+        stats.queue_depth
+    );
     defmt::assert!(
         stats.dropped_messages == 0
             && stats.truncated_messages == 0

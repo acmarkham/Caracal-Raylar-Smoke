@@ -30,7 +30,7 @@
     options($('rate'), C.rates(model.target, model.channels).map(rate => [rate, `${rate / 1000} kHz`]), model.rate);
     options($('format'), target.formats.map(format => [format, format.toUpperCase()]), model.format);
     const companions = model.channels - 1;
-    $('profile-note').textContent = `${model.channels === 1 ? `MIC1 ${model.format.toUpperCase()}.` : `MIC1 ${model.format.toUpperCase()} reference + ${companions} CRCL companion channels.`} ${model.target === 'l4' ? 'Evo supports 16 kHz FLAC, in mono or quadrophonic mode.' : 'Raylar supports mono up to 96 kHz; hexaphonic up to 16 kHz.'}`;
+    $('profile-note').textContent = `${model.channels === 1 ? `MIC1 ${model.format.toUpperCase()}.` : `MIC1 ${model.format.toUpperCase()} reference + ${companions} CRCL companion channels.`} ${model.target === 'l4' ? 'Evo supports 16 or 32 kHz FLAC, in mono or quadrophonic mode.' : 'Raylar supports mono up to 96 kHz; hexaphonic up to 16 kHz.'}`;
     $('compression').disabled = model.format === 'wav' && model.channels === 1;
     $('compression-label').title = $('compression').disabled ? 'Mono WAV is uncompressed; this assumption has no effect.' : '';
   }
@@ -208,7 +208,7 @@
       $('cpu-meter').setAttribute('aria-valuenow', estimate.cpu.mean);
       $('cpu-meter').setAttribute('aria-valuetext', `${estimate.cpu.mean}% mean; ${estimate.cpu.max}% peak`);
       $('cpu-note').textContent = model.target === 'l4'
-        ? 'L4 with default 512-byte stream buffers: one-minute hardware-only bench, 4 December 2026. Mean and peak use approximately one-second recording windows. GPS and the SD presence switch were bypassed; zero lost/substituted frames and SD readback passed. See the 2 KiB buffer comparison below.'
+        ? 'Earlier L4 bench with 2 KiB stream buffers: one minute, 4 December 2026. Mean and peak use approximately one-second recording windows. GPS and the SD presence switch were bypassed; zero lost/substituted frames and SD readback passed. The current GPS/scheduler reference has not been recording-qualified.'
         : 'Hardware-only U5 firmware: 605 seconds at 6 ch / 16 kHz / FLAC + CRCL, 3 December 2026. Full application load, measured in 10-second executor windows while recording.';
     } else {
       $('cpu-value').replaceChildren(document.createTextNode('Not measured'));
@@ -219,7 +219,7 @@
     }
     $('buffer-note').textContent = model.target === 'u5'
       ? 'U5 already buffers 16 KiB per stream across three streams (48 KiB total). Its 512-byte sector size is not the stream buffer size. It already batches writes; the L4 buffer improvement does not directly apply. Further increases would need separate profiling, and occasional SD card stalls can still occur.'
-      : 'L4 defaults to 512 bytes per stream. A 2 KiB firmware bench reduced SD polling overhead and passed 32 kHz quad capture for one minute. This is a bench result: deployment settings here remain limited to 16 kHz. Stream buffer size is selected in firmware and cannot be changed by config.caracal.';
+      : 'L4 now uses 2 KiB per stream and supports 16 or 32 kHz mono and quad FLAC in the 4 December reference. Earlier short benches show limited CPU margin at 32 kHz quad; field reliability is unqualified. Stream buffer size is selected in firmware and cannot be changed by config.caracal.';
     $('command-budget').textContent = `${result.commands}/256 RPC bytes · ${result.schedule}/512 schedule bytes · ${result.bytes}/4096 file bytes`;
   }
   function paint(index) {

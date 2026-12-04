@@ -1,0 +1,7 @@
+COMMAND: rtk proxy probe-rs download --chip STM32L476RGTx --probe 0483:3748 --speed 1000 --non-interactive --verify --restore-unwritten --disable-progressbars firmware-builds\aardwolf\20261204T162954Z-2a441641a3e0-dirty-aardwolf-l4-release-127528fa668d\aardwolf-l4.elf
+ WARN probe_rs::util::common_options: Unable to use specified speed of 1000 kHz, actual speed used is 950 kHz
+     Finished in 38.33s
+EXIT CODE: 0
+COMMAND: rtk proxy probe-rs reset --chip STM32L476RGTx --probe 0483:3748 --speed 1000 --non-interactive
+ WARN probe_rs::util::common_options: Unable to use specified speed of 1000 kHz, actual speed used is 950 kHz
+EXIT CODE: 0

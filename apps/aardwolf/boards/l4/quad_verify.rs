@@ -51,7 +51,11 @@ pub async fn files(
                     if lane == 0 {
                         defmt::assert!(
                             &buffer[..8] == b"fLaC\0\0\0\x22"
-                                && valid_streaminfo(&buffer[8..42], recording.frames[n])
+                                && valid_streaminfo_at_rate(
+                                    &buffer[8..42],
+                                    recording.frames[n],
+                                    crate::configuration::sample_rate()
+                                )
                         );
                         defmt::assert!(
                             hash_bytes(FNV_INITIAL, &buffer[8..42])

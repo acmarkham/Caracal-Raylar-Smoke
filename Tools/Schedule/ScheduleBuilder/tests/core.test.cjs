@@ -9,7 +9,7 @@ test('all exported audio profiles match the firmware admission matrix', () => {
   let allowed = 0;
   for (const target of ['l4', 'u5']) for (const channels of [1, 4, 6]) for (const rate of C.RATES) for (const format of ['flac', 'wav']) {
     const m = {...C.defaults(), target, channels, rate, format};
-    const expected = target === 'l4' ? channels <= 4 && rate === 16000 && format === 'flac' : channels !== 4 && rate * channels <= 96000;
+    const expected = target === 'l4' ? channels <= 4 && [16000, 32000].includes(rate) && format === 'flac' : channels !== 4 && rate * channels <= 96000;
     assert.equal(C.inspect(m).errors.length === 0, expected, `${target}/${channels}/${rate}/${format}`);
     if (expected) {
       allowed++;
@@ -18,7 +18,7 @@ test('all exported audio profiles match the firmware admission matrix', () => {
       assert(C.TARGETS[target].formats.includes(format));
     }
   }
-  assert.equal(allowed, 24);
+  assert.equal(allowed, 26);
 });
 
 test('target/profile changes keep every startup reassertion feasible', () => {
@@ -32,6 +32,23 @@ test('target/profile changes keep every startup reassertion feasible', () => {
   C.normalizeProfile(m);
   assert.deepEqual([m.rate, m.channels, m.format], [16000, 4, 'flac']);
   assert.deepEqual(m.states[0].entry.map(c => c.args[0]), [16000, 4, 'flac']);
+});
+
+test('L4 preserves 32 kHz when switching between mono and quad', () => {
+  const m = {...C.defaults(), target: 'l4', rate: 32000, channels: 1};
+  m.schedule = true;
+  m.states[0].entry = [
+    {name: 'audio.set_sampling_rate', args: [16000]},
+    {name: 'audio.set_channel_count', args: [6]}
+  ];
+  for (const channels of [1, 4, 1]) {
+    m.channels = channels;
+    C.normalizeProfile(m);
+    assert.equal(m.rate, 32000);
+    assert.deepEqual(m.states[0].entry.map(c => c.args[0]), [32000, channels]);
+    assert.deepEqual(C.inspect(m).errors, []);
+    assert.equal(C.config(m).audio.sampling_rate_hz, 32000);
+  }
 });
 
 test('RPC validation catches output hardware and beep bounds', () => {
@@ -99,9 +116,11 @@ test('storage uses decimal units, WAV MIC1 and compressed companions', () => {
   assert.deepEqual(C.estimates(m).cpu, {mean: 36.7, max: 39.1});
   m.target = 'l4'; assert.equal(C.estimates(m).cpu, null);
   m.channels = 1;
-  assert.deepEqual(C.estimates(m).cpu, {mean: 36.8, max: 38.3});
+  assert.deepEqual(C.estimates(m).cpu, {mean: 27.6, max: 29.0});
   m.channels = 4;
-  assert.deepEqual(C.estimates(m).cpu, {mean: 62.3, max: 65.5});
+  assert.deepEqual(C.estimates(m).cpu, {mean: 44.5, max: 46.1});
   m.rate = 32000;
-  assert.equal(C.estimates(m).cpu, null); // Bench-only rates must not look deployable.
+  assert.deepEqual(C.estimates(m).cpu, {mean: 86.5, max: 87.9});
+  m.channels = 1;
+  assert.deepEqual(C.estimates(m).cpu, {mean: 54.1, max: 55.2});
 });

@@ -78,9 +78,10 @@ try {
         assert.equal(output.audio.sampling_rate_hz, Number(rate));
         assert.equal(output.audio.channel_count, Number(channel));
         if (target === 'l4') {
-          assert.equal(Number(rate), 16000); assert.equal(format, 'flac');
-          assert((await evaluate('document.getElementById("cpu-value").textContent')).includes(channel === '1' ? '36.8%' : '62.3%'));
-          assert((await evaluate('document.getElementById("cpu-note").textContent')).includes('default 512-byte'));
+          assert([16000, 32000].includes(Number(rate))); assert.equal(format, 'flac');
+          const mean = Number(rate) === 16000 ? (channel === '1' ? '27.6%' : '44.5%') : (channel === '1' ? '54.1%' : '86.5%');
+          assert((await evaluate('document.getElementById("cpu-value").textContent')).includes(mean));
+          assert((await evaluate('document.getElementById("cpu-note").textContent')).includes('2 KiB stream buffers'));
           assert((await evaluate('document.getElementById("buffer-note").textContent')).includes('cannot be changed by config.caracal'));
         }
         else assert(Number(rate) * Number(channel) <= 96000);
@@ -169,7 +170,7 @@ try {
   assert(!JSON.stringify(downloaded).includes('color'));
   assert.equal(external.length, 0, 'Unexpected external network requests');
   assert.deepEqual(errors, [], 'Browser exceptions');
-  console.log(`PASS: 24 audio profiles; presets; keyboard/drag/range painting; RPC arguments; target constraints; capacity guards; UTC periods; desktop/mobile layout; actual config.caracal download; zero external requests.\nPreviews: ${dir}`);
+  console.log(`PASS: 26 audio profiles; presets; keyboard/drag/range painting; RPC arguments; target constraints; capacity guards; UTC periods; desktop/mobile layout; actual config.caracal download; zero external requests.\nPreviews: ${dir}`);
 } finally {
   socket?.close();
   browser.kill();
