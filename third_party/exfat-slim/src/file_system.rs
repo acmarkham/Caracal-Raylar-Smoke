@@ -79,12 +79,12 @@ impl FileSystemDetails {
     where
         D: BlockDevice<SIZE>,
     {
-        if cluster_id < 2 {
-            return Err(ExFatError::InvalidClusterId(cluster_id));
-        }
-
-        let sector_id = self.cluster_heap_offset + (cluster_id - 2) * self.sectors_per_cluster;
-        Ok(sector_id)
+        cluster_id
+            .checked_sub(2)
+            .filter(|&index| index < self.cluster_count)
+            .and_then(|index| index.checked_mul(self.sectors_per_cluster))
+            .and_then(|offset| self.cluster_heap_offset.checked_add(offset))
+            .ok_or(ExFatError::InvalidClusterId(cluster_id))
     }
 }
 
@@ -664,7 +664,7 @@ where
                 reason: "filename exceeds 255 UTF-16 units",
             })?;
         let dir_entry_set_len = calc_dir_entry_set_len(&utf16_name);
-        let location = self
+        let (location, end_marker) = self
             .find_empty_dir_entry_set(directory, dir_entry_set_len)
             .await?;
         let mut dir_entries: heapless::Vec<RawDirEntry, 19> = heapless::Vec::new();
@@ -726,6 +726,14 @@ where
 
         // write to disk
         let mut touched = FileDirty::new();
+        if let Some(end_marker) = end_marker {
+            // A quick format need not clear storage beyond the first end marker.
+            // Persist its replacement before publishing entries over the old one,
+            // including when the next marker lies in a different sector.
+            self.write_dir_entries_to_disk(end_marker, &[[0; RAW_ENTRY_LEN]], &mut touched)
+                .await?;
+            touched.flush(self).await?;
+        }
         self.write_dir_entries_to_disk(location, &dir_entries, &mut touched)
             .await?;
         touched.flush(self).await?;
@@ -883,14 +891,22 @@ where
         &mut self,
         directory: &mut DirectoryDetails,
         dir_entry_set_len: usize,
-    ) -> ExFatResult<Location, D, SIZE> {
+    ) -> ExFatResult<(Location, Option<Location>), D, SIZE> {
         let mut entries = DirectoryEntryChain::new(directory.cluster_id, &self.fs);
         let mut counter = 0;
         let mut start = None;
-        while let Some((entry, location)) = entries.next(self).await? {
+        let mut past_end = false;
+        loop {
+            let Some((entry, location)) = entries.next(self).await? else {
+                let location = self.grow_directory(directory).await?;
+                entries = DirectoryEntryChain::new_from_location(&location, &self.fs);
+                continue;
+            };
+            past_end |= is_end_of_directory(entry);
             // All entry types with the in-use bit clear are available, including
-            // deleted entries such as 0x01 as well as the 0x00 end marker.
-            if entry[0] & 0x80 == 0 {
+            // deleted entries. Everything after the first end marker is free,
+            // regardless of stale bytes left there by an earlier use of the card.
+            if past_end || entry[0] & 0x80 == 0 {
                 if start.is_none() {
                     start = Some(location)
                 }
@@ -898,7 +914,12 @@ where
 
                 if counter == dir_entry_set_len {
                     if let Some(location) = start {
-                        return Ok(location);
+                        let end_marker = if past_end {
+                            entries.next(self).await?.map(|(_, location)| location)
+                        } else {
+                            None
+                        };
+                        return Ok((location, end_marker));
                     }
                 }
             } else {
@@ -907,8 +928,6 @@ where
                 start = None
             }
         }
-
-        self.grow_directory(directory).await
     }
 
     #[bisync]
@@ -1041,10 +1060,19 @@ where
                     break;
                 }
 
-                // we don't need to check if sector_id has overflowed the cluster
-                // because we asked for a valid dir entry set
                 offset = 0;
-                sector_id += 1;
+                let relative = sector_id - self.fs.cluster_heap_offset;
+                if (relative + 1) % self.fs.sectors_per_cluster == 0 {
+                    let cluster = 2 + relative / self.fs.sectors_per_cluster;
+                    let next = self
+                        .fat
+                        .next_cluster_in_fat_chain(cluster, &mut self.dev)
+                        .await?
+                        .ok_or(ExFatError::EndOfFatChain)?;
+                    sector_id = self.fs.get_heap_sector_id::<D, SIZE>(next)?;
+                } else {
+                    sector_id += 1;
+                }
                 touched.insert(TouchedSector::new(TouchedKind::Dir, sector_id));
             }
         }

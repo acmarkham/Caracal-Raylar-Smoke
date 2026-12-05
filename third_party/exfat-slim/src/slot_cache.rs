@@ -148,6 +148,10 @@ where
 
         let index = self.choose_victim(io).await?;
 
+        // The old sector was flushed by choose_victim. Invalidate its identity
+        // before DMA can change the buffer: an error or cancelled read must not
+        // leave partial bytes available under the old sector's address.
+        self.cache[index].is_valid = false;
         let data = self.cache[index].as_blocks_for_read();
         io.read(sector_id, data).await.map_err(ExFatError::Io)?;
         let slot = &mut self.cache[index];
@@ -279,6 +283,7 @@ mod tests {
         write_lengths: Vec<usize>,
         read_addresses: Vec<u32>,
         fail_write: bool,
+        fail_read: bool,
     }
 
     #[only_sync]
@@ -292,6 +297,10 @@ mod tests {
             data: &mut [Aligned<Self::Align, [u8; BLOCK_SIZE]>],
         ) -> Result<(), Self::Error> {
             self.read_addresses.push(block_address);
+            if self.fail_read {
+                data[0].fill(0xcc);
+                return Err(());
+            }
             for (offset, block) in data.iter_mut().enumerate() {
                 block
                     .copy_from_slice(&self.blocks[block_address as usize - SECTOR_OFFSET + offset]);
@@ -324,6 +333,33 @@ mod tests {
 
     #[only_sync]
     #[test]
+    fn failed_read_cannot_publish_partial_data_under_evicted_sector_address() {
+        let mut io = DummyBlockDevice {
+            blocks: vec![[0x11; BLOCK_SIZE], [0x22; BLOCK_SIZE]],
+            write_lengths: Vec::new(),
+            read_addresses: Vec::new(),
+            fail_write: false,
+            fail_read: false,
+        };
+        let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 1>::new();
+        cache.read_mut(100, &mut io).unwrap().as_mut_slice()[0] = 0x33;
+        io.fail_read = true;
+        assert!(cache.read(101, &mut io).is_err());
+        io.fail_read = false;
+        // The victim was flushed before its storage was reused for the failed
+        // DMA read. It must be read again, not served from that partial buffer.
+        let mut expected = [0x11; BLOCK_SIZE];
+        expected[0] = 0x33;
+        assert_eq!(cache.read(100, &mut io).unwrap().as_slice(), &expected);
+        cache.read_mut(100, &mut io).unwrap().as_mut_slice()[1] = 0x44;
+        cache.flush(&mut io).unwrap();
+        expected[1] = 0x44;
+        assert_eq!(io.blocks[0], expected);
+        assert_eq!(io.blocks[1], [0x22; BLOCK_SIZE]);
+    }
+
+    #[only_sync]
+    #[test]
     fn read_and_write_cache() {
         let mut io = DummyBlockDevice {
             blocks: vec![
@@ -335,6 +371,7 @@ mod tests {
             write_lengths: Vec::new(),
             read_addresses: Vec::new(),
             fail_write: false,
+            fail_read: false,
         };
         let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
 
@@ -365,6 +402,7 @@ mod tests {
             write_lengths: Vec::new(),
             read_addresses: Vec::new(),
             fail_write: false,
+            fail_read: false,
         };
         let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
 
@@ -390,6 +428,7 @@ mod tests {
             write_lengths: Vec::new(),
             read_addresses: Vec::new(),
             fail_write: false,
+            fail_read: false,
         };
         let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 2>::new();
         let blocks: [Aligned<aligned::A4, [u8; BLOCK_SIZE]>; 128] =
@@ -412,6 +451,7 @@ mod tests {
                 write_lengths: Vec::new(),
                 read_addresses: Vec::new(),
                 fail_write: false,
+                fail_read: false,
             };
             let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
             cache.zero_blocks(&mut io, 101, count).unwrap();
@@ -441,6 +481,7 @@ mod tests {
                 write_lengths: Vec::new(),
                 read_addresses: Vec::new(),
                 fail_write: false,
+                fail_read: false,
             };
             let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
             cache

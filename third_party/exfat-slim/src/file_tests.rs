@@ -289,3 +289,110 @@ fn failed_fat_seek_preserves_previous_cursor() {
     assert_eq!(f.read(&mut fs, &mut data).unwrap(), Some(8));
     assert_eq!(data, [0x5a; 8]);
 }
+
+fn root_names(fs: &mut Fs) -> Vec<alloc::string::String> {
+    let mut entries = fs.read_dir("/").unwrap();
+    let mut names = Vec::new();
+    while let Some(entry) = entries.next_entry(fs).unwrap() {
+        names.push(entry.file_name());
+    }
+    names
+}
+
+#[test]
+fn directory_end_marker_ignores_reserved_bytes_and_stale_storage() {
+    let mut fs = filesystem(&[]);
+    fs.dev.sectors[HEAP_SECTOR..HEAP_SECTOR + CLUSTER / SECTOR].fill([0xa5; SECTOR]);
+    // Only EntryType is defined for an end marker. Its other bytes are reserved.
+    fs.dev.sectors[HEAP_SECTOR][0] = 0;
+    assert!(root_names(&mut fs).is_empty());
+    fs.open("first", OpenOptions::new().create_new(true).write(true))
+        .unwrap()
+        .close(&mut fs)
+        .unwrap();
+    let mut reopened = mounted(fs.dev);
+    assert_eq!(root_names(&mut reopened), ["first"]);
+}
+
+#[test]
+fn directory_append_moves_end_marker_across_sector_boundary() {
+    let mut fs = filesystem(&[]);
+    fs.dev.sectors[HEAP_SECTOR + 1..HEAP_SECTOR + CLUSTER / SECTOR].fill([0xa5; SECTOR]);
+    for index in 0..12 {
+        let name = alloc::format!("file{index:02}");
+        fs.open(&name, OpenOptions::new().create_new(true).write(true))
+            .unwrap()
+            .close(&mut fs)
+            .unwrap();
+    }
+    let mut reopened = mounted(fs.dev);
+    assert_eq!(
+        root_names(&mut reopened),
+        (0..12)
+            .map(|i| alloc::format!("file{i:02}"))
+            .collect::<Vec<_>>()
+    );
+    assert_eq!(reopened.dev.sectors[HEAP_SECTOR + 2][4 * 32], 0);
+}
+
+#[test]
+fn directory_entry_set_crosses_fragmented_cluster_boundary() {
+    let mut fs = filesystem(&[5, 9]);
+    fs.fs.cluster_length = SECTOR as u32;
+    fs.fs.sectors_per_cluster = 1;
+    fs.dev.sectors[HEAP_SECTOR + 1].fill(0x5a); // Another file's cluster.
+    for index in 0..12 {
+        let name = alloc::format!("file{index:02}");
+        fs.open(&name, OpenOptions::new().create_new(true).write(true))
+            .unwrap()
+            .close(&mut fs)
+            .unwrap();
+    }
+    assert_eq!(fs.dev.sectors[HEAP_SECTOR + 1], [0x5a; SECTOR]);
+    assert_eq!(fat_links(&mut fs, 2), [2, 5, 9]);
+    let mut reopened = mounted(fs.dev);
+    reopened.fs.cluster_length = SECTOR as u32;
+    reopened.fs.sectors_per_cluster = 1;
+    assert_eq!(
+        root_names(&mut reopened),
+        (0..12)
+            .map(|i| alloc::format!("file{i:02}"))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn reusing_deleted_directory_entries_keeps_following_files() {
+    let mut fs = filesystem(&[]);
+    for name in ["first", "second"] {
+        fs.open(name, OpenOptions::new().create_new(true).write(true))
+            .unwrap()
+            .close(&mut fs)
+            .unwrap();
+    }
+    let mut fs = mounted(fs.dev);
+    for offset in [0, 32, 64] {
+        fs.dev.sectors[HEAP_SECTOR][offset] &= 0x7f;
+    }
+    fs.open("third", OpenOptions::new().create_new(true).write(true))
+        .unwrap()
+        .close(&mut fs)
+        .unwrap();
+    let mut reopened = mounted(fs.dev);
+    assert_eq!(root_names(&mut reopened), ["third", "second"]);
+}
+
+#[test]
+fn directory_cluster_references_are_checked_before_sector_arithmetic() {
+    let fs = filesystem(&[]);
+    for cluster in [0, 1, CLUSTERS as u32 + 2, u32::MAX] {
+        assert!(
+            matches!(fs.fs.get_heap_sector_id::<MemoryDevice, SECTOR>(cluster),
+            Err(ExFatError::InvalidClusterId(value)) if value == cluster)
+        );
+    }
+    assert_eq!(
+        fs.fs.get_heap_sector_id::<MemoryDevice, SECTOR>(2).unwrap(),
+        HEAP_SECTOR as u32
+    );
+}

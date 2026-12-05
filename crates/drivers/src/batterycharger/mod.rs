@@ -194,6 +194,12 @@ where
         Ok(decode_input_current_limit_code(code))
     }
 
+    /// Read back the programmed input limit without the timer bits in TMR_ILIM.
+    pub fn input_current_limit_ma(&mut self) -> Result<u16, ChargerError<BUS::Error>> {
+        let value = self.read_register(REG_TMR_ILIM)?;
+        Ok(decode_input_current_limit_code(value & TMR_ILIM_ILIM_MASK))
+    }
+
     pub fn refresh_state(&mut self) -> Result<ChargerState, ChargerError<BUS::Error>> {
         let stat0 = self.read_register(REG_STAT0)?;
         let stat1 = self.read_register(REG_STAT1)?;

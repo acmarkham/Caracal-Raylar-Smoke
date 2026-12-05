@@ -1,0 +1,599 @@
+diff --git a/apps/aardwolf/boards/u5/power.rs b/apps/aardwolf/boards/u5/power.rs
+index e229a25..243391e 100644
+--- a/apps/aardwolf/boards/u5/power.rs
++++ b/apps/aardwolf/boards/u5/power.rs
+@@ -18,13 +18,13 @@ use embassy_sync::{
+ };
+ use embassy_time::{Instant, Timer};
+ use raylar_board_v1p0::{AdcVoltages, SensI2C, UsbCdc};
++#[cfg(not(feature = "local-time"))]
++use raylar_drivers::gps::GpsCommand;
+ use raylar_drivers::voltagemonitor::stm32::Stm32VoltageMonitor;
+ use raylar_drivers::{
+     batterycharger::{ChargerBus, ChargerConfig, ChargerDriver, ChargerResources},
+     voltagemonitor::{VoltageConfig, VoltageMonitorDriver, VoltageResources},
+ };
+-#[cfg(not(feature = "local-time"))]
+-use raylar_drivers::gps::GpsCommand;
+ use raylar_logging_service::{info as log_info, LoggerHandle};
+ use raylar_power_management_service::{PowerConfig, PowerManagementService, PowerResources};
+ use static_cell::StaticCell;
+@@ -108,21 +108,18 @@ pub async fn start(
+         v_solar,
+     } = adc;
+     let UsbCdc { vbus, .. } = usb;
++    let usb_presence = Input::new(vbus, Pull::None);
++    // Without a battery, SD/radio current peaks must come entirely from USB.
++    // Retain the conservative input limit for non-USB startup supplies.
++    let input_limit_ma = if usb_presence.is_high() { 500 } else { 200 };
+     let voltage = VoltageMonitorDriver::new(
+-        Stm32VoltageMonitor::new(
+-            adc,
+-            adc4,
+-            v_dc,
+-            v_batt,
+-            v_solar,
+-            Input::new(vbus, Pull::None),
+-        ),
++        Stm32VoltageMonitor::new(adc, adc4, v_dc, v_batt, v_solar, usb_presence),
+         &VOLTAGES,
+         VoltageConfig::default(),
+     );
+     let mut charger_config = ChargerConfig::default();
+     charger_config.default_charge_current_ma = 200;
+-    charger_config.default_input_current_limit_ma = 200;
++    charger_config.default_input_current_limit_ma = input_limit_ma;
+     let charger = ChargerDriver::new(bus, &CHARGER, charger_config);
+     let service = PowerManagementService::new(
+         &POWER,
+@@ -148,6 +145,13 @@ async fn charger_task(mut driver: ChargerDriver<SharedI2c>) -> ! {
+     if driver.initialize().is_err() || driver.enable().is_err() {
+         error!("charger startup failed");
+     }
++    match driver.input_current_limit_ma() {
++        Ok(limit) => defmt::info!(
++            "charger input_current_limit_ma={} charge_current_ma=200",
++            limit
++        ),
++        Err(_) => error!("charger input limit readback failed"),
++    }
+     loop {
+         if driver.refresh_state().is_err() {
+             error!("charger telemetry failed");
+@@ -172,7 +176,7 @@ async fn battery_policy_task(log: LoggerHandle<'static, 384, 32>) -> ! {
+     if state.active() {
+         ACTIVITY.sender().send(state);
+         RADIO.set_enabled(true);
+-            MICROPHONES.set_enabled(super::audio::capture_allowed());
++        MICROPHONES.set_enabled(super::audio::capture_allowed());
+         #[cfg(not(feature = "local-time"))]
+         common::GPS_RESOURCES
+             .command_sender()
+diff --git a/crates/drivers/src/batterycharger/mod.rs b/crates/drivers/src/batterycharger/mod.rs
+index 1aa7760..1a8a086 100644
+--- a/crates/drivers/src/batterycharger/mod.rs
++++ b/crates/drivers/src/batterycharger/mod.rs
+@@ -194,6 +194,12 @@ where
+         Ok(decode_input_current_limit_code(code))
+     }
+ 
++    /// Read back the programmed input limit without the timer bits in TMR_ILIM.
++    pub fn input_current_limit_ma(&mut self) -> Result<u16, ChargerError<BUS::Error>> {
++        let value = self.read_register(REG_TMR_ILIM)?;
++        Ok(decode_input_current_limit_code(value & TMR_ILIM_ILIM_MASK))
++    }
++
+     pub fn refresh_state(&mut self) -> Result<ChargerState, ChargerError<BUS::Error>> {
+         let stat0 = self.read_register(REG_STAT0)?;
+         let stat1 = self.read_register(REG_STAT1)?;
+diff --git a/third_party/exfat-slim/src/directory_entry.rs b/third_party/exfat-slim/src/directory_entry.rs
+index bd80cec..3257c05 100644
+--- a/third_party/exfat-slim/src/directory_entry.rs
++++ b/third_party/exfat-slim/src/directory_entry.rs
+@@ -563,7 +563,11 @@ impl<const SIZE: usize> DirectoryEntryChain<SIZE> {
+                             let file_name_entry: FileNameDirEntry = file_name_entry.into();
+                             let len = (name_length - file_name.len())
+                                 .min(file_name_entry.file_name.len());
+-                            file_name.extend_from_slice(&file_name_entry.file_name[..len]).map_err(|_| ExFatError::InvalidFileName { reason: "too many filename units" })?;
++                            file_name
++                                .extend_from_slice(&file_name_entry.file_name[..len])
++                                .map_err(|_| ExFatError::InvalidFileName {
++                                    reason: "too many filename units",
++                                })?;
+                             if file_name.len() == name_length {
+                                 break 'inner;
+                             }
+@@ -657,8 +661,8 @@ impl<const SIZE: usize> DirectoryEntryChain<SIZE> {
+ }
+ 
+ pub(crate) fn is_end_of_directory(directory_entry: &[u8; 32]) -> bool {
+-    // all bytes in the entry must be zero for this to be an end of directory marker
+-    directory_entry.iter().all(|&x| x == 0)
++    // exFAT 6.2.1: only EntryType is defined; the remaining bytes are reserved.
++    directory_entry[0] == 0
+ }
+ 
+ /// calculates the checksum for a file directory set
+diff --git a/third_party/exfat-slim/src/file_system.rs b/third_party/exfat-slim/src/file_system.rs
+index 549986f..ab9eb37 100644
+--- a/third_party/exfat-slim/src/file_system.rs
++++ b/third_party/exfat-slim/src/file_system.rs
+@@ -79,12 +79,12 @@ impl FileSystemDetails {
+     where
+         D: BlockDevice<SIZE>,
+     {
+-        if cluster_id < 2 {
+-            return Err(ExFatError::InvalidClusterId(cluster_id));
+-        }
+-
+-        let sector_id = self.cluster_heap_offset + (cluster_id - 2) * self.sectors_per_cluster;
+-        Ok(sector_id)
++        cluster_id
++            .checked_sub(2)
++            .filter(|&index| index < self.cluster_count)
++            .and_then(|index| index.checked_mul(self.sectors_per_cluster))
++            .and_then(|offset| self.cluster_heap_offset.checked_add(offset))
++            .ok_or(ExFatError::InvalidClusterId(cluster_id))
+     }
+ }
+ 
+@@ -664,7 +664,7 @@ where
+                 reason: "filename exceeds 255 UTF-16 units",
+             })?;
+         let dir_entry_set_len = calc_dir_entry_set_len(&utf16_name);
+-        let location = self
++        let (location, end_marker) = self
+             .find_empty_dir_entry_set(directory, dir_entry_set_len)
+             .await?;
+         let mut dir_entries: heapless::Vec<RawDirEntry, 19> = heapless::Vec::new();
+@@ -726,6 +726,14 @@ where
+ 
+         // write to disk
+         let mut touched = FileDirty::new();
++        if let Some(end_marker) = end_marker {
++            // A quick format need not clear storage beyond the first end marker.
++            // Persist its replacement before publishing entries over the old one,
++            // including when the next marker lies in a different sector.
++            self.write_dir_entries_to_disk(end_marker, &[[0; RAW_ENTRY_LEN]], &mut touched)
++                .await?;
++            touched.flush(self).await?;
++        }
+         self.write_dir_entries_to_disk(location, &dir_entries, &mut touched)
+             .await?;
+         touched.flush(self).await?;
+@@ -883,14 +891,22 @@ where
+         &mut self,
+         directory: &mut DirectoryDetails,
+         dir_entry_set_len: usize,
+-    ) -> ExFatResult<Location, D, SIZE> {
++    ) -> ExFatResult<(Location, Option<Location>), D, SIZE> {
+         let mut entries = DirectoryEntryChain::new(directory.cluster_id, &self.fs);
+         let mut counter = 0;
+         let mut start = None;
+-        while let Some((entry, location)) = entries.next(self).await? {
++        let mut past_end = false;
++        loop {
++            let Some((entry, location)) = entries.next(self).await? else {
++                let location = self.grow_directory(directory).await?;
++                entries = DirectoryEntryChain::new_from_location(&location, &self.fs);
++                continue;
++            };
++            past_end |= is_end_of_directory(entry);
+             // All entry types with the in-use bit clear are available, including
+-            // deleted entries such as 0x01 as well as the 0x00 end marker.
+-            if entry[0] & 0x80 == 0 {
++            // deleted entries. Everything after the first end marker is free,
++            // regardless of stale bytes left there by an earlier use of the card.
++            if past_end || entry[0] & 0x80 == 0 {
+                 if start.is_none() {
+                     start = Some(location)
+                 }
+@@ -898,7 +914,12 @@ where
+ 
+                 if counter == dir_entry_set_len {
+                     if let Some(location) = start {
+-                        return Ok(location);
++                        let end_marker = if past_end {
++                            entries.next(self).await?.map(|(_, location)| location)
++                        } else {
++                            None
++                        };
++                        return Ok((location, end_marker));
+                     }
+                 }
+             } else {
+@@ -907,8 +928,6 @@ where
+                 start = None
+             }
+         }
+-
+-        self.grow_directory(directory).await
+     }
+ 
+     #[bisync]
+@@ -1041,10 +1060,19 @@ where
+                     break;
+                 }
+ 
+-                // we don't need to check if sector_id has overflowed the cluster
+-                // because we asked for a valid dir entry set
+                 offset = 0;
+-                sector_id += 1;
++                let relative = sector_id - self.fs.cluster_heap_offset;
++                if (relative + 1) % self.fs.sectors_per_cluster == 0 {
++                    let cluster = 2 + relative / self.fs.sectors_per_cluster;
++                    let next = self
++                        .fat
++                        .next_cluster_in_fat_chain(cluster, &mut self.dev)
++                        .await?
++                        .ok_or(ExFatError::EndOfFatChain)?;
++                    sector_id = self.fs.get_heap_sector_id::<D, SIZE>(next)?;
++                } else {
++                    sector_id += 1;
++                }
+                 touched.insert(TouchedSector::new(TouchedKind::Dir, sector_id));
+             }
+         }
+diff --git a/third_party/exfat-slim/src/file_tests.rs b/third_party/exfat-slim/src/file_tests.rs
+index 26e3065..0c2433a 100644
+--- a/third_party/exfat-slim/src/file_tests.rs
++++ b/third_party/exfat-slim/src/file_tests.rs
+@@ -289,3 +289,110 @@ fn failed_fat_seek_preserves_previous_cursor() {
+     assert_eq!(f.read(&mut fs, &mut data).unwrap(), Some(8));
+     assert_eq!(data, [0x5a; 8]);
+ }
++
++fn root_names(fs: &mut Fs) -> Vec<alloc::string::String> {
++    let mut entries = fs.read_dir("/").unwrap();
++    let mut names = Vec::new();
++    while let Some(entry) = entries.next_entry(fs).unwrap() {
++        names.push(entry.file_name());
++    }
++    names
++}
++
++#[test]
++fn directory_end_marker_ignores_reserved_bytes_and_stale_storage() {
++    let mut fs = filesystem(&[]);
++    fs.dev.sectors[HEAP_SECTOR..HEAP_SECTOR + CLUSTER / SECTOR].fill([0xa5; SECTOR]);
++    // Only EntryType is defined for an end marker. Its other bytes are reserved.
++    fs.dev.sectors[HEAP_SECTOR][0] = 0;
++    assert!(root_names(&mut fs).is_empty());
++    fs.open("first", OpenOptions::new().create_new(true).write(true))
++        .unwrap()
++        .close(&mut fs)
++        .unwrap();
++    let mut reopened = mounted(fs.dev);
++    assert_eq!(root_names(&mut reopened), ["first"]);
++}
++
++#[test]
++fn directory_append_moves_end_marker_across_sector_boundary() {
++    let mut fs = filesystem(&[]);
++    fs.dev.sectors[HEAP_SECTOR + 1..HEAP_SECTOR + CLUSTER / SECTOR].fill([0xa5; SECTOR]);
++    for index in 0..12 {
++        let name = alloc::format!("file{index:02}");
++        fs.open(&name, OpenOptions::new().create_new(true).write(true))
++            .unwrap()
++            .close(&mut fs)
++            .unwrap();
++    }
++    let mut reopened = mounted(fs.dev);
++    assert_eq!(
++        root_names(&mut reopened),
++        (0..12)
++            .map(|i| alloc::format!("file{i:02}"))
++            .collect::<Vec<_>>()
++    );
++    assert_eq!(reopened.dev.sectors[HEAP_SECTOR + 2][4 * 32], 0);
++}
++
++#[test]
++fn directory_entry_set_crosses_fragmented_cluster_boundary() {
++    let mut fs = filesystem(&[5, 9]);
++    fs.fs.cluster_length = SECTOR as u32;
++    fs.fs.sectors_per_cluster = 1;
++    fs.dev.sectors[HEAP_SECTOR + 1].fill(0x5a); // Another file's cluster.
++    for index in 0..12 {
++        let name = alloc::format!("file{index:02}");
++        fs.open(&name, OpenOptions::new().create_new(true).write(true))
++            .unwrap()
++            .close(&mut fs)
++            .unwrap();
++    }
++    assert_eq!(fs.dev.sectors[HEAP_SECTOR + 1], [0x5a; SECTOR]);
++    assert_eq!(fat_links(&mut fs, 2), [2, 5, 9]);
++    let mut reopened = mounted(fs.dev);
++    reopened.fs.cluster_length = SECTOR as u32;
++    reopened.fs.sectors_per_cluster = 1;
++    assert_eq!(
++        root_names(&mut reopened),
++        (0..12)
++            .map(|i| alloc::format!("file{i:02}"))
++            .collect::<Vec<_>>()
++    );
++}
++
++#[test]
++fn reusing_deleted_directory_entries_keeps_following_files() {
++    let mut fs = filesystem(&[]);
++    for name in ["first", "second"] {
++        fs.open(name, OpenOptions::new().create_new(true).write(true))
++            .unwrap()
++            .close(&mut fs)
++            .unwrap();
++    }
++    let mut fs = mounted(fs.dev);
++    for offset in [0, 32, 64] {
++        fs.dev.sectors[HEAP_SECTOR][offset] &= 0x7f;
++    }
++    fs.open("third", OpenOptions::new().create_new(true).write(true))
++        .unwrap()
++        .close(&mut fs)
++        .unwrap();
++    let mut reopened = mounted(fs.dev);
++    assert_eq!(root_names(&mut reopened), ["third", "second"]);
++}
++
++#[test]
++fn directory_cluster_references_are_checked_before_sector_arithmetic() {
++    let fs = filesystem(&[]);
++    for cluster in [0, 1, CLUSTERS as u32 + 2, u32::MAX] {
++        assert!(
++            matches!(fs.fs.get_heap_sector_id::<MemoryDevice, SECTOR>(cluster),
++            Err(ExFatError::InvalidClusterId(value)) if value == cluster)
++        );
++    }
++    assert_eq!(
++        fs.fs.get_heap_sector_id::<MemoryDevice, SECTOR>(2).unwrap(),
++        HEAP_SECTOR as u32
++    );
++}
+diff --git a/third_party/exfat-slim/src/slot_cache.rs b/third_party/exfat-slim/src/slot_cache.rs
+index 759ddb8..d97b2c1 100644
+--- a/third_party/exfat-slim/src/slot_cache.rs
++++ b/third_party/exfat-slim/src/slot_cache.rs
+@@ -148,6 +148,10 @@ where
+ 
+         let index = self.choose_victim(io).await?;
+ 
++        // The old sector was flushed by choose_victim. Invalidate its identity
++        // before DMA can change the buffer: an error or cancelled read must not
++        // leave partial bytes available under the old sector's address.
++        self.cache[index].is_valid = false;
+         let data = self.cache[index].as_blocks_for_read();
+         io.read(sector_id, data).await.map_err(ExFatError::Io)?;
+         let slot = &mut self.cache[index];
+@@ -279,6 +283,7 @@ mod tests {
+         write_lengths: Vec<usize>,
+         read_addresses: Vec<u32>,
+         fail_write: bool,
++        fail_read: bool,
+     }
+ 
+     #[only_sync]
+@@ -292,6 +297,10 @@ mod tests {
+             data: &mut [Aligned<Self::Align, [u8; BLOCK_SIZE]>],
+         ) -> Result<(), Self::Error> {
+             self.read_addresses.push(block_address);
++            if self.fail_read {
++                data[0].fill(0xcc);
++                return Err(());
++            }
+             for (offset, block) in data.iter_mut().enumerate() {
+                 block
+                     .copy_from_slice(&self.blocks[block_address as usize - SECTOR_OFFSET + offset]);
+@@ -322,6 +331,33 @@ mod tests {
+         }
+     }
+ 
++    #[only_sync]
++    #[test]
++    fn failed_read_cannot_publish_partial_data_under_evicted_sector_address() {
++        let mut io = DummyBlockDevice {
++            blocks: vec![[0x11; BLOCK_SIZE], [0x22; BLOCK_SIZE]],
++            write_lengths: Vec::new(),
++            read_addresses: Vec::new(),
++            fail_write: false,
++            fail_read: false,
++        };
++        let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 1>::new();
++        cache.read_mut(100, &mut io).unwrap().as_mut_slice()[0] = 0x33;
++        io.fail_read = true;
++        assert!(cache.read(101, &mut io).is_err());
++        io.fail_read = false;
++        // The victim was flushed before its storage was reused for the failed
++        // DMA read. It must be read again, not served from that partial buffer.
++        let mut expected = [0x11; BLOCK_SIZE];
++        expected[0] = 0x33;
++        assert_eq!(cache.read(100, &mut io).unwrap().as_slice(), &expected);
++        cache.read_mut(100, &mut io).unwrap().as_mut_slice()[1] = 0x44;
++        cache.flush(&mut io).unwrap();
++        expected[1] = 0x44;
++        assert_eq!(io.blocks[0], expected);
++        assert_eq!(io.blocks[1], [0x22; BLOCK_SIZE]);
++    }
++
+     #[only_sync]
+     #[test]
+     fn read_and_write_cache() {
+@@ -335,6 +371,7 @@ mod tests {
+             write_lengths: Vec::new(),
+             read_addresses: Vec::new(),
+             fail_write: false,
++            fail_read: false,
+         };
+         let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
+ 
+@@ -365,6 +402,7 @@ mod tests {
+             write_lengths: Vec::new(),
+             read_addresses: Vec::new(),
+             fail_write: false,
++            fail_read: false,
+         };
+         let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
+ 
+@@ -390,6 +428,7 @@ mod tests {
+             write_lengths: Vec::new(),
+             read_addresses: Vec::new(),
+             fail_write: false,
++            fail_read: false,
+         };
+         let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 2>::new();
+         let blocks: [Aligned<aligned::A4, [u8; BLOCK_SIZE]>; 128] =
+@@ -412,6 +451,7 @@ mod tests {
+                 write_lengths: Vec::new(),
+                 read_addresses: Vec::new(),
+                 fail_write: false,
++                fail_read: false,
+             };
+             let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
+             cache.zero_blocks(&mut io, 101, count).unwrap();
+@@ -441,6 +481,7 @@ mod tests {
+                 write_lengths: Vec::new(),
+                 read_addresses: Vec::new(),
+                 fail_write: false,
++                fail_read: false,
+             };
+             let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 4>::new();
+             cache
+diff --git a/unitsmoke/31_sd_inspect/Cargo.toml b/unitsmoke/31_sd_inspect/Cargo.toml
+index 29b62c1..6295fc5 100644
+--- a/unitsmoke/31_sd_inspect/Cargo.toml
++++ b/unitsmoke/31_sd_inspect/Cargo.toml
+@@ -27,6 +27,8 @@ embedded-alloc = { version = "0.7.0", default-features = false, features = ["llf
+ exfat-slim = { version = "0.5.0", features = ["defmt"] }
+ 
+ [features]
++all-syslog = []
++root-metadata = []
+ trustzone-secure = [
+     "embassy-stm32/trustzone-secure",
+     "raylar-drivers/trustzone-secure",
+diff --git a/unitsmoke/31_sd_inspect/main.rs b/unitsmoke/31_sd_inspect/main.rs
+index d2a96f5..f01042f 100644
+--- a/unitsmoke/31_sd_inspect/main.rs
++++ b/unitsmoke/31_sd_inspect/main.rs
+@@ -12,21 +12,21 @@ use embassy_stm32::rcc::mux::Sdmmcsel;
+ use embassy_stm32::rcc::*;
+ use embassy_stm32::sdmmc::sd::{CmdBlock, StorageDevice};
+ use embassy_stm32::sdmmc::{Config as SdmmcConfig, Sdmmc};
+-use embassy_stm32::time::{Hertz, mhz};
++use embassy_stm32::time::{mhz, Hertz};
+ use embassy_time::Timer;
+ use embedded_alloc::LlffHeap as Heap;
+-use exfat_slim::asynchronous::BlockDevice;
+ use exfat_slim::asynchronous::file::OpenOptions;
+ use exfat_slim::asynchronous::file_system::FileSystem;
++use exfat_slim::asynchronous::BlockDevice;
+ use raylar_board_v1p0::{Board, Irqs, SdCard};
+ use raylar_drivers::storage::stm32::Stm32SdBlockDevice;
+-use raylar_drivers::storage::{BLOCK_BYTES, PartitionedBlockDevice, detect_exfat_volume};
++use raylar_drivers::storage::{detect_exfat_volume, PartitionedBlockDevice, BLOCK_BYTES};
+ use {defmt_rtt as _, panic_probe as _};
+ 
+ const SD_TARGET_FREQ: Hertz = mhz(24);
+ const HEAP_BYTES: usize = 96 * 1024;
+ const CACHE_BLOCKS: usize = 8;
+-const MAX_ENTRIES: usize = 128;
++const MAX_ENTRIES: usize = 512;
+ const MAX_DIRECTORIES: usize = 32;
+ const MAX_DEPTH: u8 = 4;
+ // The card commonly contains more than 16 rotated recordings. Cover the full
+@@ -130,6 +130,65 @@ async fn inspect_card(mut sd: SdCard<'static>) -> ! {
+         volume.start_lba, volume.block_count
+     );
+ 
++    #[cfg(feature = "root-metadata")]
++    {
++        let mut sector = [aligned::Aligned::<aligned::A4, _>([0u8; BLOCK_BYTES])];
++        if raw_device
++            .read(volume.start_lba, &mut sector)
++            .await
++            .is_err()
++        {
++            finish_with_error("boot_metadata").await;
++        }
++        let boot = *sector[0];
++        let heap = u32::from_le_bytes(boot[88..92].try_into().unwrap());
++        let root = u32::from_le_bytes(boot[96..100].try_into().unwrap());
++        let Some(cluster_sectors) = 1u32.checked_shl(u32::from(boot[109])) else {
++            finish_with_error("cluster_geometry").await;
++        };
++        let Some(root_sector) = root
++            .checked_sub(2)
++            .and_then(|n| n.checked_mul(cluster_sectors))
++            .and_then(|n| n.checked_add(heap))
++            .and_then(|n| n.checked_add(volume.start_lba))
++        else {
++            finish_with_error("root_geometry").await;
++        };
++        let Some(root_end) = root_sector.checked_add(cluster_sectors.min(512)) else {
++            finish_with_error("root_geometry").await;
++        };
++        // The first bitmap sector covers the early clusters used by a short run.
++        // Keep it with the root backup so recovery can reject freed directory data.
++        if raw_device.read(root_sector, &mut sector).await.is_err() {
++            finish_with_error("root_metadata").await;
++        }
++        let bitmap_cluster = sector[0]
++            .chunks(32)
++            .find(|entry| entry[0] == 0x81)
++            .map(|entry| u32::from_le_bytes(entry[20..24].try_into().unwrap()));
++        let bitmap_sector = bitmap_cluster
++            .and_then(|cluster| cluster.checked_sub(2))
++            .and_then(|n| n.checked_mul(cluster_sectors))
++            .and_then(|n| n.checked_add(heap))
++            .and_then(|n| n.checked_add(volume.start_lba));
++        for lba in core::iter::once(volume.start_lba)
++            .chain(bitmap_sector)
++            .chain(root_sector..root_end)
++        {
++            if u64::from(lba) >= card_blocks || raw_device.read(lba, &mut sector).await.is_err() {
++                finish_with_error("root_metadata").await;
++            }
++            for (index, bytes) in sector[0].chunks(32).enumerate() {
++                info!(
++                    "SDGPT|SECTOR|lba={}|offset={}|bytes={=[u8]}|#",
++                    lba,
++                    index * 32,
++                    bytes
++                );
++            }
++        }
++    }
++
+     let partition = PartitionedBlockDevice::new(raw_device, volume);
+     let read_only = ReadOnlyDevice(partition);
+     let mut fs: FileSystem<_, BLOCK_BYTES, CACHE_BLOCKS> = FileSystem::new(read_only);
+@@ -331,8 +390,8 @@ where
+ }
+ 
+ /// Scans only the bounded tail of the system log and emits its Time and GPS
+-/// records. Audio packet lines dominate this file, so filtering on-device keeps
+-/// the RTT report compact while retaining clock and correlation diagnostics.
++/// records by default. `all-syslog` includes every record in the bounded tail
++/// when diagnosing storage, power, or recorder failures.
+ async fn emit_recent_time_logs<D>(
+     fs: &mut FileSystem<ReadOnlyDevice<D>, BLOCK_BYTES, CACHE_BLOCKS>,
+     path: &str,
+@@ -364,7 +423,8 @@ where
+         for &byte in &chunk[..read] {
+             if byte == b'\n' {
+                 if !skip_partial_line
+-                    && (contains_bytes(&line[..line_len], b" Time ")
++                    && (cfg!(feature = "all-syslog")
++                        || contains_bytes(&line[..line_len], b" Time ")
+                         || contains_bytes(&line[..line_len], b" Gps "))
+                 {
+                     if let Ok(text) = core::str::from_utf8(&line[..line_len]) {
+@@ -381,7 +441,8 @@ where
+     }
+     if !skip_partial_line
+         && line_len != 0
+-        && (contains_bytes(&line[..line_len], b" Time ")
++        && (cfg!(feature = "all-syslog")
++            || contains_bytes(&line[..line_len], b" Time ")
+             || contains_bytes(&line[..line_len], b" Gps "))
+     {
+         if let Ok(text) = core::str::from_utf8(&line[..line_len]) {

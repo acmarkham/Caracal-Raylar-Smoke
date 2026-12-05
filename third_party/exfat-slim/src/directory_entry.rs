@@ -563,7 +563,11 @@ impl<const SIZE: usize> DirectoryEntryChain<SIZE> {
                             let file_name_entry: FileNameDirEntry = file_name_entry.into();
                             let len = (name_length - file_name.len())
                                 .min(file_name_entry.file_name.len());
-                            file_name.extend_from_slice(&file_name_entry.file_name[..len]).map_err(|_| ExFatError::InvalidFileName { reason: "too many filename units" })?;
+                            file_name
+                                .extend_from_slice(&file_name_entry.file_name[..len])
+                                .map_err(|_| ExFatError::InvalidFileName {
+                                    reason: "too many filename units",
+                                })?;
                             if file_name.len() == name_length {
                                 break 'inner;
                             }
@@ -657,8 +661,8 @@ impl<const SIZE: usize> DirectoryEntryChain<SIZE> {
 }
 
 pub(crate) fn is_end_of_directory(directory_entry: &[u8; 32]) -> bool {
-    // all bytes in the entry must be zero for this to be an end of directory marker
-    directory_entry.iter().all(|&x| x == 0)
+    // exFAT 6.2.1: only EntryType is defined; the remaining bytes are reserved.
+    directory_entry[0] == 0
 }
 
 /// calculates the checksum for a file directory set

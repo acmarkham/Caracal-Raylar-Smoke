@@ -18,13 +18,13 @@ use embassy_sync::{
 };
 use embassy_time::{Instant, Timer};
 use raylar_board_v1p0::{AdcVoltages, SensI2C, UsbCdc};
+#[cfg(not(feature = "local-time"))]
+use raylar_drivers::gps::GpsCommand;
 use raylar_drivers::voltagemonitor::stm32::Stm32VoltageMonitor;
 use raylar_drivers::{
     batterycharger::{ChargerBus, ChargerConfig, ChargerDriver, ChargerResources},
     voltagemonitor::{VoltageConfig, VoltageMonitorDriver, VoltageResources},
 };
-#[cfg(not(feature = "local-time"))]
-use raylar_drivers::gps::GpsCommand;
 use raylar_logging_service::{info as log_info, LoggerHandle};
 use raylar_power_management_service::{PowerConfig, PowerManagementService, PowerResources};
 use static_cell::StaticCell;
@@ -108,21 +108,18 @@ pub async fn start(
         v_solar,
     } = adc;
     let UsbCdc { vbus, .. } = usb;
+    let usb_presence = Input::new(vbus, Pull::None);
+    // Without a battery, SD/radio current peaks must come entirely from USB.
+    // Retain the conservative input limit for non-USB startup supplies.
+    let input_limit_ma = if usb_presence.is_high() { 500 } else { 200 };
     let voltage = VoltageMonitorDriver::new(
-        Stm32VoltageMonitor::new(
-            adc,
-            adc4,
-            v_dc,
-            v_batt,
-            v_solar,
-            Input::new(vbus, Pull::None),
-        ),
+        Stm32VoltageMonitor::new(adc, adc4, v_dc, v_batt, v_solar, usb_presence),
         &VOLTAGES,
         VoltageConfig::default(),
     );
     let mut charger_config = ChargerConfig::default();
     charger_config.default_charge_current_ma = 200;
-    charger_config.default_input_current_limit_ma = 200;
+    charger_config.default_input_current_limit_ma = input_limit_ma;
     let charger = ChargerDriver::new(bus, &CHARGER, charger_config);
     let service = PowerManagementService::new(
         &POWER,
@@ -148,6 +145,13 @@ async fn charger_task(mut driver: ChargerDriver<SharedI2c>) -> ! {
     if driver.initialize().is_err() || driver.enable().is_err() {
         error!("charger startup failed");
     }
+    match driver.input_current_limit_ma() {
+        Ok(limit) => defmt::info!(
+            "charger input_current_limit_ma={} charge_current_ma=200",
+            limit
+        ),
+        Err(_) => error!("charger input limit readback failed"),
+    }
     loop {
         if driver.refresh_state().is_err() {
             error!("charger telemetry failed");
@@ -172,7 +176,7 @@ async fn battery_policy_task(log: LoggerHandle<'static, 384, 32>) -> ! {
     if state.active() {
         ACTIVITY.sender().send(state);
         RADIO.set_enabled(true);
-            MICROPHONES.set_enabled(super::audio::capture_allowed());
+        MICROPHONES.set_enabled(super::audio::capture_allowed());
         #[cfg(not(feature = "local-time"))]
         common::GPS_RESOURCES
             .command_sender()

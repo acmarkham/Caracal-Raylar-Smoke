@@ -12,21 +12,21 @@ use embassy_stm32::rcc::mux::Sdmmcsel;
 use embassy_stm32::rcc::*;
 use embassy_stm32::sdmmc::sd::{CmdBlock, StorageDevice};
 use embassy_stm32::sdmmc::{Config as SdmmcConfig, Sdmmc};
-use embassy_stm32::time::{Hertz, mhz};
+use embassy_stm32::time::{mhz, Hertz};
 use embassy_time::Timer;
 use embedded_alloc::LlffHeap as Heap;
-use exfat_slim::asynchronous::BlockDevice;
 use exfat_slim::asynchronous::file::OpenOptions;
 use exfat_slim::asynchronous::file_system::FileSystem;
+use exfat_slim::asynchronous::BlockDevice;
 use raylar_board_v1p0::{Board, Irqs, SdCard};
 use raylar_drivers::storage::stm32::Stm32SdBlockDevice;
-use raylar_drivers::storage::{BLOCK_BYTES, PartitionedBlockDevice, detect_exfat_volume};
+use raylar_drivers::storage::{detect_exfat_volume, PartitionedBlockDevice, BLOCK_BYTES};
 use {defmt_rtt as _, panic_probe as _};
 
 const SD_TARGET_FREQ: Hertz = mhz(24);
 const HEAP_BYTES: usize = 96 * 1024;
 const CACHE_BLOCKS: usize = 8;
-const MAX_ENTRIES: usize = 128;
+const MAX_ENTRIES: usize = 512;
 const MAX_DIRECTORIES: usize = 32;
 const MAX_DEPTH: u8 = 4;
 // The card commonly contains more than 16 rotated recordings. Cover the full
@@ -129,6 +129,65 @@ async fn inspect_card(mut sd: SdCard<'static>) -> ! {
         "SDGPT|VOLUME|start_lba={}|blocks={}|#",
         volume.start_lba, volume.block_count
     );
+
+    #[cfg(feature = "root-metadata")]
+    {
+        let mut sector = [aligned::Aligned::<aligned::A4, _>([0u8; BLOCK_BYTES])];
+        if raw_device
+            .read(volume.start_lba, &mut sector)
+            .await
+            .is_err()
+        {
+            finish_with_error("boot_metadata").await;
+        }
+        let boot = *sector[0];
+        let heap = u32::from_le_bytes(boot[88..92].try_into().unwrap());
+        let root = u32::from_le_bytes(boot[96..100].try_into().unwrap());
+        let Some(cluster_sectors) = 1u32.checked_shl(u32::from(boot[109])) else {
+            finish_with_error("cluster_geometry").await;
+        };
+        let Some(root_sector) = root
+            .checked_sub(2)
+            .and_then(|n| n.checked_mul(cluster_sectors))
+            .and_then(|n| n.checked_add(heap))
+            .and_then(|n| n.checked_add(volume.start_lba))
+        else {
+            finish_with_error("root_geometry").await;
+        };
+        let Some(root_end) = root_sector.checked_add(cluster_sectors.min(512)) else {
+            finish_with_error("root_geometry").await;
+        };
+        // The first bitmap sector covers the early clusters used by a short run.
+        // Keep it with the root backup so recovery can reject freed directory data.
+        if raw_device.read(root_sector, &mut sector).await.is_err() {
+            finish_with_error("root_metadata").await;
+        }
+        let bitmap_cluster = sector[0]
+            .chunks(32)
+            .find(|entry| entry[0] == 0x81)
+            .map(|entry| u32::from_le_bytes(entry[20..24].try_into().unwrap()));
+        let bitmap_sector = bitmap_cluster
+            .and_then(|cluster| cluster.checked_sub(2))
+            .and_then(|n| n.checked_mul(cluster_sectors))
+            .and_then(|n| n.checked_add(heap))
+            .and_then(|n| n.checked_add(volume.start_lba));
+        for lba in core::iter::once(volume.start_lba)
+            .chain(bitmap_sector)
+            .chain(root_sector..root_end)
+        {
+            if u64::from(lba) >= card_blocks || raw_device.read(lba, &mut sector).await.is_err() {
+                finish_with_error("root_metadata").await;
+            }
+            for (index, bytes) in sector[0].chunks(32).enumerate() {
+                info!(
+                    "SDGPT|SECTOR|lba={}|offset={}|bytes={=[u8]}|#",
+                    lba,
+                    index * 32,
+                    bytes
+                );
+            }
+        }
+    }
 
     let partition = PartitionedBlockDevice::new(raw_device, volume);
     let read_only = ReadOnlyDevice(partition);
@@ -331,8 +390,8 @@ where
 }
 
 /// Scans only the bounded tail of the system log and emits its Time and GPS
-/// records. Audio packet lines dominate this file, so filtering on-device keeps
-/// the RTT report compact while retaining clock and correlation diagnostics.
+/// records by default. `all-syslog` includes every record in the bounded tail
+/// when diagnosing storage, power, or recorder failures.
 async fn emit_recent_time_logs<D>(
     fs: &mut FileSystem<ReadOnlyDevice<D>, BLOCK_BYTES, CACHE_BLOCKS>,
     path: &str,
@@ -364,7 +423,8 @@ where
         for &byte in &chunk[..read] {
             if byte == b'\n' {
                 if !skip_partial_line
-                    && (contains_bytes(&line[..line_len], b" Time ")
+                    && (cfg!(feature = "all-syslog")
+                        || contains_bytes(&line[..line_len], b" Time ")
                         || contains_bytes(&line[..line_len], b" Gps "))
                 {
                     if let Ok(text) = core::str::from_utf8(&line[..line_len]) {
@@ -381,7 +441,8 @@ where
     }
     if !skip_partial_line
         && line_len != 0
-        && (contains_bytes(&line[..line_len], b" Time ")
+        && (cfg!(feature = "all-syslog")
+            || contains_bytes(&line[..line_len], b" Time ")
             || contains_bytes(&line[..line_len], b" Gps "))
     {
         if let Ok(text) = core::str::from_utf8(&line[..line_len]) {

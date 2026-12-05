@@ -27,6 +27,8 @@ embedded-alloc = { version = "0.7.0", default-features = false, features = ["llf
 exfat-slim = { version = "0.5.0", features = ["defmt"] }
 
 [features]
+all-syslog = []
+root-metadata = []
 trustzone-secure = [
     "embassy-stm32/trustzone-secure",
     "raylar-drivers/trustzone-secure",
