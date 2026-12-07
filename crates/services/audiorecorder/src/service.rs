@@ -370,6 +370,12 @@ where
         &mut self.storage
     }
 
+    /// Release the reader and return reusable storage/workspaces after stop.
+    pub fn into_stopped_parts(self) -> (S, M, W) {
+        assert!(!self.started && self.stream.is_none() && self.pending_start.is_none());
+        (self.storage, self.metadata, self.buffers)
+    }
+
     pub async fn record_next(&mut self) -> Result<RecorderProgress, AudioRecorderError<S::Error>> {
         self.record_next_inner(None).await
     }

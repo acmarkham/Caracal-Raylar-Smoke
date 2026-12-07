@@ -1,6 +1,5 @@
 //! One startup-loaded schedule and the application's shared RPC registry.
 use raylar_audio_recorder_service::rpc::FixedFormatRecording;
-use raylar_audio_service::FixedFormatAudio;
 use raylar_logging_service::LoggerHandle;
 
 #[embassy_executor::task]
@@ -18,14 +17,7 @@ pub async fn task(
         Some(aardwolf::outputs::test_schedule_view())
     };
     let settings = super::configuration::settings();
-    let audio = FixedFormatAudio::new(
-        raylar_audiosource::AudioFormat::new(
-            settings.audio.sampling_rate_hz,
-            settings.audio.channel_count,
-            1_000_000,
-        ),
-        super::audio::set_enabled,
-    );
+    let audio = &super::audio::CONTROL;
     let recording = FixedFormatRecording::new(settings.recording.format);
     aardwolf::scheduler::run(
         schedule,

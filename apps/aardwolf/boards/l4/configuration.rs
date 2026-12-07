@@ -5,7 +5,13 @@ use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
 use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
 use raylar_scheduler_service::ScheduleView;
 
-static ENABLED: AtomicBool = AtomicBool::new(true);
+pub static CONTROL: aardwolf::audio_control::ScheduledAudio =
+    aardwolf::audio_control::ScheduledAudio::new(
+        Capabilities::L4,
+        aardwolf::settings::SAMPLE_RATE,
+        4,
+    );
+static APPLIED_REVISION: AtomicU32 = AtomicU32::new(0);
 static CHANNELS: AtomicU8 = AtomicU8::new(4);
 static SAMPLE_RATE: AtomicU32 = AtomicU32::new(aardwolf::settings::SAMPLE_RATE);
 static SCHEDULED: AtomicBool = AtomicBool::new(false);
@@ -13,7 +19,17 @@ static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
     static_cell::StaticCell::new();
 
 pub fn enabled() -> bool {
-    ENABLED.load(Relaxed)
+    let request = CONTROL.request();
+    request.enabled && request.revision == APPLIED_REVISION.load(Relaxed)
+}
+pub fn pending() -> bool {
+    CONTROL.request().revision != APPLIED_REVISION.load(Relaxed)
+}
+/// Called only by the recorder owner after closing files and stopping DMA.
+pub fn commit(request: aardwolf::audio_control::Request) {
+    CHANNELS.store(request.channels, Relaxed);
+    SAMPLE_RATE.store(request.rate, Relaxed);
+    APPLIED_REVISION.store(request.revision, Relaxed);
 }
 pub fn channels() -> u8 {
     CHANNELS.load(Relaxed)
@@ -34,11 +50,8 @@ pub fn scheduled() -> bool {
     SCHEDULED.load(Relaxed)
 }
 pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
-    let previous = ENABLED.swap(enabled, Relaxed);
-    if previous != enabled {
-        defmt::info!("L4 RPC audio enabled={}", enabled);
-    }
-    Ok(())
+    use raylar_audio_service::AudioControl;
+    (&CONTROL).set_enabled(enabled)
 }
 // Keep restoration scratch out of both the reader and configuration apply frames.
 #[inline(never)]
@@ -68,12 +81,17 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Reco
             },
             Relaxed,
         );
+        CONTROL.initialize(raylar_audio_service::startup::StartupAudio {
+            enabled: true,
+            sampling_rate_hz: sample_rate(),
+            channel_count: channels(),
+        });
         defmt::info!("L4 BENCH override rate={} channels={} enabled=true configuration_preserved=true schedule_disabled=true", crate::SAMPLE_RATE, channels());
         return None;
     }
     let (settings, report) =
         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
-    ENABLED.store(settings.audio.enabled, Relaxed);
+    CONTROL.initialize(settings.audio);
     CHANNELS.store(settings.audio.channel_count, Relaxed);
     SAMPLE_RATE.store(settings.audio.sampling_rate_hz, Relaxed);
     SCHEDULED.store(
@@ -125,10 +143,7 @@ pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
         Some(aardwolf::outputs::test_schedule_view())
     };
     let settings = Settings::compiled();
-    let audio = raylar_audio_service::FixedFormatAudio::new(
-        raylar_audiosource::AudioFormat::new(sample_rate(), channels(), 1_000_000),
-        set_enabled,
-    );
+    let audio = &CONTROL;
     let recording =
         raylar_audio_recorder_service::rpc::FixedFormatRecording::new(settings.recording.format);
     aardwolf::scheduler::run(

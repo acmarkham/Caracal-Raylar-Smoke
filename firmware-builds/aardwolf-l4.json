@@ -2,9 +2,9 @@
     "package":  "aardwolf",
     "binary":  "aardwolf-l4",
     "firmware_version":  "0.1.0",
-    "source_git":  "c16a3641919b2ffd7bd2130d18e31c16cc746b1c-dirty",
+    "source_git":  "c94fb8a2c13eba9e87eb0f4e4fee254bc92f5eb0-dirty",
     "source_tree_dirty":  true,
-    "build_timestamp_utc":  "2026-12-05T17:28:40.505016+00:00",
+    "build_timestamp_utc":  "2026-12-07T12:02:59.850782+00:00",
     "build_profile":  "release",
     "board_revision":  "CaracalEvo",
     "target":  "thumbv7em-none-eabihf",
@@ -13,20 +13,22 @@
                  ],
     "local_time":  false,
     "runtime_crc32":  null,
+    "safe_removal_trigger":  "Pending: dedicated BOOT0 is not readable at runtime; no alternate GPIO enabled",
+    "validation":  "Host tests: 39 default, 44 L4 profile passed; hardware button/card-swap validation pending",
     "build_metadata":  {
                            "RAYLAR_FIRMWARE_VERSION":  "0.1.0",
-                           "RAYLAR_GIT_HASH":  "c16a3641919b2ffd7bd2130d18e31c16cc746b1c-dirty",
-                           "RAYLAR_BUILD_TIMESTAMP":  "2026-12-05T17:28:40.505016+00:00",
+                           "RAYLAR_GIT_HASH":  "c94fb8a2c13eba9e87eb0f4e4fee254bc92f5eb0-dirty",
+                           "RAYLAR_BUILD_TIMESTAMP":  "2026-12-07T12:02:59.850782+00:00",
                            "RAYLAR_BUILD_PROFILE":  "release",
                            "RAYLAR_BOARD_REVISION":  "CaracalEvo",
-                           "AARDWOLF_BUILD_UNIX":  "1796491720"
+                           "AARDWOLF_BUILD_UNIX":  "1796644979"
                        },
     "schema_version":  2,
-    "artifact_sha256":  "46d3afd848092537b6de01573933e8da7f9ce501f215451c73e261b2779d422d",
+    "artifact_sha256":  "905295ab58b10cbedd26d3109f652121ba88a03e74872f2dc00e4ffa907d3bc7",
     "chip":  "STM32L476RGTx",
     "flash_address":  "0x08000000",
-    "flash_image_bytes":  386152,
-    "archive_record":  "firmware-builds/aardwolf/20261205T172840Z-c16a3641919b-dirty-aardwolf-l4-release-46d3afd84809/build.json",
+    "flash_image_bytes":  408800,
+    "archive_record":  "firmware-builds/aardwolf/20261207T120259Z-c94fb8a2c13e-dirty-aardwolf-l4-release-905295ab58b1/build.json",
     "cargo_arguments":  [
                             "build",
                             "-p",
@@ -54,18 +56,19 @@
                           },
     "artifacts":  {
                       "elf":  {
-                                  "path":  "firmware-builds/aardwolf/20261205T172840Z-c16a3641919b-dirty-aardwolf-l4-release-46d3afd84809/aardwolf-l4.elf",
-                                  "sha256":  "46d3afd848092537b6de01573933e8da7f9ce501f215451c73e261b2779d422d",
-                                  "bytes":  10074780
+                                  "path":  "firmware-builds/aardwolf/20261207T120259Z-c94fb8a2c13e-dirty-aardwolf-l4-release-905295ab58b1/aardwolf-l4.elf",
+                                  "sha256":  "905295ab58b10cbedd26d3109f652121ba88a03e74872f2dc00e4ffa907d3bc7",
+                                  "bytes":  10314116
                               },
                       "bin":  {
-                                  "path":  "firmware-builds/aardwolf/20261205T172840Z-c16a3641919b-dirty-aardwolf-l4-release-46d3afd84809/aardwolf-l4.bin",
-                                  "sha256":  "c9069bdd774e0632a5e7ed45f6f2b0d5445691d885795fe8055e025f28754302",
-                                  "bytes":  386152
+                                  "path":  "firmware-builds/aardwolf/20261207T120259Z-c94fb8a2c13e-dirty-aardwolf-l4-release-905295ab58b1/aardwolf-l4.bin",
+                                  "sha256":  "e77b0b052cf997056f3d348a63e7cd30a4fe5ec7417c456f42a2d35dac710afb",
+                                  "bytes":  408800
                               }
                   },
     "provenance":  {
                        "cargo_lock_sha256":  "1766d33837486d1e9e163d338f6f41b4ae3fd81a58d8db328e33fc61d004d99c",
-                       "source_patch_sha256":  "73053ddee82d9b596d50af4dd146854c0e92c025f6bb71801c4d473996d35f27"
+                       "source_patch_sha256":  "bb673f3976617241266adbed9775dad99f01b52d7948754a153ed2c0dd318265",
+                       "untracked_source_sha256":  "00b4b4bb6c98d9f8b3883f455e5f2b98e8578e88b64f3596e12e46ddc9bfb33c"
                    }
 }

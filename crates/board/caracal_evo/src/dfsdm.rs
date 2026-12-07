@@ -103,6 +103,25 @@ impl QuadDfsdm {
             | (1 << 18)
             | if filter == 0 { 0 } else { 1 << 19 } // RSYNC: regular conversion follows filter 0.
     }
+    /// Change hardware decimation/scaling only with conversions stopped.
+    pub fn configure_stopped(&mut self, profile: DfsdmProfile) {
+        defmt::assert!(DfsdmProfile::for_rate(profile.sample_rate_hz) == Some(profile));
+        for filter in 0..4 {
+            defmt::assert!(read(FLT_CR1 + filter * 0x80) & 1 == 0);
+        }
+        self.stop();
+        self.profile = profile;
+        for filter in 0..4 {
+            let channel = 2 * filter + 1;
+            write(channel * 0x20 + 4, profile.right_shift << 3);
+            write(channel * 0x20, (1 << 7) | (1 << 6) | (1 << 2));
+            write(
+                FLT_FCR + filter * 0x80,
+                (SINC_ORDER << 29) | ((profile.fosr - 1) << 16) | (IOSR - 1),
+            );
+        }
+        write(CH0, read(CH0) | (1 << 31));
+    }
     pub fn start(&mut self) {
         // All DMA channels must already be armed. Enable slaves first, then
         // software-start only the master, preserving a common sample epoch.

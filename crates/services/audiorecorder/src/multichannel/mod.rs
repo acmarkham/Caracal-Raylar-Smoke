@@ -214,6 +214,16 @@ impl<
         &mut self.storage
     }
 
+    /// Release the reader and return reusable storage/workspaces after stop.
+    pub fn into_stopped_parts(self) -> (S, M, HexaphonicBuffers<'a>) {
+        assert!(
+            self.started_utc.is_none()
+                && self.reference_handle.is_none()
+                && self.spatial_handle.is_none()
+        );
+        (self.storage, self.metadata, self.buffers)
+    }
+
     pub fn take_lifecycle_metrics(&mut self) -> LifecycleMetrics {
         core::mem::take(&mut self.lifecycle)
     }

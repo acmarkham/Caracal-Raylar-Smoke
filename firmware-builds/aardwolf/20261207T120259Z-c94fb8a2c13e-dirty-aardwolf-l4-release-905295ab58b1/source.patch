@@ -1,0 +1,2461 @@
+diff --git a/apps/aardwolf/README.md b/apps/aardwolf/README.md
+index c8c2e39..a7045f4 100644
+--- a/apps/aardwolf/README.md
++++ b/apps/aardwolf/README.md
+@@ -55,7 +55,7 @@ DFSDM hardware decimation with no software audio filters.
+ 
+ | Behavior | U5 Raylar | L4 Evo |
+ | --- | --- | --- |
+-| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 or 32 kHz, selected at startup |
++| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 or 32 kHz, selected at startup or by schedule |
+ | Reference | MIC1 lossless signed-32-bit mono FLAC | Same; the ADC's 24 significant bits remain right-justified in the signed word |
+ | Companions | Five channels, cheap CRCL v2 | Three channels for quad; no companion for mono |
+ | CRCL policy | Independent rounded shift, temporal Rice, 10 retained bits, minimum shift 6 | Same |
+@@ -144,3 +144,78 @@ rtk cargo test -p aardwolf --lib --features strict-audio --target x86_64-pc-wind
+ Firmware defaults to the agreed paired profile; the retired compile-time
+ mono/WAV reference modes are unsupported. See the historical [validation](VALIDATION-20261127.md) and
+ the [common-app ADR](../../SpecAndDesign/Platform/ADR-AARDWOLF-COMMON-001.md).
++
++## Scheduled rate and channel changes
++
++Both targets accept `audio.set_sampling_rate(...)` and
++`audio.set_channel_count(...)` in schedule RPC chains. Each actual format change
++finishes the current files, stops capture, resets the PCM timeline, rebuilds the
++readers/codecs using the existing buffers, and restarts the hardware filters.
++A new file starts even if the normal rotation period has not expired. Mono
++records MIC1 FLAC; four/six-channel capture records MIC1 FLAC plus its CRCL
++companion. Recording encoding remains fixed to FLAC on both targets.
++
++Use `audio.set_enabled(false)` in each recording state's `exit_rpc`, then set
++the destination rate and channel count before `audio.set_enabled(true)` in its
++`entry_rpc`. The owner applies the final queued request asynchronously after
++finishing any SD operation. This deliberately permits a short capture gap.
++The off/on edge is retained even when both RPC chains run in one scheduler poll.
++Identical rate/channel assignments alone do not interrupt capture.
++
++U5 supports mono at 2, 4, 8, 16, 32, 48 and 96 kHz, and four/six channels at
++2, 4, 8 and 16 kHz. L4 supports one/four channels at 16 and 32 kHz. Unsupported
++values are rejected. Disable before staging a combination whose intermediate
++rate/channel pair exceeds the board budget; enabling validates the final pair.
++All rates use hardware MDF/DFSDM filtering without software decimation or HPF.
++
++Copy [the shared transition-test configuration](../../docs/scheduler/dynamic-audio/config.caracal)
++to `/config.caracal` on either board's SD card. Each minute repeats four UTC
++slots of 15 seconds: 32 kHz mono, 16 kHz quad, 32 kHz mono, then audio disabled.
++It changes files within the normal 60-second rotation period and exercises
++exit/entry off/on actions, rate changes, channel changes and paused capture.
++The configuration uses normal GPS gating; no laboratory clock is enabled.
++The schedule's existing command-byte limit still applies.
++
++Build without connecting or flashing a board:
++
++```powershell
++rtk proxy python scripts/build_aardwolf.py --offline
++```
++
++The build writes both ELF/BIN pairs and their hashes to the manifest named by
++`target/aardwolf/firmware/latest.json`. Host regressions exercise the real
++schedule adapter across an hour boundary and repeated recorder reconstruction
++before a one-hour rotation, checking final FLAC rates/sample counts and CRCL
++companions. Hardware transition timing and long-duration SD/DMA behavior still
++require board testing.
++
++## Safe SD removal
++
++On U5, briefly press and release USER after startup. The scheduler stops issuing
++commands, the recorder finalizes its MIC1 FLAC and CRCL companion (or mono FLAC),
++and microphone capture stops. The system log is drained, flushed and closed,
++the filesystem is unmounted, and SD power is disabled. Only then does the device
++beep once (1600 Hz, 200 ms) and flash all green/blue LEDs together at 2 Hz; both
++red LEDs remain off. Wait for that indication before removing the card.
++
++Card removal and insertion are debounced for 60 ms. After a detected removal
++followed by insertion, the MCU performs a clean reset. Startup reads
++/config.caracal again, including any changed configuration or schedule. If
++the card is left inserted, the device resets after one minute from readiness.
++Once removal is detected, there is no timeout until the card is reinserted.
++A failed audio or log close prevents the ready beep. Removing the card before
++readiness follows the storage fault path.
++
++L4 includes the shutdown and ready-state handling, but its button trigger is
++pending by request. The Evo SW1 connects only to the STM32L476 dedicated BOOT0
++pin, which is unavailable as a runtime GPIO; pressing BOOT does not request safe
++removal in this image. See ST DS10198 and ADR-L4-005. No alternate GPIO is enabled.
++
++Test U5 while recording, while waiting for a minute boundary, and during a
++scheduled disabled interval. Check that the current FLAC/CRCL files decode after
++removal; swap in a card with a changed /config.caracal and verify the new
++settings after reset. Also test leaving the card untouched for a minute, and
++leaving it absent for longer than a minute before reinsertion. Repeat the cycle.
++Host tests cover shutdown acknowledgement, timeout boundaries, debounce and
++waiting indefinitely while absent; physical button/socket and recorded-file
++validation still require the board.
+diff --git a/apps/aardwolf/boards/l4/composition.rs b/apps/aardwolf/boards/l4/composition.rs
+index 072fcaa..375690e 100644
+--- a/apps/aardwolf/boards/l4/composition.rs
++++ b/apps/aardwolf/boards/l4/composition.rs
+@@ -329,6 +329,7 @@ async fn run(spawner: Spawner) -> ! {
+         )
+         .unwrap(),
+     );
++    aardwolf::safe_removal::REMOVAL.audio_started();
+     let (_, syslog) = Phase(embassy_futures::join::join(
+         recording_session(&mut recorder),
+         logging_session(logging),
+@@ -419,23 +420,61 @@ type Recorder = quad::Recorder;
+ async fn recording_session(recorder: &mut Recorder) {
+     let mut capture_started = false;
+     loop {
++        if aardwolf::safe_removal::REMOVAL.requested() {
++            Phase(recorder.stop()).await.unwrap();
++            #[cfg(not(feature = "mono"))]
++            Phase(recorder.storage_mut().finish_prepared()).await.unwrap();
++            if capture_started {
++                audio::PAUSE.store(true, Relaxed);
++                audio::DONE.wait().await;
++            }
++            ARMED.store(false, Relaxed);
++            aardwolf::safe_removal::REMOVAL.audio_closed();
++            core::future::pending::<()>().await;
++        }
++        #[cfg(not(feature = "mono"))]
++        if configuration::pending() {
++            Phase(recorder.storage_mut().finish_prepared()).await.unwrap();
++            if capture_started {
++                audio::PAUSE.store(true, Relaxed);
++                audio::DONE.wait().await;
++                capture_started = false;
++            }
++            let request = configuration::CONTROL.request();
++            if !configuration::CONTROL.runnable(request) {
++                Timer::after_millis(50).await;
++                continue;
++            }
++            configuration::commit(request);
++            recorder.reconfigure_stopped(request.format(), quad::config()).unwrap();
++            audio::PAUSE.store(false, Relaxed);
++            streams::log(format_args!("audio reconfigured rate={} channels={} revision={} enabled={} new_file=true",
++                request.rate, request.channels, request.revision, request.enabled));
++        }
+         // Scheduled recording must respond in the current slot. Waiting for
+         // another minute after the entry RPC misses a one-minute on/off slot.
+-        // Warm the DMA pipeline once UTC is valid, including while disabled;
+-        // start_at resets the reader so paused PCM is never written later.
+-        if configuration::scheduled() && !capture_started {
++        // Warm each new DMA epoch once UTC and the scheduled request are valid.
++        // start_at resets the reader so warmup PCM is never written later.
++        if configuration::scheduled() && configuration::enabled() && !capture_started {
+             while TIME.current_utc().is_err() {
++                if aardwolf::safe_removal::REMOVAL.requested() { break; }
+                 Timer::after_millis(10).await;
+             }
++            if aardwolf::safe_removal::REMOVAL.requested() { continue; }
++            let published = audio::PUBLISHED_BLOCKS.load(Relaxed);
+             audio::START.signal(Instant::now());
+             capture_started = true;
+-            while audio::PUBLISHED_BLOCKS.load(Relaxed) == 0 {
++            while audio::PUBLISHED_BLOCKS.load(Relaxed) == published {
+                 if fault::active() {
+                     fault::park(fault::Fault::Audio).await;
+                 }
+                 Timer::after_millis(5).await;
+             }
+         }
++        if TIME.current_utc().is_err() || !configuration::enabled() {
++            Timer::after_millis(5).await;
++            continue;
++        }
+         #[cfg(not(feature = "mono"))]
+         if configuration::scheduled() && configuration::channels() == 1 {
+             if let Err(error) = Phase(recorder.storage_mut().preflight()).await {
+@@ -443,9 +482,6 @@ async fn recording_session(recorder: &mut Recorder) {
+                 fault::park(fault::Fault::Storage).await;
+             }
+         }
+-        while TIME.current_utc().is_err() || !configuration::enabled() {
+-            Timer::after_millis(5).await;
+-        }
+         let time = TIME.time_state();
+         let now = time.system_to_utc_holdover(Instant::now()).unwrap();
+         let scheduled = configuration::scheduled();
+@@ -492,8 +528,8 @@ async fn recording_session(recorder: &mut Recorder) {
+         // at the chosen start, otherwise the minute wait would retain stale PCM
+         // and turn the disabled interval into artificial retention-loss silence.
+         if !initial_capture && !scheduled {
+-            Timer::at(start).await;
+-            if !configuration::enabled() {
++            removal_aware_wait(start).await;
++            if !configuration::enabled() || aardwolf::safe_removal::REMOVAL.requested() {
+                 ARMED.store(false, Relaxed);
+                 continue;
+             }
+@@ -509,8 +545,8 @@ async fn recording_session(recorder: &mut Recorder) {
+             !initial_capture || Instant::now() < start,
+             "AARDWOLF L4 storage preparation missed UTC start"
+         );
+-        Timer::at(start).await;
+-        if !configuration::enabled() {
++        removal_aware_wait(start).await;
++        if !configuration::enabled() || aardwolf::safe_removal::REMOVAL.requested() {
+             recorder.stop().await.unwrap();
+             ARMED.store(false, Relaxed);
+             continue;
+@@ -522,7 +558,7 @@ async fn recording_session(recorder: &mut Recorder) {
+         ));
+         stack_probe::check("recording");
+         loop {
+-            if !configuration::enabled() {
++            if !configuration::enabled() || aardwolf::safe_removal::REMOVAL.requested() {
+                 recorder.stop().await.unwrap();
+                 ARMED.store(false, Relaxed);
+                 streams::log(format_args!("audio disabled by RPC; recording closed"));
+@@ -573,6 +609,12 @@ async fn recording_session(recorder: &mut Recorder) {
+     }
+ }
+ 
++async fn removal_aware_wait(deadline: Instant) {
++    while Instant::now() < deadline && !aardwolf::safe_removal::REMOVAL.requested() {
++        Timer::at(deadline.min(Instant::now() + Duration::from_millis(20))).await;
++    }
++}
++
+ fn finish_bench() {
+     #[cfg(feature = "bench-l4-minute")]
+     defmt::info!(
+@@ -676,7 +718,9 @@ async fn logging_session(
+             }
+             next_flush += Duration::from_secs(10);
+         }
+-        if streams::STOP_LOG.load(Relaxed) {
++        if streams::STOP_LOG.load(Relaxed)
++            || (aardwolf::safe_removal::REMOVAL.requested()
++                && aardwolf::safe_removal::REMOVAL.audio_is_closed()) {
+             break;
+         }
+         Timer::after_millis(20).await;
+@@ -713,5 +757,13 @@ async fn logging_session(
+     }
+     streams::LOG_OPEN.store(false, Relaxed);
+     streams::closed();
++    if aardwolf::safe_removal::REMOVAL.requested() {
++        // The exFAT unmount consumes the filesystem only after all handles close.
++        let _device = Phase(setup::unmount()).await;
++        sd::WRITE_ALLOWED.store(false, Relaxed);
++        aardwolf::safe_removal::REMOVAL.ready();
++        defmt::info!("SD SAFE ready: audio and syslog closed, filesystem unmounted");
++        core::future::pending::<()>().await;
++    }
+     syslog
+ }
+diff --git a/apps/aardwolf/boards/l4/configuration.rs b/apps/aardwolf/boards/l4/configuration.rs
+index 005defc..09e43f2 100644
+--- a/apps/aardwolf/boards/l4/configuration.rs
++++ b/apps/aardwolf/boards/l4/configuration.rs
+@@ -5,7 +5,13 @@ use raylar_config_service::persistence::{FrozenJournal, RecordLocation};
+ use raylar_config_service::{l4::L4Flash, persistence::Journal, SdInput, Source};
+ use raylar_scheduler_service::ScheduleView;
+ 
+-static ENABLED: AtomicBool = AtomicBool::new(true);
++pub static CONTROL: aardwolf::audio_control::ScheduledAudio =
++    aardwolf::audio_control::ScheduledAudio::new(
++        Capabilities::L4,
++        aardwolf::settings::SAMPLE_RATE,
++        4,
++    );
++static APPLIED_REVISION: AtomicU32 = AtomicU32::new(0);
+ static CHANNELS: AtomicU8 = AtomicU8::new(4);
+ static SAMPLE_RATE: AtomicU32 = AtomicU32::new(aardwolf::settings::SAMPLE_RATE);
+ static SCHEDULED: AtomicBool = AtomicBool::new(false);
+@@ -13,7 +19,17 @@ static JOURNAL: static_cell::StaticCell<FrozenJournal<L4Flash<'static>>> =
+     static_cell::StaticCell::new();
+ 
+ pub fn enabled() -> bool {
+-    ENABLED.load(Relaxed)
++    let request = CONTROL.request();
++    request.enabled && request.revision == APPLIED_REVISION.load(Relaxed)
++}
++pub fn pending() -> bool {
++    CONTROL.request().revision != APPLIED_REVISION.load(Relaxed)
++}
++/// Called only by the recorder owner after closing files and stopping DMA.
++pub fn commit(request: aardwolf::audio_control::Request) {
++    CHANNELS.store(request.channels, Relaxed);
++    SAMPLE_RATE.store(request.rate, Relaxed);
++    APPLIED_REVISION.store(request.revision, Relaxed);
+ }
+ pub fn channels() -> u8 {
+     CHANNELS.load(Relaxed)
+@@ -34,11 +50,8 @@ pub fn scheduled() -> bool {
+     SCHEDULED.load(Relaxed)
+ }
+ pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
+-    let previous = ENABLED.swap(enabled, Relaxed);
+-    if previous != enabled {
+-        defmt::info!("L4 RPC audio enabled={}", enabled);
+-    }
+-    Ok(())
++    use raylar_audio_service::AudioControl;
++    (&CONTROL).set_enabled(enabled)
+ }
+ // Keep restoration scratch out of both the reader and configuration apply frames.
+ #[inline(never)]
+@@ -68,12 +81,17 @@ pub fn apply(sd: SdInput<'_>, journal: &mut Journal<L4Flash<'_>>) -> Option<Reco
+             },
+             Relaxed,
+         );
++        CONTROL.initialize(raylar_audio_service::startup::StartupAudio {
++            enabled: true,
++            sampling_rate_hz: sample_rate(),
++            channel_count: channels(),
++        });
+         defmt::info!("L4 BENCH override rate={} channels={} enabled=true configuration_preserved=true schedule_disabled=true", crate::SAMPLE_RATE, channels());
+         return None;
+     }
+     let (settings, report) =
+         configuration::apply(sd, journal, Capabilities::L4).expect("L4 configuration recovery");
+-    ENABLED.store(settings.audio.enabled, Relaxed);
++    CONTROL.initialize(settings.audio);
+     CHANNELS.store(settings.audio.channel_count, Relaxed);
+     SAMPLE_RATE.store(settings.audio.sampling_rate_hz, Relaxed);
+     SCHEDULED.store(
+@@ -125,10 +143,7 @@ pub async fn scheduler_task(schedule: Option<ScheduleView<'static>>) {
+         Some(aardwolf::outputs::test_schedule_view())
+     };
+     let settings = Settings::compiled();
+-    let audio = raylar_audio_service::FixedFormatAudio::new(
+-        raylar_audiosource::AudioFormat::new(sample_rate(), channels(), 1_000_000),
+-        set_enabled,
+-    );
++    let audio = &CONTROL;
+     let recording =
+         raylar_audio_recorder_service::rpc::FixedFormatRecording::new(settings.recording.format);
+     aardwolf::scheduler::run(
+diff --git a/apps/aardwolf/boards/l4/quad.rs b/apps/aardwolf/boards/l4/quad.rs
+index c079bba..8dd1119 100644
+--- a/apps/aardwolf/boards/l4/quad.rs
++++ b/apps/aardwolf/boards/l4/quad.rs
+@@ -2,8 +2,7 @@
+ use crate::{streams, AUDIO, AUDIO_CAPACITY};
+ use aardwolf::*;
+ use raylar_audio_recorder_service::{
+-    AudioRecorderConfig, CaptureParameters, ChannelRecorder, HexaphonicBuffers, HexaphonicConfig,
+-    ReferenceFormat,
++    AudioRecorderConfig, CaptureParameters, HexaphonicBuffers, HexaphonicConfig, ReferenceFormat,
+ };
+ use static_cell::ConstStaticCell;
+ static PCM: ConstStaticCell<[i32; SPATIAL_BLOCK * 4]> =
+@@ -13,15 +12,7 @@ static SPATIAL: ConstStaticCell<[u8; SPATIAL_ENCODE_BYTES]> =
+ static REFERENCE_PCM: ConstStaticCell<[i32; FLAC_BLOCK]> = ConstStaticCell::new([0; FLAC_BLOCK]);
+ static REFERENCE: ConstStaticCell<[u8; FLAC_ENCODE_BYTES]> =
+     ConstStaticCell::new([0; FLAC_ENCODE_BYTES]);
+-type Paired = aardwolf::recording::Session<
+-    'static,
+-    streams::Recording,
+-    raylar_audio_recorder_service::TimeMetadataSource<'static, 2, 2>,
+-    AUDIO_CAPACITY,
+-    1,
+-    4,
+->;
+-type Mono = raylar_audio_recorder_service::AudioRecorder<
++pub type Recorder = aardwolf::recording::RuntimeRecorder<
+     'static,
+     streams::Recording,
+     raylar_audio_recorder_service::TimeMetadataSource<'static, 2, 2>,
+@@ -29,54 +20,7 @@ type Mono = raylar_audio_recorder_service::AudioRecorder<
+     1,
+     FLAC_ENCODE_BYTES,
+     FLAC_BLOCK,
+-    raylar_audio_recorder_service::BorrowedBuffers<'static, FLAC_ENCODE_BYTES, FLAC_BLOCK>,
+ >;
+-pub enum Recorder {
+-    Mono(Mono),
+-    Quad(Paired),
+-}
+-type Error = raylar_audio_recorder_service::AudioRecorderError<streams::RecordError>;
+-impl Recorder {
+-    pub async fn start_at(&mut self, utc: raylar_time_service::UtcTimestamp) -> Result<(), Error> {
+-        match self {
+-            Self::Mono(r) => r.start_at(utc).await,
+-            Self::Quad(r) => r.start_at(utc).await,
+-        }
+-    }
+-    pub async fn stop(&mut self) -> Result<(), Error> {
+-        match self {
+-            Self::Mono(r) => r.stop().await,
+-            Self::Quad(r) => r.stop().await,
+-        }
+-    }
+-    pub async fn record_next_with_source_timeout(
+-        &mut self,
+-        timeout: embassy_time::Duration,
+-    ) -> Result<raylar_audio_recorder_service::RecorderProgress, Error> {
+-        match self {
+-            Self::Mono(r) => r.record_next_with_source_timeout(timeout).await,
+-            Self::Quad(r) => r.record_next_with_source_timeout(timeout).await,
+-        }
+-    }
+-    pub fn storage(&self) -> &streams::Recording {
+-        match self {
+-            Self::Mono(r) => r.storage(),
+-            Self::Quad(r) => r.storage(),
+-        }
+-    }
+-    pub fn storage_mut(&mut self) -> &mut streams::Recording {
+-        match self {
+-            Self::Mono(r) => r.storage_mut(),
+-            Self::Quad(r) => r.storage_mut(),
+-        }
+-    }
+-    pub fn take_gap(&mut self) -> Option<aardwolf::recording::Gap> {
+-        match self {
+-            Self::Mono(_) => None,
+-            Self::Quad(r) => r.take_gap(),
+-        }
+-    }
+-}
+ pub fn take_pcm() -> &'static mut [i32; SPATIAL_BLOCK * 4] {
+     PCM.take()
+ }
+@@ -93,51 +37,11 @@ pub fn startup_bytes(pcm: &mut [i32; SPATIAL_BLOCK * 4]) -> &mut [u8] {
+ // on the main task's stack during JSON parsing and journal recovery as well.
+ #[inline(never)]
+ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
+-    let hardware = super::configuration::hardware_profile();
+-    let flac = raylar_audio_recorder_service::FlacConfig {
+-        sample_rate_hz: hardware.sample_rate_hz,
+-        ..config::FLAC_CONFIG
+-    };
+-    if super::configuration::channels() == 1 {
+-        return Recorder::Mono(
+-            raylar_audio_recorder_service::AudioRecorder::new_flac_with_buffers(
+-                &AUDIO,
+-                streams::Recording::new(),
+-                streams::metadata(),
+-                AudioRecorderConfig {
+-                    recording_seconds: SEGMENT_SECONDS,
+-                    storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
+-                },
+-                flac,
+-                REFERENCE.take(),
+-                REFERENCE_PCM.take(),
+-            )
+-            .unwrap(),
+-        );
+-    }
+-    let recorder = ChannelRecorder::new(
++    Recorder::new(
+         &AUDIO,
+         streams::Recording::new(),
+         streams::metadata(),
+-        HexaphonicConfig {
+-            recorder: AudioRecorderConfig {
+-                recording_seconds: SEGMENT_SECONDS,
+-                storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
+-            },
+-            spatial: config::CRCL_CONFIG,
+-            reference: ReferenceFormat::Flac(flac),
+-            capture: CaptureParameters {
+-                pdm_clock_hz: caracal_evo::pcm::PDM_HZ,
+-                sinc_order: caracal_evo::pcm::SINC_ORDER as u8,
+-                decimation: hardware.fosr as u16,
+-                cic_scale: hardware.right_shift as u8,
+-                hpf_enabled: false,
+-                pcm_shift: 0,
+-                gain_tenths_db: 0,
+-                origin_ticks: None,
+-            },
+-            calibration_id: Some("Evo:PB12,PC7,PB6,PB10;rising"),
+-        },
++        config(),
+         HexaphonicBuffers {
+             pcm,
+             spatial_output: SPATIAL.take(),
+@@ -145,8 +49,34 @@ pub fn recorder(pcm: &'static mut [i32; SPATIAL_BLOCK * 4]) -> Recorder {
+             reference_output: REFERENCE.take(),
+         },
+     )
+-    .unwrap();
+-    Recorder::Quad(aardwolf::recording::Session::new(recorder).unwrap())
++    .unwrap()
++}
++
++pub fn config() -> HexaphonicConfig {
++    let hardware = super::configuration::hardware_profile();
++    let flac = raylar_audio_recorder_service::FlacConfig {
++        sample_rate_hz: hardware.sample_rate_hz,
++        ..config::FLAC_CONFIG
++    };
++    HexaphonicConfig {
++        recorder: AudioRecorderConfig {
++            recording_seconds: SEGMENT_SECONDS,
++            storage_layout: raylar_storage_service::StorageLayout::HourlyFolders,
++        },
++        spatial: config::CRCL_CONFIG,
++        reference: ReferenceFormat::Flac(flac),
++        capture: CaptureParameters {
++            pdm_clock_hz: caracal_evo::pcm::PDM_HZ,
++            sinc_order: caracal_evo::pcm::SINC_ORDER as u8,
++            decimation: hardware.fosr as u16,
++            cic_scale: hardware.right_shift as u8,
++            hpf_enabled: false,
++            pcm_shift: 0,
++            gain_tenths_db: 0,
++            origin_ticks: None,
++        },
++        calibration_id: Some("Evo:PB12,PC7,PB6,PB10;rising"),
++    }
+ }
+ 
+ /// RNG is supplied by the existing 48 MHz PLLSAI1 clock. Poll only at boot.
+diff --git a/apps/aardwolf/boards/l4/quad_audio.rs b/apps/aardwolf/boards/l4/quad_audio.rs
+index 977ee4e..d26cb43 100644
+--- a/apps/aardwolf/boards/l4/quad_audio.rs
++++ b/apps/aardwolf/boards/l4/quad_audio.rs
+@@ -33,6 +33,7 @@ pub fn spawner() -> embassy_executor::SendSpawner {
+     embassy_stm32::interrupt::TIM6_DAC.set_priority(Priority::P1);
+     EXECUTOR.start(embassy_stm32::interrupt::TIM6_DAC)
+ }
++pub static PAUSE: AtomicBool = AtomicBool::new(false);
+ pub static STOP: AtomicBool = AtomicBool::new(false);
+ pub static START: Signal<CriticalSectionRawMutex, Instant> = Signal::new();
+ pub static DONE: Signal<CriticalSectionRawMutex, ()> = Signal::new();
+@@ -102,236 +103,244 @@ pub async fn capture(
+     b: Peri<'static, peripherals::PC7>,
+     c: Peri<'static, peripherals::PB6>,
+     d: Peri<'static, peripherals::PB10>,
+-    dma0: Peri<'static, peripherals::DMA1_CH4>,
+-    dma1: Peri<'static, peripherals::DMA1_CH5>,
+-    dma2: Peri<'static, peripherals::DMA1_CH6>,
+-    dma3: Peri<'static, peripherals::DMA1_CH7>,
++    mut dma0: Peri<'static, peripherals::DMA1_CH4>,
++    mut dma1: Peri<'static, peripherals::DMA1_CH5>,
++    mut dma2: Peri<'static, peripherals::DMA1_CH6>,
++    mut dma3: Peri<'static, peripherals::DMA1_CH7>,
+ ) {
+-    let publish_at = START.wait().await.as_micros();
++    let mut publish_at = START.wait().await.as_micros();
+     let profile = crate::configuration::hardware_profile();
+-    let sample_rate = profile.sample_rate_hz;
+     let mut microphone = dfsdm::QuadDfsdm::new_with_profile(clock, a, b, c, d, profile);
+-    Timer::after_millis(100).await;
+     let [buf0, buf1, buf2, buf3] = unsafe { &mut *core::ptr::addr_of_mut!(DMA_WORDS) };
+     defmt::assert!(
+         (buf0.as_ptr() as usize) >= 0x20000000 && (buf3.as_ptr() as usize) + RING * 4 <= 0x20018000
+     );
+-    let mut r0 = unsafe {
+-        ReadableRingBuffer::new(
+-            dma::Channel::new(dma0, Irqs),
+-            0,
+-            dfsdm::filter_data_ptr(0),
+-            buf0,
+-            TransferOptions::default(),
+-        )
+-    };
+-    let mut r1 = unsafe {
+-        ReadableRingBuffer::new(
+-            dma::Channel::new(dma1, Irqs),
+-            0,
+-            dfsdm::filter_data_ptr(1),
+-            buf1,
+-            TransferOptions::default(),
+-        )
+-    };
+-    let mut r2 = unsafe {
+-        ReadableRingBuffer::new(
+-            dma::Channel::new(dma2, Irqs),
+-            0,
+-            dfsdm::filter_data_ptr(2),
+-            buf2,
+-            TransferOptions::default(),
+-        )
+-    };
+-    let mut r3 = unsafe {
+-        ReadableRingBuffer::new(
+-            dma::Channel::new(dma3, Irqs),
+-            0,
+-            dfsdm::filter_data_ptr(3),
+-            buf3,
+-            TransferOptions::default(),
+-        )
+-    };
+-    r0.set_alignment(HALF);
+-    r1.set_alignment(HALF);
+-    r2.set_alignment(HALF);
+-    r3.set_alignment(HALF);
+-    r0.start();
+-    r1.start();
+-    r2.start();
+-    r3.start();
+-    microphone.start();
+-    let mut process = [[0u32; HALF]; 4];
+-    let mut block = 0u32;
+-    let mut epoch = None;
+-    let mut timeline = aardwolf::capture::Timeline::new();
+-    let mut coalesced = 0;
+-    #[cfg(feature = "bench-glitches")]
+-    let mut injected = false;
+-    while !STOP.load(Relaxed) {
+-        #[cfg(feature = "bench-glitches")]
+-        if !injected && timeline.frames() >= 3 * u64::from(sample_rate) {
+-            injected = true;
+-            defmt::warn!("L4 GLITCH inject DMA consumer pause_ms=100");
+-            Timer::after_millis(100).await;
++    loop {
++        let profile = crate::configuration::hardware_profile();
++        let sample_rate = profile.sample_rate_hz;
++        microphone.configure_stopped(profile);
++        Timer::after_millis(100).await;
++        for n in &IRQ_COUNT {
++            n.store(0, Relaxed);
+         }
+-        let [a, b, c, d] = &mut process;
+-        let reads = embassy_futures::join::join4(
+-            r0.read_exact(a),
+-            r1.read_exact(b),
+-            r2.read_exact(c),
+-            r3.read_exact(d),
+-        );
+-        let result = with_timeout(Duration::from_secs(1), reads).await;
+-        let ok = if let Ok((Ok(a), Ok(b), Ok(c), Ok(d))) = result {
+-            MAX_DMA_BACKLOG.fetch_max(a.max(b).max(c).max(d) as u32, Relaxed);
+-            true
+-        } else {
+-            defmt::warn!("L4 QUAD DMA read result={:?}", result);
+-            false
++        let mut r0 = unsafe {
++            ReadableRingBuffer::new(
++                dma::Channel::new(dma0.reborrow(), Irqs),
++                0,
++                dfsdm::filter_data_ptr(0),
++                &mut *buf0,
++                TransferOptions::default(),
++            )
+         };
+-        block = block.wrapping_add(1);
+-        if DMA_ERRORS.load(Relaxed) != 0 || result.is_err() {
+-            defmt::error!("L4 QUAD DMA deadline block={} irqs={}/{}/{}/{} errors={} poll_us={} codec_us={} append_us={}",block,IRQ_COUNT[0].load(Relaxed),IRQ_COUNT[1].load(Relaxed),IRQ_COUNT[2].load(Relaxed),IRQ_COUNT[3].load(Relaxed),DMA_ERRORS.load(Relaxed),crate::diagnostics::MAX_POLL_US.load(Relaxed),crate::MAX_CODEC_US.load(Relaxed),crate::streams::MAX_APPEND_US.load(Relaxed));
+-            DMA_ERRORS.fetch_add(1, Relaxed);
+-            crate::fault::latch(crate::fault::Fault::Audio);
+-            break;
+-        }
+-        if !ok
+-            || COALESCED_IRQS.load(Relaxed) != coalesced
+-            || IRQ_COUNT
+-                .iter()
+-                .any(|n| n.load(Relaxed).wrapping_sub(block) > 1)
+-        {
+-            let Some(first_irq) = epoch else {
++        let mut r1 = unsafe {
++            ReadableRingBuffer::new(
++                dma::Channel::new(dma1.reborrow(), Irqs),
++                0,
++                dfsdm::filter_data_ptr(1),
++                &mut *buf1,
++                TransferOptions::default(),
++            )
++        };
++        let mut r2 = unsafe {
++            ReadableRingBuffer::new(
++                dma::Channel::new(dma2.reborrow(), Irqs),
++                0,
++                dfsdm::filter_data_ptr(2),
++                &mut *buf2,
++                TransferOptions::default(),
++            )
++        };
++        let mut r3 = unsafe {
++            ReadableRingBuffer::new(
++                dma::Channel::new(dma3.reborrow(), Irqs),
++                0,
++                dfsdm::filter_data_ptr(3),
++                &mut *buf3,
++                TransferOptions::default(),
++            )
++        };
++        r0.set_alignment(HALF);
++        r1.set_alignment(HALF);
++        r2.set_alignment(HALF);
++        r3.set_alignment(HALF);
++        r0.start();
++        r1.start();
++        r2.start();
++        r3.start();
++        microphone.start();
++        let mut process = [[0u32; HALF]; 4];
++        let mut block = 0u32;
++        let mut epoch = None;
++        let mut timeline = aardwolf::capture::Timeline::new();
++        let mut coalesced = COALESCED_IRQS.load(Relaxed);
++        #[cfg(feature = "bench-glitches")]
++        let mut injected = false;
++        while !STOP.load(Relaxed) && !PAUSE.load(Relaxed) {
++            #[cfg(feature = "bench-glitches")]
++            if !injected && timeline.frames() >= 3 * u64::from(sample_rate) {
++                injected = true;
++                defmt::warn!("L4 GLITCH inject DMA consumer pause_ms=100");
++                Timer::after_millis(100).await;
++            }
++            let [a, b, c, d] = &mut process;
++            let reads = embassy_futures::join::join4(
++                r0.read_exact(a),
++                r1.read_exact(b),
++                r2.read_exact(c),
++                r3.read_exact(d),
++            );
++            let result = with_timeout(Duration::from_secs(1), reads).await;
++            let ok = if let Ok((Ok(a), Ok(b), Ok(c), Ok(d))) = result {
++                MAX_DMA_BACKLOG.fetch_max(a.max(b).max(c).max(d) as u32, Relaxed);
++                true
++            } else {
++                defmt::warn!("L4 QUAD DMA read result={:?}", result);
++                false
++            };
++            block = block.wrapping_add(1);
++            if DMA_ERRORS.load(Relaxed) != 0 || result.is_err() {
++                defmt::error!("L4 QUAD DMA deadline block={} irqs={}/{}/{}/{} errors={} poll_us={} codec_us={} append_us={}",block,IRQ_COUNT[0].load(Relaxed),IRQ_COUNT[1].load(Relaxed),IRQ_COUNT[2].load(Relaxed),IRQ_COUNT[3].load(Relaxed),DMA_ERRORS.load(Relaxed),crate::diagnostics::MAX_POLL_US.load(Relaxed),crate::MAX_CODEC_US.load(Relaxed),crate::streams::MAX_APPEND_US.load(Relaxed));
++                DMA_ERRORS.fetch_add(1, Relaxed);
+                 crate::fault::latch(crate::fault::Fault::Audio);
+                 break;
+-            };
+-            let deadline = Instant::now() + Duration::from_secs(1);
+-            loop {
+-                let joined = cortex_m::interrupt::free(|_| {
+-                    let remaining =
+-                        core::array::from_fn(|i| pac::DMA1.ch(3 + i).ndtr().read().ndt() as usize);
+-                    let completed = aardwolf::audio_recovery::rejoin_bank(
+-                        first_irq,
+-                        Instant::now().as_micros(),
+-                        remaining,
+-                        HALF,
+-                        sample_rate,
+-                    )?;
+-                    r0.clear();
+-                    r1.clear();
+-                    r2.clear();
+-                    r3.clear();
+-                    // Pending flags belong to discarded banks, not the new epoch.
+-                    pac::DMA1.ifcr().write(|w| {
+-                        for ch in 3..7 {
+-                            w.set_htif(ch, true);
+-                            w.set_tcif(ch, true);
++            }
++            if !ok
++                || COALESCED_IRQS.load(Relaxed) != coalesced
++                || IRQ_COUNT
++                    .iter()
++                    .any(|n| n.load(Relaxed).wrapping_sub(block) > 1)
++            {
++                let Some(first_irq) = epoch else {
++                    crate::fault::latch(crate::fault::Fault::Audio);
++                    break;
++                };
++                let deadline = Instant::now() + Duration::from_secs(1);
++                loop {
++                    let joined = cortex_m::interrupt::free(|_| {
++                        let remaining = core::array::from_fn(|i| {
++                            pac::DMA1.ch(3 + i).ndtr().read().ndt() as usize
++                        });
++                        let completed = aardwolf::audio_recovery::rejoin_bank(
++                            first_irq,
++                            Instant::now().as_micros(),
++                            remaining,
++                            HALF,
++                            sample_rate,
++                        )?;
++                        r0.clear();
++                        r1.clear();
++                        r2.clear();
++                        r3.clear();
++                        // Pending flags belong to discarded banks, not the new epoch.
++                        pac::DMA1.ifcr().write(|w| {
++                            for ch in 3..7 {
++                                w.set_htif(ch, true);
++                                w.set_tcif(ch, true);
++                            }
++                        });
++                        for n in &IRQ_COUNT {
++                            n.store(completed, Relaxed);
+                         }
++                        coalesced = COALESCED_IRQS.load(Relaxed);
++                        Some(completed)
+                     });
+-                    for n in &IRQ_COUNT {
+-                        n.store(completed, Relaxed);
++                    if let Some(completed) = joined {
++                        // clear() skips the partial bank; the next read is the bank
++                        // after it. All four lanes rejoin at the same DMA boundary.
++                        block = completed + 1;
++                        DMA_RECOVERIES.fetch_add(1, Relaxed);
++                        defmt::warn!(
++                            "L4 QUAD DMA recovered next_bank={} previous_published_frames={}",
++                            block + 1,
++                            timeline.frames()
++                        );
++                        break;
+                     }
+-                    coalesced = COALESCED_IRQS.load(Relaxed);
+-                    Some(completed)
+-                });
+-                if let Some(completed) = joined {
+-                    // clear() skips the partial bank; the next read is the bank
+-                    // after it. All four lanes rejoin at the same DMA boundary.
+-                    block = completed + 1;
+-                    DMA_RECOVERIES.fetch_add(1, Relaxed);
+-                    defmt::warn!(
+-                        "L4 QUAD DMA recovered next_bank={} previous_published_frames={}",
+-                        block + 1,
+-                        timeline.frames()
+-                    );
+-                    break;
++                    if Instant::now() >= deadline {
++                        crate::fault::latch(crate::fault::Fault::Audio);
++                        break;
++                    }
++                    Timer::after_micros(250).await;
+                 }
+-                if Instant::now() >= deadline {
+-                    crate::fault::latch(crate::fault::Fault::Audio);
++                if crate::fault::active() {
+                     break;
+                 }
+-                Timer::after_micros(250).await;
++                continue;
+             }
+-            if crate::fault::active() {
+-                break;
++            let begun = Instant::now();
++            #[cfg(feature = "bench-l4-profile")]
++            let _capture_profile =
++                raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
++            for filter in 0..4 {
++                defmt::assert!(
++                    dfsdm::read(dfsdm::FLT_ISR + filter * 0x80) & ((1 << 3) | (1 << 2) | (1 << 17))
++                        == 0,
++                    "L4 QUAD DFSDM status"
++                );
+             }
+-            continue;
+-        }
+-        let begun = Instant::now();
+-        #[cfg(feature = "bench-l4-profile")]
+-        let _capture_profile =
+-            raylar_stage_profiling::Span::new(raylar_stage_profiling::Stage::CapturePublish);
+-        for filter in 0..4 {
++            let now = Instant::now().as_micros();
++            let irq_stamp = now
++                - (now as u32).wrapping_sub(IRQ_TIME_LO[(block as usize - 1) % 2].load(Relaxed))
++                    as u64;
++            // TIM5 and DFSDM share the 80 MHz PLL: each bank spans an exact
++            // integer number of local microseconds. Timestamp by sample count after establishing
++            // the epoch, so a brief critical section cannot jitter the PCM clock.
++            // Actual loss is checked by HAL overwrite checks, flags and bank counts.
++            let first_stamp = *epoch.get_or_insert(irq_stamp);
++            let stamp = first_stamp
++                + (u64::from(block) - 1) * HALF as u64 * 1_000_000 / u64::from(sample_rate);
++            let jitter = irq_stamp.abs_diff(stamp);
++            MAX_IRQ_JITTER_US.fetch_max(jitter as u32, Relaxed);
+             defmt::assert!(
+-                dfsdm::read(dfsdm::FLT_ISR + filter * 0x80) & ((1 << 3) | (1 << 2) | (1 << 17))
+-                    == 0,
+-                "L4 QUAD DFSDM status"
++                jitter < HALF as u64 * 1_000_000 / u64::from(sample_rate),
++                "L4 QUAD sample clock epoch changed"
+             );
+-        }
+-        let now = Instant::now().as_micros();
+-        let irq_stamp = now
+-            - (now as u32).wrapping_sub(IRQ_TIME_LO[(block as usize - 1) % 2].load(Relaxed)) as u64;
+-        // TIM5 and DFSDM share the 80 MHz PLL: each bank spans an exact
+-        // integer number of local microseconds. Timestamp by sample count after establishing
+-        // the epoch, so a brief critical section cannot jitter the PCM clock.
+-        // Actual loss is checked by HAL overwrite checks, flags and bank counts.
+-        let first_stamp = *epoch.get_or_insert(irq_stamp);
+-        let stamp =
+-            first_stamp + (u64::from(block) - 1) * HALF as u64 * 1_000_000 / u64::from(sample_rate);
+-        let jitter = irq_stamp.abs_diff(stamp);
+-        MAX_IRQ_JITTER_US.fetch_max(jitter as u32, Relaxed);
+-        defmt::assert!(
+-            jitter < HALF as u64 * 1_000_000 / u64::from(sample_rate),
+-            "L4 QUAD sample clock epoch changed"
+-        );
+-        if block > WARMUP_BLOCKS * 512 / HALF as u32 {
+-            let first = stamp - (HALF as u64 - 1) * 1_000_000 / u64::from(sample_rate);
+-            let offset = publish_at
+-                .saturating_sub(first)
+-                .saturating_mul(u64::from(sample_rate))
+-                .div_ceil(1_000_000)
+-                .min(HALF as u64) as usize;
+-            if offset == HALF {
+-                continue;
+-            }
+-            if PUBLISHED_BLOCKS.load(Relaxed) == 0 {
+-                #[cfg(feature = "bench-l4-minute")]
+-                {
+-                    crate::streams::SD_WRITES_AT_START
+-                        .store(crate::sd::WRITES.load(Relaxed), Relaxed);
+-                    crate::streams::SD_WRITE_BLOCKS_AT_START
+-                        .store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
+-                }
+-                #[cfg(feature = "bench-l4-profile")]
+-                {
+-                    raylar_stage_profiling::reset();
+-                    raylar_stage_profiling::set_running(true);
++            if block > WARMUP_BLOCKS * 512 / HALF as u32 {
++                let first = stamp - (HALF as u64 - 1) * 1_000_000 / u64::from(sample_rate);
++                let offset = publish_at
++                    .saturating_sub(first)
++                    .saturating_mul(u64::from(sample_rate))
++                    .div_ceil(1_000_000)
++                    .min(HALF as u64) as usize;
++                if offset == HALF {
++                    continue;
+                 }
+-                crate::diagnostics::reset_poll_peak();
+-                defmt::info!(
+-                    "L4 QUAD first PCM ticks={} channels=4 order=PB12,PC7,PB6,PB10",
+-                    first + offset as u64 * 1_000_000 / u64::from(sample_rate)
+-                );
+-            }
+-            let channels = AUDIO.format().channels as usize;
+-            let samples = (HALF - offset) * channels;
+-            let packet_first = first + offset as u64 * 1_000_000 / u64::from(sample_rate);
+-            // A recorder call can copy PCM, then spend tens of milliseconds
+-            // finishing/writing it before returning its progress. Use the
+-            // actual reader cursor, not the count of completed recorder calls.
+-            let lag = AUDIO.maximum_reader_backlog() as u32 + samples as u32;
+-            if crate::ARMED.load(Relaxed) {
+-                crate::MAX_BACKLOG.fetch_max(lag.min(crate::AUDIO_CAPACITY as u32), Relaxed);
+-            }
+-            if block % (60 * sample_rate / HALF as u32) == 0 {
+-                for (lane, words) in process.iter().enumerate() {
+-                    let mut stats = Stats::default();
+-                    for word in &words[offset..] {
+-                        stats.add(*word);
++                if PUBLISHED_BLOCKS.load(Relaxed) == 0 {
++                    #[cfg(feature = "bench-l4-minute")]
++                    {
++                        crate::streams::SD_WRITES_AT_START
++                            .store(crate::sd::WRITES.load(Relaxed), Relaxed);
++                        crate::streams::SD_WRITE_BLOCKS_AT_START
++                            .store(crate::sd::WRITE_BLOCKS.load(Relaxed), Relaxed);
++                    }
++                    #[cfg(feature = "bench-l4-profile")]
++                    {
++                        raylar_stage_profiling::reset();
++                        raylar_stage_profiling::set_running(true);
+                     }
++                    crate::diagnostics::reset_poll_peak();
+                     defmt::info!(
++                        "L4 QUAD first PCM ticks={} channels=4 order=PB12,PC7,PB6,PB10",
++                        first + offset as u64 * 1_000_000 / u64::from(sample_rate)
++                    );
++                }
++                let channels = AUDIO.format().channels as usize;
++                let samples = (HALF - offset) * channels;
++                let packet_first = first + offset as u64 * 1_000_000 / u64::from(sample_rate);
++                // A recorder call can copy PCM, then spend tens of milliseconds
++                // finishing/writing it before returning its progress. Use the
++                // actual reader cursor, not the count of completed recorder calls.
++                let lag = AUDIO.maximum_reader_backlog() as u32 + samples as u32;
++                if crate::ARMED.load(Relaxed) {
++                    crate::MAX_BACKLOG.fetch_max(lag.min(crate::AUDIO_CAPACITY as u32), Relaxed);
++                }
++                if block % (60 * sample_rate / HALF as u32) == 0 {
++                    for (lane, words) in process.iter().enumerate() {
++                        let mut stats = Stats::default();
++                        for word in &words[offset..] {
++                            stats.add(*word);
++                        }
++                        defmt::info!(
+                         "L4 QUAD PCM lane={} samples={} min={} max={} hash={:08x} bad_metadata={}",
+                         lane,
+                         stats.count,
+@@ -340,40 +349,46 @@ pub async fn capture(
+                         caracal_evo::pcm::hash_words(words),
+                         stats.bad_metadata
+                     );
+-                    defmt::assert!(stats.bad_metadata == 0 && stats.max - stats.min > 32);
++                        defmt::assert!(stats.bad_metadata == 0 && stats.max - stats.min > 32);
++                    }
+                 }
+-            }
+-            #[cfg(all(feature = "bench-codec", not(feature = "bench-l4-minute")))]
+-            crate::quad_fixture::pcm(&process, offset);
+-            let publication = timeline
+-                .publish(&AUDIO, samples, packet_first, |i| {
+-                    pcm24(process[i % channels][offset + i / channels])
+-                })
+-                .unwrap();
+-            if publication.missing_frames != 0 {
+-                DMA_SILENCE_FRAMES.fetch_add(publication.missing_frames as u32, Relaxed);
+-                PUBLISHED_SAMPLES
+-                    .fetch_add(publication.missing_frames as u32 * channels as u32, Relaxed);
+-                crate::streams::log(format_args!(
++                #[cfg(all(feature = "bench-codec", not(feature = "bench-l4-minute")))]
++                crate::quad_fixture::pcm(&process, offset);
++                let publication = timeline
++                    .publish(&AUDIO, samples, packet_first, |i| {
++                        pcm24(process[i % channels][offset + i / channels])
++                    })
++                    .unwrap();
++                if publication.missing_frames != 0 {
++                    DMA_SILENCE_FRAMES.fetch_add(publication.missing_frames as u32, Relaxed);
++                    PUBLISHED_SAMPLES
++                        .fetch_add(publication.missing_frames as u32 * channels as u32, Relaxed);
++                    crate::streams::log(format_args!(
+                     "audio_gap reason=dma first_source_frame={} frames={} fill=zero_all_channels",
+                     publication.first_frame - publication.missing_frames,
+                     publication.missing_frames
+                 ));
+-                defmt::warn!(
+-                    "L4 QUAD DMA silence first_frame={} frames={}",
+-                    publication.first_frame - publication.missing_frames,
+-                    publication.missing_frames
+-                );
++                    defmt::warn!(
++                        "L4 QUAD DMA silence first_frame={} frames={}",
++                        publication.first_frame - publication.missing_frames,
++                        publication.missing_frames
++                    );
++                }
++                PUBLISHED_BLOCKS.fetch_add(1, Relaxed);
++                PUBLISHED_SAMPLES.fetch_add(samples as u32, Relaxed);
+             }
+-            PUBLISHED_BLOCKS.fetch_add(1, Relaxed);
+-            PUBLISHED_SAMPLES.fetch_add(samples as u32, Relaxed);
++            MAX_COPY_US.fetch_max((Instant::now() - begun).as_micros() as u32, Relaxed);
+         }
+-        MAX_COPY_US.fetch_max((Instant::now() - begun).as_micros() as u32, Relaxed);
+-    }
+-    microphone.stop();
+-    drop((r0, r1, r2, r3));
+-    for channel in 3..7 {
+-        defmt::assert!(!pac::DMA1.ch(channel).cr().read().en());
++        microphone.stop();
++        drop((r0, r1, r2, r3));
++        for channel in 3..7 {
++            defmt::assert!(!pac::DMA1.ch(channel).cr().read().en());
++        }
++        DONE.signal(());
++        if STOP.load(Relaxed) || crate::fault::active() {
++            break;
++        }
++        // Leave both conversions and microphone clocks off throughout pauses.
++        publish_at = START.wait().await.as_micros();
+     }
+-    DONE.signal(());
+ }
+diff --git a/apps/aardwolf/boards/l4/quad_stream.rs b/apps/aardwolf/boards/l4/quad_stream.rs
+index 530aab1..4a09436 100644
+--- a/apps/aardwolf/boards/l4/quad_stream.rs
++++ b/apps/aardwolf/boards/l4/quad_stream.rs
+@@ -48,6 +48,17 @@ impl Recording {
+         self.admitted = true;
+         Ok(())
+     }
++    /// A schedule may change while file preparation is awaiting SD I/O, before
++    /// the recorder has claimed these handles or written any PCM/header.
++    pub async fn finish_prepared(&mut self) -> Result<(), RecordError> {
++        for lane in 0..2 {
++            if let Some(active) = self.active[lane].filter(|active| active.prepared) {
++                self.finish_audio(active.handle).await?;
++            }
++        }
++        self.admitted = false;
++        Ok(())
++    }
+     pub async fn prepare_at(&mut self, utc: UtcTimestamp) -> Result<(), RecordError> {
+         if !self.admitted {
+             self.admit_audio_bytes(crate::configuration::audio_file_bytes())
+diff --git a/apps/aardwolf/boards/l4/ui.rs b/apps/aardwolf/boards/l4/ui.rs
+index a0a55f0..2fdbdbd 100644
+--- a/apps/aardwolf/boards/l4/ui.rs
++++ b/apps/aardwolf/boards/l4/ui.rs
+@@ -21,17 +21,45 @@ pub async fn task(
+     let mut previous = (u32::MAX, 0);
+     let mut requested_tone = (0, boot);
+     let mut previous_blue = None;
++    let mut removal_window = None;
++    let mut removal_tone_until = boot;
+     #[cfg(feature = "bench-sd-detect-bypass")]
+     defmt::warn!(
+         "SCHEDULER BENCH card-detect bypass enabled raw_high={}",
+         detect.is_high()
+     );
+     loop {
+-        if card.removed(detect.is_high()) && !cfg!(feature = "bench-sd-detect-bypass") {
++        if !aardwolf::safe_removal::REMOVAL.is_ready()
++            && card.removed(detect.is_high())
++            && !cfg!(feature = "bench-sd-detect-bypass")
++        {
+             fault::latch(fault::Fault::SdRemoved);
+         }
+         let now = Instant::now();
+         let failed = fault::active();
++        if aardwolf::safe_removal::REMOVAL.is_ready() && !failed {
++            let window = removal_window.get_or_insert_with(|| {
++                removal_tone_until = now + embassy_time::Duration::from_millis(200);
++                aardwolf::safe_removal::ReadyWindow::new(now.as_millis())
++            });
++            red.set_high();
++            let level = if window.flash_on(now.as_millis()) {
++                Level::Low
++            } else {
++                Level::High
++            };
++            blue.set_level(level);
++            green.set_level(level);
++            buzzer.set(
++                if now < removal_tone_until { 1600 } else { 0 },
++                sound::STARTUP_VOLUME,
++            );
++            if window.restart(now.as_millis(), detect.is_high()) {
++                cortex_m::peripheral::SCB::sys_reset();
++            }
++            Timer::after_millis(10).await;
++            continue;
++        }
+         if !failed {
+             red.set_high();
+         }
+diff --git a/apps/aardwolf/boards/u5/audio.rs b/apps/aardwolf/boards/u5/audio.rs
+index d37f2f7..4ac5780 100644
+--- a/apps/aardwolf/boards/u5/audio.rs
++++ b/apps/aardwolf/boards/u5/audio.rs
+@@ -13,7 +13,6 @@ use raylar_audio_service::QualityProfile;
+ use raylar_audiosource::{AudioFormat, AudioSource};
+ use raylar_board_v1p0::{PdmMicArray, PdmMicDma};
+ use raylar_drivers::mic_array::stm32::{DmaChannels, Pins, Stm32MicrophoneDriver};
+-use raylar_drivers::mic_array::stm32::{MonoPins, Stm32MonoMicrophoneDriver};
+ use raylar_drivers::mic_array::{MicrophoneMode, MicrophoneResources};
+ use raylar_drivers::storage::StorageError;
+ use raylar_logging_service::{
+@@ -38,11 +37,18 @@ static SPATIAL_PCM: ConstStaticCell<[i32; crate::config::CRCL_BLOCK_FRAMES * 6]>
+     ConstStaticCell::new([0; crate::config::CRCL_BLOCK_FRAMES * 6]);
+ static SPATIAL_OUTPUT: ConstStaticCell<[u8; crate::config::CRCL_CONFIG.workspace_capacity()]> =
+     ConstStaticCell::new([0; crate::config::CRCL_CONFIG.workspace_capacity()]);
++pub static CONTROL: aardwolf::audio_control::ScheduledAudio =
++    aardwolf::audio_control::ScheduledAudio::new(
++        aardwolf::configuration::Capabilities::U5,
++        crate::config::FLAC_CONFIG.sample_rate_hz,
++        crate::config::AUDIO_CHANNELS,
++    );
++static APPLIED_REVISION: AtomicU32 = AtomicU32::new(0);
+ fn profile() -> QualityProfile {
+-    let settings = super::configuration::settings().audio;
++    let format = AUDIO.format();
+     QualityProfile::new(
+-        settings.sampling_rate_hz,
+-        if settings.channel_count == 1 {
++        format.sample_rate_hz,
++        if format.channels == 1 {
+             MicrophoneMode::Mono
+         } else {
+             MicrophoneMode::Hexaphonic
+@@ -57,15 +63,11 @@ static AUDIO: AudioSource<CAPACITY, 2> = AudioSource::new(AudioFormat::new(
+     1_000_000,
+ ));
+ static RECORDING: AtomicBool = AtomicBool::new(false);
+-static ENABLED: AtomicBool = AtomicBool::new(false);
+ 
+ /// Live RPC adapter. The capture owner still enforces power/storage policy.
+ pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
+-    ENABLED.store(enabled, Ordering::Relaxed);
+-    MICROPHONES.set_enabled(
+-        enabled && capture_allowed() && ACTIVITY.try_get().unwrap_or_default().active(),
+-    );
+-    Ok(())
++    use raylar_audio_service::AudioControl;
++    (&CONTROL).set_enabled(enabled)
+ }
+ pub fn recording_active() -> bool {
+     RECORDING.load(Ordering::Relaxed)
+@@ -89,7 +91,9 @@ pub fn recording_warning() -> bool {
+                 > 5_000)
+ }
+ pub fn capture_allowed() -> bool {
+-    ENABLED.load(Ordering::Relaxed)
++    !aardwolf::safe_removal::REMOVAL.requested()
++        && CONTROL.request().enabled
++        && CONTROL.request().revision == APPLIED_REVISION.load(Ordering::Relaxed)
+         && STORAGE_FLAGS.load(Ordering::Relaxed)
+             & (raylar_radio_service::heartbeat_v4::STORAGE_FULL
+                 | raylar_radio_service::heartbeat_v4::STORAGE_UNAVAILABLE
+@@ -107,10 +111,11 @@ pub fn start(
+     log: Log,
+ ) {
+     let settings = super::configuration::settings().audio;
+-    ENABLED.store(settings.enabled, Ordering::Relaxed);
++    CONTROL.initialize(settings);
+     if !settings.enabled && !super::configuration::schedule_enabled() {
+         return;
+     }
++    aardwolf::safe_removal::REMOVAL.audio_started();
+     AUDIO
+         .reconfigure_stopped(AudioFormat::new(
+             settings.sampling_rate_hz,
+@@ -118,11 +123,7 @@ pub fn start(
+             1_000_000,
+         ))
+         .expect("no readers before audio startup");
+-    if settings.channel_count == 1 {
+-        start_mono(spawner, mic, storage, node, boot, log);
+-    } else {
+-        start_array(spawner, mic, storage, node, boot, log);
+-    }
++    start_array(spawner, mic, storage, node, boot, log);
+ }
+ 
+ fn storage_is_full<E>(error: &AudioRecorderError<StorageServiceError<StorageError<E>>>) -> bool {
+@@ -133,32 +134,6 @@ fn storage_is_full<E>(error: &AudioRecorderError<StorageServiceError<StorageErro
+     )
+ }
+ 
+-fn start_mono(
+-    spawner: Spawner,
+-    mic: PdmMicArray<'static>,
+-    storage: &'static SharedStorage,
+-    node: u32,
+-    boot: u16,
+-    log: Log,
+-) {
+-    let PdmMicArray {
+-        cck0,
+-        sd0,
+-        dma: PdmMicDma { ch0, .. },
+-        ..
+-    } = mic;
+-    let driver = unwrap!(Stm32MonoMicrophoneDriver::new(
+-        MonoPins { cck0, sd0 },
+-        embassy_stm32::dma::Channel::new(ch0, crate::MicIrqs),
+-        &MICROPHONES,
+-        profile().capture
+-    ));
+-    MICROPHONES.set_enabled(ACTIVITY.try_get().unwrap_or_default().active() && capture_allowed());
+-    spawner.spawn(unwrap!(capture_task(driver)));
+-    spawner.spawn(unwrap!(forward_task(log)));
+-    spawner.spawn(unwrap!(recorder_task(storage, node, boot, log)));
+-}
+-
+ fn start_array(
+     spawner: Spawner,
+     mic: PdmMicArray<'static>,
+@@ -216,22 +191,28 @@ async fn capture_array_task(driver: Stm32MicrophoneDriver<'static, DMA_SAMPLES>)
+     driver.run().await
+ }
+ 
+-#[embassy_executor::task]
+-async fn capture_task(driver: Stm32MonoMicrophoneDriver<'static, DMA_SAMPLES>) -> ! {
+-    driver.run().await
+-}
+-
+ #[embassy_executor::task]
+ async fn forward_task(log: Log) -> ! {
+-    let profile = profile();
+-    let channel_count = super::configuration::settings().audio.channel_count as usize;
+     let mut frames = unwrap!(MICROPHONES.frame_receiver());
+     let mut previous = 0u64;
+     let mut previous_origin = 0u64;
+     let mut previous_fault = 0u32;
+     let mut timeline = aardwolf::capture::Timeline::new();
++    let mut revision = APPLIED_REVISION.load(Ordering::Relaxed);
+     loop {
+         let state = frames.changed().await;
++        let applied = APPLIED_REVISION.load(Ordering::Relaxed);
++        if revision != applied {
++            revision = applied;
++            previous = 0;
++            previous_origin = 0;
++            timeline.reset();
++        }
++        // A queued transition does not change the current epoch. Keep feeding
++        // the in-flight encoder block until its owner can close storage and
++        // stop DMA; the applied revision above resets the subsequent epoch.
++        let profile = profile();
++        let channel_count = AUDIO.format().channels as usize;
+         let fault = MICROPHONES.capture_fault();
+         if fault.count != previous_fault {
+             previous_fault = fault.count;
+@@ -345,12 +326,66 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
+         .with_boot_id(u32::from(boot))
+         .with_firmware_hash(env!("COMMON_FIRMWARE_ID"))
+         .with_location_source(location_e7);
+-    let mut recorder = recorder::RuntimeRecorder::new(storage, node, metadata);
++    let mut recorder = recorder::new(storage, node, metadata);
+     let mut activity = unwrap!(ACTIVITY.receiver());
+     loop {
++        if aardwolf::safe_removal::REMOVAL.requested() {
++            if STORAGE_FLAGS.load(Ordering::Relaxed) & raylar_radio_service::heartbeat_v4::AUDIO_FAULT != 0 {
++                common::pending_forever().await;
++            }
++            // This is reached only after the active session's stop below.
++            // stop is also safe when the recorder has never opened a file.
++            if recorder.stop().await.is_err() {
++                STORAGE_FLAGS.fetch_or(raylar_radio_service::heartbeat_v4::AUDIO_FAULT, Ordering::Relaxed);
++                common::pending_forever().await;
++            }
++            MICROPHONES.set_enabled(false);
++            while !MICROPHONES.is_stopped() {
++                Timer::after_millis(1).await;
++            }
++            aardwolf::safe_removal::REMOVAL.audio_closed();
++            common::pending_forever().await;
++        }
++        // A failed close/start leaves the existing fault policy in charge.
++        // Never rebuild a recorder whose storage finalization did not succeed.
++        if STORAGE_FLAGS.load(Ordering::Relaxed) & raylar_radio_service::heartbeat_v4::AUDIO_FAULT
++            != 0
++        {
++            MICROPHONES.set_enabled(false);
++            Timer::after_millis(250).await;
++            continue;
++        }
++        let request = CONTROL.request();
++        if request.revision != APPLIED_REVISION.load(Ordering::Relaxed) {
++            // The schedule only queues requests. The owner finishes storage
++            // operations, then waits for DMA to acknowledge stop before touching
++            // the ring or rebuilding readers/codecs with the shared workspaces.
++            MICROPHONES.set_enabled(false);
++            while !MICROPHONES.is_stopped() {
++                Timer::after_millis(1).await;
++            }
++            let request = CONTROL.request();
++            if !CONTROL.runnable(request) {
++                Timer::after_millis(50).await;
++                continue;
++            }
++            let format = request.format();
++            unwrap!(recorder.reconfigure_stopped(format, recorder::config(format)));
++            unwrap!(MICROPHONES.configure_array_stopped(profile().capture));
++            APPLIED_REVISION.store(request.revision, Ordering::Relaxed);
++            let _ = log_info!(
++                log,
++                "audio reconfigured rate={} channels={} revision={} enabled={} new_file=true",
++                request.rate,
++                request.channels,
++                request.revision,
++                request.enabled
++            );
++        }
+         if !ACTIVITY.try_get().unwrap_or_default().active() {
+             RECORDING.store(false, Ordering::Relaxed);
+-            activity.changed().await;
++            // Also wake for the physical safe-removal request while inactive.
++            let _ = embassy_futures::select::select(activity.changed(), Timer::after_millis(20)).await;
+             continue;
+         }
+         if !capture_allowed() {
+@@ -358,6 +393,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
+             Timer::after_millis(250).await;
+             continue;
+         }
++        MICROPHONES.set_enabled(true);
+         let time = common::TIME_RESOURCES.time_state();
+         let Ok(now) = time.system_to_utc_holdover(Instant::now()) else {
+             Timer::after_secs(1).await;
+@@ -374,7 +410,9 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
+             Timer::after_secs(1).await;
+             continue;
+         };
+-        Timer::at(start).await;
++        while Instant::now() < start && !aardwolf::safe_removal::REMOVAL.requested() {
++            Timer::at(start.min(Instant::now() + Duration::from_millis(20))).await;
++        }
+         if !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed() {
+             continue;
+         }
+@@ -423,7 +461,11 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
+                     }
+                 }
+                 Err(error) => {
+-                    AUDIO_WARNING.store(true, Ordering::Relaxed);
++                    let recovering =
++                        !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed();
++                    if !(recovering && matches!(error, AudioRecorderError::SourceTimeout)) {
++                        AUDIO_WARNING.store(true, Ordering::Relaxed);
++                    }
+                     if let AudioRecorderError::Discontinuity { dropped_samples } = error {
+                         AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
+                         AUDIO_LOSSES.fetch_add(
+@@ -437,10 +479,8 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
+                         );
+                         break;
+                     }
+-                    let recovering =
+-                        !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed();
+                     if recovering && matches!(error, AudioRecorderError::SourceTimeout) {
+-                        let _ = log_info!(log, "audio source wait ended during energy recovery");
++                        let _ = log_info!(log, "audio source wait ended during capture pause");
+                     } else {
+                         let _ = log_error!(log, "audio write failed error={:?}", error);
+                     }
+diff --git a/apps/aardwolf/boards/u5/audio/health.rs b/apps/aardwolf/boards/u5/audio/health.rs
+index 60de0db..fcd5007 100644
+--- a/apps/aardwolf/boards/u5/audio/health.rs
++++ b/apps/aardwolf/boards/u5/audio/health.rs
+@@ -102,8 +102,8 @@ impl Metrics {
+                             "audio timing codec_max_us={} write_max_us={} frame_budget_us={} backlog_max_samples={} source_capacity_samples={}",
+                             self.codec_max_us,
+                             self.write_max_us,
+-                            if super::super::configuration::settings().audio.channel_count == 1 { FLAC_SAMPLES as u64 } else { crate::config::CRCL_BLOCK_FRAMES as u64 } * 1_000_000
+-                                / u64::from(crate::configuration::settings().audio.sampling_rate_hz),
++                            if AUDIO.format().channels == 1 { FLAC_SAMPLES as u64 } else { crate::config::CRCL_BLOCK_FRAMES as u64 } * 1_000_000
++                                / u64::from(AUDIO.format().sample_rate_hz),
+                             self.backlog_max_samples,
+                             CAPACITY
+                         );
+diff --git a/apps/aardwolf/boards/u5/audio/recorder.rs b/apps/aardwolf/boards/u5/audio/recorder.rs
+index f5cbcd4..039bdce 100644
+--- a/apps/aardwolf/boards/u5/audio/recorder.rs
++++ b/apps/aardwolf/boards/u5/audio/recorder.rs
+@@ -1,149 +1,76 @@
+-//! Select the startup recorder once; the recording task keeps one lifecycle.
++//! Runtime codecs share the same static workspaces across capture epochs.
+ use super::*;
+ use raylar_audio_recorder_service::{
+-    rpc::{RecordingControl, RecordingFormat},
+-    AudioRecorder, AudioRecorderConfig, CaptureParameters, ChannelRecorder, HexaphonicBuffers,
+-    HexaphonicConfig, LifecycleMetrics, RecorderProgress, RecordingStorage, ReferenceFormat,
++    AudioRecorderConfig, CaptureParameters, HexaphonicBuffers, HexaphonicConfig, ReferenceFormat,
+ };
+ use raylar_storage_service::StorageLayout;
+ 
+-type Metadata = TimeMetadataSource<'static, 4, 8>;
+-type Mono = AudioRecorder<
++pub type RuntimeRecorder = aardwolf::recording::RuntimeRecorder<
+     'static,
+     RecorderStorage,
+-    Metadata,
++    TimeMetadataSource<'static, 4, 8>,
+     CAPACITY,
+     2,
+     FLAC_BYTES,
+     FLAC_SAMPLES,
+-    raylar_audio_recorder_service::BorrowedBuffers<'static, FLAC_BYTES, FLAC_SAMPLES>,
+ >;
+-type Spatial<const N: usize> =
+-    aardwolf::recording::Session<'static, RecorderStorage, Metadata, CAPACITY, 2, N>;
+-type Error = AudioRecorderError<<RecorderStorage as RecordingStorage>::Error>;
+ 
+-pub enum RuntimeRecorder {
+-    Mono(Mono),
+-    Quad(Spatial<4>),
+-    Hex(Spatial<6>),
+-}
+-
+-fn paired<const N: usize>(storage: &'static SharedStorage, metadata: Metadata) -> Spatial<N> {
+-    let settings = super::super::configuration::settings();
+-    let profile = profile();
++pub fn config(format: AudioFormat) -> HexaphonicConfig {
++    let profile = QualityProfile::new(
++        format.sample_rate_hz,
++        if format.channels == 1 {
++            MicrophoneMode::Mono
++        } else {
++            MicrophoneMode::Hexaphonic
++        },
++    )
++    .expect("validated runtime format");
+     let resolved = unwrap!(raylar_drivers::mic_array::stm32::resolve_config(
+         profile.capture
+     ));
+-    let flac = raylar_flac_encoder_service::Config {
+-        sample_rate_hz: settings.audio.sampling_rate_hz,
+-        ..crate::config::FLAC_CONFIG
+-    };
+-    let recorder = unwrap!(ChannelRecorder::new(
++    HexaphonicConfig {
++        recorder: AudioRecorderConfig {
++            recording_seconds: crate::config::SEGMENT_SECONDS,
++            storage_layout: StorageLayout::HourlyFolders,
++        },
++        spatial: crate::config::CRCL_CONFIG,
++        reference: ReferenceFormat::Flac(raylar_flac_encoder_service::Config {
++            sample_rate_hz: format.sample_rate_hz,
++            ..crate::config::FLAC_CONFIG
++        }),
++        capture: CaptureParameters {
++            pdm_clock_hz: resolved.microphone_clock_hz,
++            sinc_order: profile.capture.sinc_filter.order(),
++            decimation: resolved.decimation,
++            cic_scale: profile.capture.cic_scale as u8,
++            hpf_enabled: profile.capture.high_pass_filter,
++            pcm_shift: 8,
++            gain_tenths_db: profile.capture.cic_scale.gain_tenths_db(),
++            origin_ticks: Some(|| MICROPHONES.state().started_at_ticks),
++        },
++        calibration_id: None,
++    }
++}
++
++pub fn new(
++    storage: &'static SharedStorage,
++    node: u32,
++    metadata: TimeMetadataSource<'static, 4, 8>,
++) -> RuntimeRecorder {
++    use core::fmt::Write;
++    let mut device = heapless::String::<32>::new();
++    unwrap!(write!(device, "{node:08x}"));
++    let metadata = unwrap!(metadata.with_device_id(&device));
++    unwrap!(RuntimeRecorder::new(
+         &AUDIO,
+         RecorderStorage::new(storage),
+         metadata,
+-        HexaphonicConfig {
+-            recorder: AudioRecorderConfig {
+-                recording_seconds: crate::config::SEGMENT_SECONDS,
+-                storage_layout: StorageLayout::HourlyFolders
+-            },
+-            spatial: crate::config::CRCL_CONFIG,
+-            reference: match settings.recording.format {
+-                RecordingFormat::Wav => ReferenceFormat::Wav,
+-                RecordingFormat::Flac => ReferenceFormat::Flac(flac),
+-            },
+-            capture: CaptureParameters {
+-                pdm_clock_hz: resolved.microphone_clock_hz,
+-                sinc_order: profile.capture.sinc_filter.order(),
+-                decimation: resolved.decimation,
+-                cic_scale: profile.capture.cic_scale as u8,
+-                hpf_enabled: profile.capture.high_pass_filter,
+-                pcm_shift: 8,
+-                gain_tenths_db: profile.capture.cic_scale.gain_tenths_db(),
+-                origin_ticks: Some(|| MICROPHONES.state().started_at_ticks),
+-            },
+-            calibration_id: None,
+-        },
++        config(AUDIO.format()),
+         HexaphonicBuffers {
+             pcm: SPATIAL_PCM.take(),
+             spatial_output: SPATIAL_OUTPUT.take(),
+             reference_pcm: FLAC_PCM.take(),
+-            reference_output: FLAC_FRAME.take()
+-        },
+-    ));
+-    unwrap!(aardwolf::recording::Session::new(recorder))
+-}
+-
+-impl RuntimeRecorder {
+-    pub fn new(storage: &'static SharedStorage, node: u32, metadata: Metadata) -> Self {
+-        use core::fmt::Write;
+-        let mut device = heapless::String::<32>::new();
+-        unwrap!(write!(device, "{node:08x}"));
+-        let metadata = unwrap!(metadata.with_device_id(&device));
+-        let settings = super::super::configuration::settings();
+-        match settings.audio.channel_count {
+-            4 => Self::Quad(paired(storage, metadata)),
+-            6 => Self::Hex(paired(storage, metadata)),
+-            1 => {
+-                let mut recorder = unwrap!(AudioRecorder::new_flac_with_buffers(
+-                    &AUDIO,
+-                    RecorderStorage::new(storage),
+-                    metadata,
+-                    AudioRecorderConfig {
+-                        recording_seconds: crate::config::SEGMENT_SECONDS,
+-                        storage_layout: StorageLayout::HourlyFolders
+-                    },
+-                    raylar_flac_encoder_service::Config {
+-                        sample_rate_hz: settings.audio.sampling_rate_hz,
+-                        ..crate::config::FLAC_CONFIG
+-                    },
+-                    FLAC_FRAME.take(),
+-                    FLAC_PCM.take(),
+-                ));
+-                recorder
+-                    .set_format(settings.recording.format)
+-                    .expect("validated stopped format");
+-                Self::Mono(recorder)
+-            }
+-            _ => unreachable!("validated startup channel count"),
+-        }
+-    }
+-    pub async fn start_at(&mut self, utc: UtcTimestamp) -> Result<(), Error> {
+-        match self {
+-            Self::Mono(r) => r.start_at(utc).await,
+-            Self::Quad(r) => r.start_at(utc).await,
+-            Self::Hex(r) => r.start_at(utc).await,
+-        }
+-    }
+-    pub async fn record_next_with_source_timeout(
+-        &mut self,
+-        timeout: Duration,
+-    ) -> Result<RecorderProgress, Error> {
+-        match self {
+-            Self::Mono(r) => r.record_next_with_source_timeout(timeout).await,
+-            Self::Quad(r) => r.record_next_with_source_timeout(timeout).await,
+-            Self::Hex(r) => r.record_next_with_source_timeout(timeout).await,
+-        }
+-    }
+-    pub async fn stop(&mut self) -> Result<(), Error> {
+-        match self {
+-            Self::Mono(r) => r.stop().await,
+-            Self::Quad(r) => r.stop().await,
+-            Self::Hex(r) => r.stop().await,
+-        }
+-    }
+-    pub fn take_gap(&mut self) -> Option<aardwolf::recording::Gap> {
+-        match self {
+-            Self::Mono(_) => None,
+-            Self::Quad(r) => r.take_gap(),
+-            Self::Hex(r) => r.take_gap(),
++            reference_output: FLAC_FRAME.take(),
+         }
+-    }
+-    pub fn take_lifecycle_metrics(&mut self) -> LifecycleMetrics {
+-        match self {
+-            Self::Mono(_) => LifecycleMetrics::default(),
+-            Self::Quad(r) => r.take_lifecycle_metrics(),
+-            Self::Hex(r) => r.take_lifecycle_metrics(),
+-        }
+-    }
++    ))
+ }
+diff --git a/apps/aardwolf/boards/u5/composition.rs b/apps/aardwolf/boards/u5/composition.rs
+index 0d07c5e..7d63e4d 100644
+--- a/apps/aardwolf/boards/u5/composition.rs
++++ b/apps/aardwolf/boards/u5/composition.rs
+@@ -79,6 +79,7 @@ async fn run(spawner: Spawner) -> ! {
+     let Board {
+         leds,
+         buzzer,
++        buttons,
+         gps,
+         sd,
+         adc_voltages,
+@@ -230,7 +231,8 @@ async fn run(spawner: Spawner) -> ! {
+         raylar_config_service::u5::U5Flash::new(flash).expect("U595 flash geometry"),
+     );
+     configuration::apply(raylar_config_service::SdInput::Missing, &mut journal);
+-    let mut backend = common::storage_driver_with_fatal_handler(sd, mark_storage_failure).await;
++    let (mut backend, card_switch) =
++        common::storage_driver_with_switch(sd, mark_storage_failure).await;
+     use raylar_storage_service::StorageBackend;
+     if let Err(error) = backend.mount().await {
+         mark_storage_failure();
+@@ -348,6 +350,7 @@ async fn run(spawner: Spawner) -> ! {
+         schedule,
+         LOGGING.register("Scheduler")
+     )));
++    spawner.spawn(unwrap!(removal_task(buttons, card_switch)));
+     loop {
+         Timer::after_secs(60).await;
+     }
+@@ -371,6 +374,23 @@ fn mark_storage_failure() {
+ async fn logging_task(mut service: LoggingService<'static, SystemLogSink, 384, 32, 512>) -> ! {
+     let mut next_flush = Instant::now() + Duration::from_secs(10);
+     loop {
++        if aardwolf::safe_removal::REMOVAL.requested() {
++            // Keep draining while the recorder finalizes the FLAC/CRCL pair.
++            if aardwolf::safe_removal::REMOVAL.audio_is_closed() {
++                let result = async {
++                    service.drain().await?;
++                    service.flush().await
++                }
++                .await;
++                if result.is_err() || service.into_sink().close().await.is_err() {
++                    mark_storage_failure();
++                    common::pending_forever().await;
++                }
++                aardwolf::safe_removal::REMOVAL.ready();
++                info!("SD SAFE ready: audio and syslog closed, filesystem unmounted");
++                common::pending_forever().await;
++            }
++        }
+         match service.process_one().await {
+             Ok(ProcessOutcome::Written) => {}
+             Ok(ProcessOutcome::Empty) => Timer::after_millis(100).await,
+@@ -417,6 +437,25 @@ async fn led_task(leds: Leds<'static>) -> ! {
+     let mut last_tx = 0u32;
+     let mut last_audio = 0u32;
+     loop {
++        if aardwolf::safe_removal::REMOVAL.is_ready() {
++            let on = (Instant::now().as_millis() / 250) % 2 == 0;
++            for name in [ld::LedName::SysMainRed, ld::LedName::SysGpsRed] {
++                leds.off(name);
++            }
++            for name in [
++                ld::LedName::SysMainGreen,
++                ld::LedName::SysGpsGreen,
++                ld::LedName::SysSdBlue,
++            ] {
++                if on {
++                    leds.on(name);
++                } else {
++                    leds.off(name);
++                }
++            }
++            Timer::after_millis(10).await;
++            continue;
++        }
+         let gps = common::GPS_RESOURCES.stats();
+         let rx = radio::VALID_RX.load(core::sync::atomic::Ordering::Relaxed);
+         let tx = radio::COMPLETED_TX.load(core::sync::atomic::Ordering::Relaxed);
+@@ -506,7 +545,24 @@ async fn ui_task(buzzer: raylar_board_v1p0::Buzzer<'static>) -> ! {
+     let mut first_fix_signalled = false;
+     let mut lock_signalled = false;
+     let mut severe_signalled = false;
++    let mut removal_signalled = false;
+     loop {
++        if aardwolf::safe_removal::REMOVAL.is_ready()
++            || (aardwolf::safe_removal::REMOVAL.requested() && !severe_error())
++        {
++            if aardwolf::safe_removal::REMOVAL.is_ready() && !removal_signalled {
++                removal_signalled = true;
++                let _ = buzzer
++                    .play_tone(
++                        bz::PitchHz(1_600),
++                        Duration::from_millis(200),
++                        bz::Volume(80),
++                    )
++                    .await;
++            }
++            Timer::after_millis(10).await;
++            continue;
++        }
+         if let Some((hz, ms)) = aardwolf::outputs::take_beep() {
+             defmt::info!("RPC BEEP hz={} duration_ms={}", hz, ms);
+             let _ = buzzer
+@@ -566,3 +622,39 @@ async fn ui_task(buzzer: raylar_board_v1p0::Buzzer<'static>) -> ! {
+         Timer::after_millis(50).await;
+     }
+ }
++
++#[embassy_executor::task]
++async fn removal_task(
++    buttons: raylar_board_v1p0::Buttons<'static>,
++    switch: embassy_stm32::gpio::Input<'static>,
++) -> ! {
++    use aardwolf::safe_removal::{Contact, ReadyWindow, REMOVAL};
++    let mut pressed = Contact::default();
++    let mut released = Contact::default();
++    let mut absent = Contact::default();
++    let mut armed = false;
++    let mut window = None;
++    loop {
++        if released.stable(buttons.user.is_high()) {
++            armed = true;
++        }
++        if pressed.stable(buttons.user.is_low()) && armed {
++            if REMOVAL.request() {
++                info!("SD SAFE requested by USER button");
++            }
++            armed = false;
++        }
++        if !REMOVAL.is_ready() && absent.stable(switch.is_high()) {
++            mark_storage_failure();
++        }
++        if REMOVAL.is_ready() {
++            let now = Instant::now().as_millis();
++            let window = window.get_or_insert_with(|| ReadyWindow::new(now));
++            if window.restart(now, switch.is_high()) && buttons.user.is_high() {
++                info!("SD SAFE clean reset; reloading /config.caracal");
++                cortex_m::peripheral::SCB::sys_reset();
++            }
++        }
++        Timer::after_millis(10).await;
++    }
++}
+diff --git a/apps/aardwolf/boards/u5/scheduler.rs b/apps/aardwolf/boards/u5/scheduler.rs
+index 5b85aec..07d9cbf 100644
+--- a/apps/aardwolf/boards/u5/scheduler.rs
++++ b/apps/aardwolf/boards/u5/scheduler.rs
+@@ -1,6 +1,5 @@
+ //! One startup-loaded schedule and the application's shared RPC registry.
+ use raylar_audio_recorder_service::rpc::FixedFormatRecording;
+-use raylar_audio_service::FixedFormatAudio;
+ use raylar_logging_service::LoggerHandle;
+ 
+ #[embassy_executor::task]
+@@ -18,14 +17,7 @@ pub async fn task(
+         Some(aardwolf::outputs::test_schedule_view())
+     };
+     let settings = super::configuration::settings();
+-    let audio = FixedFormatAudio::new(
+-        raylar_audiosource::AudioFormat::new(
+-            settings.audio.sampling_rate_hz,
+-            settings.audio.channel_count,
+-            1_000_000,
+-        ),
+-        super::audio::set_enabled,
+-    );
++    let audio = &super::audio::CONTROL;
+     let recording = FixedFormatRecording::new(settings.recording.format);
+     aardwolf::scheduler::run(
+         schedule,
+diff --git a/apps/aardwolf/boards/u5/storage.rs b/apps/aardwolf/boards/u5/storage.rs
+index b5d0f38..a5555ff 100644
+--- a/apps/aardwolf/boards/u5/storage.rs
++++ b/apps/aardwolf/boards/u5/storage.rs
+@@ -18,7 +18,8 @@ pub use metrics::{diagnostics_task, AUDIO_BACKEND_BYTES, AUDIO_FILES_CLOSED};
+ macro_rules! timed_storage {
+     ($shared:expr, $op:expr, $service:ident, $body:block) => {{
+         let waiting = Instant::now();
+-        let mut $service = $shared.inner.lock().await;
++        let mut guard = $shared.inner.lock().await;
++        let $service = guard.as_mut().expect("storage already unmounted");
+         let wait_us = waiting.elapsed().as_micros();
+         let executing = Instant::now();
+         let op = $op;
+@@ -71,14 +72,24 @@ type Service = StorageService<
+     16_384,
+ >;
+ pub struct SharedStorage {
+-    inner: Mutex<CriticalSectionRawMutex, Service>,
++    inner: Mutex<CriticalSectionRawMutex, Option<Service>>,
+ }
+ impl SharedStorage {
+     pub fn new(service: Service) -> Self {
+         Self {
+-            inner: Mutex::new(service),
++            inner: Mutex::new(Some(service)),
+         }
+     }
++    /// Called only after both storage clients have closed their streams.
++    pub async fn unmount(&self) {
++        self.inner
++            .lock()
++            .await
++            .take()
++            .expect("mounted storage")
++            .into_inner()
++            .unmount();
++    }
+     pub async fn begin_log(
+         &self,
+     ) -> Result<
+@@ -91,6 +102,8 @@ impl SharedStorage {
+             self.inner
+                 .lock()
+                 .await
++                .as_mut()
++                .expect("mounted storage")
+                 .begin_stream(StreamKind::Log, StorageLayout::Flat)
+                 .await,
+         )
+@@ -112,8 +125,12 @@ impl SharedStorage {
+                 .space_info()
+                 .await?
+                 .ok_or(StorageServiceError::InvalidConfig)?;
+-            if !policy::can_start_audio_bytes(free, cluster, service.pending_bytes(),
+-                super::configuration::settings().audio_file_bytes()) {
++            if !policy::can_start_audio_bytes(
++                free,
++                cluster,
++                service.pending_bytes(),
++                super::configuration::settings().audio_file_bytes(),
++            ) {
+                 STORAGE_FLAGS.fetch_or(
+                     raylar_radio_service::heartbeat_v4::STORAGE_FULL,
+                     Ordering::Relaxed,
+@@ -334,6 +351,21 @@ pub struct SystemLogSink {
+     stream: StreamHandle,
+ }
+ impl SystemLogSink {
++    pub async fn close(self) -> Result<(), <Self as LogSink>::Error> {
++        flag_error(
++            self.shared
++                .inner
++                .lock()
++                .await
++                .as_mut()
++                .expect("mounted storage")
++                .finish(self.stream)
++                .await,
++        )?;
++        self.shared.unmount().await;
++        Ok(())
++    }
++
+     pub async fn open(
+         shared: &'static SharedStorage,
+     ) -> Result<
+diff --git a/apps/aardwolf/boards/u5/support.rs b/apps/aardwolf/boards/u5/support.rs
+index 73faac1..9875338 100644
+--- a/apps/aardwolf/boards/u5/support.rs
++++ b/apps/aardwolf/boards/u5/support.rs
+@@ -174,7 +174,9 @@ pub struct PoweredStorage<B> {
+ 
+ impl<B> PoweredStorage<B> {
+     /// Boot-only access for bounded configuration reads before stream creation.
+-    pub fn inner_mut(&mut self) -> &mut B { &mut self.inner }
++    pub fn inner_mut(&mut self) -> &mut B {
++        &mut self.inner
++    }
+ }
+ 
+ pub type BoardStorageBackend =
+@@ -513,7 +515,7 @@ pub async fn start_fake_time(spawner: Spawner, _gps: Gps<'static>, utc_seconds:
+ }
+ 
+ pub async fn storage_driver(sd: SdCard<'static>) -> BoardStorageBackend {
+-    storage_driver_inner(sd, None).await
++    storage_driver_inner(sd, None).await.0
+ }
+ 
+ /// Creates the board storage driver and invokes `fatal_handler` before
+@@ -523,13 +525,30 @@ pub async fn storage_driver_with_fatal_handler(
+     sd: SdCard<'static>,
+     fatal_handler: fn(),
+ ) -> BoardStorageBackend {
++    storage_driver_inner(sd, Some(fatal_handler)).await.0
++}
++
++/// Retain the physical socket switch for the application's removal UI.
++pub async fn storage_driver_with_switch(
++    sd: SdCard<'static>,
++    fatal_handler: fn(),
++) -> (BoardStorageBackend, embassy_stm32::gpio::Input<'static>) {
+     storage_driver_inner(sd, Some(fatal_handler)).await
+ }
+ 
++impl BoardStorageBackend {
++    pub fn unmount(self) {
++        let PoweredStorage { inner, mut _power } = self;
++        let _device = inner.into_inner();
++        // All closes awaited card programming completion before power-off.
++        _power.set_high();
++    }
++}
++
+ async fn storage_driver_inner(
+     sd: SdCard<'static>,
+     fatal_handler: Option<fn()>,
+-) -> BoardStorageBackend {
++) -> (BoardStorageBackend, embassy_stm32::gpio::Input<'static>) {
+     let SdCard {
+         sdmmc,
+         clk,
+@@ -629,10 +648,13 @@ async fn storage_driver_inner(
+         Some(device_identity),
+     );
+     info!("SD init phase 7 complete: driver owns SD power pin and is ready to mount");
+-    PoweredStorage {
+-        inner,
+-        _power: power,
+-    }
++    (
++        PoweredStorage {
++            inner,
++            _power: power,
++        },
++        switch,
++    )
+ }
+ 
+ fn notify_fatal(fatal_handler: Option<fn()>) {
+diff --git a/apps/aardwolf/configuration.rs b/apps/aardwolf/configuration.rs
+index 3d9165c..b2322c7 100644
+--- a/apps/aardwolf/configuration.rs
++++ b/apps/aardwolf/configuration.rs
+@@ -112,7 +112,7 @@ impl Capabilities {
+         maximum_scalar_rate: 96_000,
+         supported_rates: &raylar_audio_service::RATES,
+         fixed_channels: None,
+-        fixed_recording_format: None,
++        fixed_recording_format: Some(RecordingFormat::Flac),
+     };
+     pub const L4: Self = Self {
+         maximum_channels: 4,
+diff --git a/apps/aardwolf/lib.rs b/apps/aardwolf/lib.rs
+index 75c9e35..232b135 100644
+--- a/apps/aardwolf/lib.rs
++++ b/apps/aardwolf/lib.rs
+@@ -5,6 +5,7 @@ compile_error!("Select either the compiled output fixture or the SD schedule tes
+ extern crate std;
+ 
+ pub mod capture;
++pub mod audio_control;
+ pub mod configuration;
+ #[cfg(feature = "firmware")]
+ pub mod cpu;
+@@ -14,6 +15,7 @@ pub mod profile;
+ pub mod recording;
+ pub mod rpc;
+ pub mod scheduler;
++pub mod safe_removal;
+ pub mod settings;
+ 
+ #[cfg(not(feature = "profile-l4"))]
+diff --git a/apps/aardwolf/recording.rs b/apps/aardwolf/recording.rs
+index 43f1c0c..f46e760 100644
+--- a/apps/aardwolf/recording.rs
++++ b/apps/aardwolf/recording.rs
+@@ -6,6 +6,8 @@ use raylar_audio_recorder_service::{
+     RecordingStorage,
+ };
+ use raylar_time_service::UtcTimestamp;
++mod runtime;
++pub use runtime::RuntimeRecorder;
+ 
+ pub static READER_SILENCE_FRAMES: AtomicU32 = AtomicU32::new(0);
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -111,6 +113,12 @@ impl<
+     pub async fn stop(&mut self) -> Result<(), AudioRecorderError<S::Error>> {
+         self.recorder.stop().await
+     }
++
++    pub fn into_stopped_parts(
++        self,
++    ) -> (S, M, raylar_audio_recorder_service::HexaphonicBuffers<'a>) {
++        self.recorder.into_stopped_parts()
++    }
+ }
+ 
+ #[cfg(test)]
+diff --git a/apps/aardwolf/rpc_tests.rs b/apps/aardwolf/rpc_tests.rs
+index 6c66fb9..4dc6fdc 100644
+--- a/apps/aardwolf/rpc_tests.rs
++++ b/apps/aardwolf/rpc_tests.rs
+@@ -313,3 +313,72 @@ fn l4_minute_sd_config_gates_on_gps_and_dispatches_recording_across_hour_wrap()
+     }
+     assert_eq!(audio.calls, 6);
+ }
++
++#[test]
++fn dynamic_schedule_queues_each_profile_for_both_boards_across_hour_wrap() {
++    use crate::{
++        audio_control::ScheduledAudio,
++        configuration::{manager, Capabilities, Settings},
++    };
++    use raylar_scheduler_service::{Event, ScheduleView, Scheduler};
++    use raylar_time_service::UtcTimestamp;
++    for capabilities in [Capabilities::L4, Capabilities::U5] {
++        let snapshot = manager()
++            .resolve(
++                include_bytes!("../../docs/scheduler/dynamic-audio/config.caracal"),
++                &registry(),
++                &capabilities,
++            )
++            .unwrap();
++        let state = ScheduledAudio::new(capabilities, 16_000, 1);
++        state.initialize(Settings::from_snapshot(&snapshot).unwrap().audio);
++        let mut audio = &state;
++        let bytes = snapshot.schedule().unwrap().encode().unwrap();
++        let schedule = ScheduleView::new(&bytes, &registry()).unwrap();
++        let mut observe =
++            |event| assert!(!matches!(event, Event::RpcFault { .. } | Event::Stopped(_)));
++        let mut scheduler = Scheduler::new(Some(schedule), &registry(), &mut observe).unwrap();
++        let mut context = Context {
++            audio: Some(&mut audio),
++            recording: None,
++        };
++        scheduler
++            .poll(
++                Some(UtcTimestamp::from_micros(0)),
++                false,
++                &registry(),
++                &mut context,
++                &mut observe,
++            )
++            .unwrap();
++        assert_eq!(state.request().revision, 0); // Real GPS gate remains in force.
++        for slot in 238..247 {
++            let before = state.request();
++            let utc = Some(UtcTimestamp::from_micros(slot * 15_000_000));
++            scheduler
++                .poll(utc, true, &registry(), &mut context, &mut observe)
++                .unwrap();
++            let after = state.request();
++            assert_ne!(after.revision, before.revision);
++            match slot % 4 {
++                0 => assert_eq!(
++                    (after.enabled, after.rate, after.channels),
++                    (true, 32_000, 1)
++                ),
++                1 => assert_eq!(
++                    (after.enabled, after.rate, after.channels),
++                    (true, 16_000, 4)
++                ),
++                2 => assert_eq!(
++                    (after.enabled, after.rate, after.channels),
++                    (true, 32_000, 1)
++                ),
++                _ => assert!(!after.enabled),
++            }
++            scheduler
++                .poll(utc, true, &registry(), &mut context, &mut observe)
++                .unwrap();
++            assert_eq!(state.request(), after); // Polling within a slot is a no-op.
++        }
++    }
++}
+diff --git a/apps/aardwolf/scheduler.rs b/apps/aardwolf/scheduler.rs
+index 234629f..79b3638 100644
+--- a/apps/aardwolf/scheduler.rs
++++ b/apps/aardwolf/scheduler.rs
+@@ -128,6 +128,11 @@ pub async fn run<const M: usize, const Q: usize>(
+         return;
+     }
+     loop {
++        // Resume uses a clean reset and reloads /config.caracal. Never execute
++        // entry/exit RPCs against owners that are closing their streams.
++        if crate::safe_removal::REMOVAL.requested() {
++            core::future::pending::<()>().await;
++        }
+         let Some(deadline) = step(
+             &mut scheduler,
+             &mut audio,
+diff --git a/apps/aardwolf/tests/session.rs b/apps/aardwolf/tests/session.rs
+index 5b8b892..5d54868 100644
+--- a/apps/aardwolf/tests/session.rs
++++ b/apps/aardwolf/tests/session.rs
+@@ -29,6 +29,7 @@ impl MetadataSource for Metadata {
+ struct Storage {
+     files: Vec<Vec<u8>>,
+     closed: usize,
++    suffixes: Vec<std::string::String>,
+ }
+ impl RecordingStorage for Storage {
+     type Error = ();
+@@ -37,9 +38,10 @@ impl RecordingStorage for Storage {
+         &mut self,
+         _: StorageLayout,
+         _: UtcTimestamp,
+-        _: &str,
++        suffix: &str,
+     ) -> Result<usize, ()> {
+         self.files.push(Vec::new());
++        self.suffixes.push(suffix.into());
+         Ok(self.files.len() - 1)
+     }
+     async fn append_audio(&mut self, h: usize, b: &[u8]) -> Result<(), ()> {
+@@ -161,3 +163,152 @@ fn common_session_recovers_on_four_channels() {
+ fn common_session_recovers_on_six_channels() {
+     exercise::<6>();
+ }
++
++#[test]
++fn runtime_changes_close_files_and_rebuild_headers_before_rotation() {
++    use crate::recording::RuntimeRecorder;
++    const ENCODE: usize = flac_frame_capacity(256);
++    let source = AudioSource::<3072, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
++    let mut pcm = vec![0; 256 * 6];
++    let mut side = vec![0; 8192];
++    let mut ref_pcm = vec![0; 256];
++    let mut ref_out = vec![0; ENCODE];
++    let config = |rate| HexaphonicConfig {
++        recorder: AudioRecorderConfig {
++            // Every transition below happens long before normal rotation.
++            recording_seconds: 3600,
++            storage_layout: StorageLayout::HourlyFolders,
++        },
++        spatial: raylar_crcl_encoder_service::Config {
++            block_frames: 256,
++            ..crate::settings::CRCL_CONFIG
++        },
++        reference: ReferenceFormat::Flac(FlacConfig {
++            sample_rate_hz: rate,
++            block_samples: 256,
++            ..FlacConfig::default()
++        }),
++        capture: CaptureParameters {
++            pdm_clock_hz: 3_200_000,
++            sinc_order: 4,
++            decimation: 200,
++            cic_scale: 8,
++            hpf_enabled: true,
++            pcm_shift: 8,
++            gain_tenths_db: 0,
++            origin_ticks: None,
++        },
++        calibration_id: None,
++    };
++    let mut recorder = RuntimeRecorder::<_, _, 3072, 1, ENCODE, 256>::new(
++        &source,
++        Storage::default(),
++        Metadata,
++        config(16_000),
++        HexaphonicBuffers {
++            pcm: &mut pcm,
++            spatial_output: &mut side,
++            reference_pcm: &mut ref_pcm,
++            reference_output: &mut ref_out,
++        },
++    )
++    .unwrap();
++    // Exercise both directions through every variant, rate-only changes,
++    // channel-only changes and a fresh session using the same format.
++    let profiles = [
++        (16_000, 1),
++        (32_000, 1),
++        (32_000, 4),
++        (16_000, 4),
++        (16_000, 6),
++        (8_000, 6),
++        (96_000, 1),
++        (16_000, 6),
++        (16_000, 4),
++        (16_000, 1),
++        (16_000, 1),
++    ];
++    let mut expected_files = 0;
++    for (epoch, (rate, channels)) in profiles.into_iter().enumerate() {
++        recorder
++            .reconfigure_stopped(AudioFormat::new(rate, channels, 1_000_000), config(rate))
++            .unwrap();
++        let utc = UtcTimestamp::new(1_700_000_040 + epoch as i64, 0).unwrap();
++        // A second transition can arrive before the first DMA packet. Stopping
++        // that session must release pending headers without materializing files.
++        block_on(recorder.start_at(utc)).unwrap();
++        block_on(recorder.stop()).unwrap();
++        assert_eq!(recorder.storage().files.len(), expected_files);
++        recorder
++            .reconfigure_stopped(AudioFormat::new(rate, channels, 1_000_000), config(rate))
++            .unwrap();
++        block_on(recorder.start_at(utc)).unwrap();
++        source
++            .write(
++                &vec![123456 + epoch as i32; 256 * channels as usize],
++                epoch as u64 * 1_000_000,
++            )
++            .unwrap();
++        let progress = block_on(
++            recorder.record_next_with_source_timeout(embassy_time::Duration::from_secs(1)),
++        )
++        .unwrap();
++        assert!(!progress.rotated);
++        block_on(recorder.stop()).unwrap();
++        let flac = &recorder.storage().files[expected_files];
++        assert_eq!(recorder.storage().suffixes[expected_files], "flac");
++        assert_eq!(&flac[..4], b"fLaC");
++        let properties = u64::from_be_bytes(flac[18..26].try_into().unwrap());
++        assert_eq!(properties >> 44, u64::from(rate));
++        assert_eq!((properties >> 41) & 7, 0); // MIC1 reference is always mono.
++        assert_eq!(properties & ((1 << 36) - 1), 256);
++        expected_files += 1;
++        if channels != 1 {
++            assert_eq!(recorder.storage().suffixes[expected_files], "CRCL");
++            let crcl = &recorder.storage().files[expected_files];
++            assert_eq!(&crcl[..4], b"CRCL");
++            assert_eq!(u32::from_le_bytes(crcl[32..36].try_into().unwrap()), rate);
++            assert_eq!(crcl[38], channels);
++            assert_eq!(crcl[39], channels - 1);
++            assert_eq!(u64::from_le_bytes(crcl[44..52].try_into().unwrap()), 0);
++            expected_files += 1;
++        }
++        assert_eq!(recorder.storage().files.len(), expected_files);
++        assert_eq!(recorder.storage().closed, expected_files);
++    }
++}
++
++#[test]
++fn stopped_recorder_with_no_pcm_can_release_reader_and_workspaces() {
++    // Transitions can overtake file creation. A pending FLAC header must not
++    // keep a reader registered or force an empty output file on reconfigure.
++    let source = AudioSource::<1024, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
++    let mut encoded = [0; flac_frame_capacity(256)];
++    let mut pcm = [0; 256];
++    let mut recorder =
++        AudioRecorder::<_, _, 1024, 1, { flac_frame_capacity(256) }, 256>::new_flac_with_buffers(
++            &source,
++            Storage::default(),
++            Metadata,
++            AudioRecorderConfig {
++                recording_seconds: 3600,
++                storage_layout: StorageLayout::HourlyFolders,
++            },
++            FlacConfig {
++                sample_rate_hz: 16_000,
++                block_samples: 256,
++                ..FlacConfig::default()
++            },
++            &mut encoded,
++            &mut pcm,
++        )
++        .unwrap();
++    block_on(recorder.start_at(UtcTimestamp::new(1_700_000_040, 0).unwrap())).unwrap();
++    block_on(recorder.stop()).unwrap();
++    let (storage, _, buffers) = recorder.into_stopped_parts();
++    assert!(storage.files.is_empty());
++    let _ = buffers.into_parts();
++    source
++        .reconfigure_stopped(AudioFormat::new(32_000, 1, 1_000_000))
++        .unwrap();
++}
+diff --git a/crates/board/caracal_evo/src/dfsdm.rs b/crates/board/caracal_evo/src/dfsdm.rs
+index 67f8265..452aeeb 100644
+--- a/crates/board/caracal_evo/src/dfsdm.rs
++++ b/crates/board/caracal_evo/src/dfsdm.rs
+@@ -103,6 +103,25 @@ impl QuadDfsdm {
+             | (1 << 18)
+             | if filter == 0 { 0 } else { 1 << 19 } // RSYNC: regular conversion follows filter 0.
+     }
++    /// Change hardware decimation/scaling only with conversions stopped.
++    pub fn configure_stopped(&mut self, profile: DfsdmProfile) {
++        defmt::assert!(DfsdmProfile::for_rate(profile.sample_rate_hz) == Some(profile));
++        for filter in 0..4 {
++            defmt::assert!(read(FLT_CR1 + filter * 0x80) & 1 == 0);
++        }
++        self.stop();
++        self.profile = profile;
++        for filter in 0..4 {
++            let channel = 2 * filter + 1;
++            write(channel * 0x20 + 4, profile.right_shift << 3);
++            write(channel * 0x20, (1 << 7) | (1 << 6) | (1 << 2));
++            write(
++                FLT_FCR + filter * 0x80,
++                (SINC_ORDER << 29) | ((profile.fosr - 1) << 16) | (IOSR - 1),
++            );
++        }
++        write(CH0, read(CH0) | (1 << 31));
++    }
+     pub fn start(&mut self) {
+         // All DMA channels must already be armed. Enable slaves first, then
+         // software-start only the master, preserving a common sample epoch.
+diff --git a/crates/drivers/src/mic_array/stm32.rs b/crates/drivers/src/mic_array/stm32.rs
+index 3b67363..c4a0177 100644
+--- a/crates/drivers/src/mic_array/stm32.rs
++++ b/crates/drivers/src/mic_array/stm32.rs
+@@ -412,18 +412,13 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
+             make_ring(self.dma.ch4, 4, unsafe { &mut *buffers.add(4) }),
+             make_ring(self.dma.ch5, 5, unsafe { &mut *buffers.add(5) }),
+         ];
+-        let count = self.config.requested.mode.channel_count();
++        let mut count = self.config.requested.mode.channel_count();
+         let publisher = self.resources.state.sender();
+         let mut enabled = self
+             .resources
+             .enabled
+             .receiver()
+             .expect("one capture controller");
+-        let completion = if count == 1 {
+-            &DMA0_COMPLETION
+-        } else {
+-            &ARRAY_COMPLETION
+-        };
+         let mut running = false;
+         let mut started_at_ticks = 0;
+         let mut previous_completion_ticks = 0;
+@@ -448,11 +443,13 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
+                     self.config =
+                         resolve_config(requested).expect("validated microphone configuration");
+                 }
++                count = self.config.requested.mode.channel_count();
+                 configure_mdf(self.config);
+                 for ring in &mut rings[..count] {
+                     ring.start();
+                 }
+-                let _ = completion.try_take();
++                let _ = DMA0_COMPLETION.try_take();
++                let _ = ARRAY_COMPLETION.try_take();
+                 previous = array_counts();
+                 started_at_ticks = Instant::now().as_ticks();
+                 previous_completion_ticks = started_at_ticks;
+@@ -466,6 +463,11 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
+                 });
+                 running = true;
+             }
++            let completion = if count == 1 {
++                &DMA0_COMPLETION
++            } else {
++                &ARRAY_COMPLETION
++            };
+             if let Either::First(_) = select(enabled.changed(), completion.wait()).await {
+                 continue;
+             }
+@@ -843,6 +845,17 @@ fn valid_operating_clock(hz: u32) -> bool {
+ }
+ 
+ impl<const BUFFER: usize, const WATCHERS: usize> MicrophoneResources<BUFFER, WATCHERS> {
++    /// For a driver owning the complete array wiring and all six DMA channels.
++    /// Unlike the mono-only driver, that owner can switch hardware lane count.
++    pub fn configure_array_stopped(&self, config: MicrophoneConfig) -> Result<(), Error> {
++        resolve_config(config)?;
++        if !self.is_stopped() {
++            return Err(Error::Busy);
++        }
++        self.configuration.sender().send(Some(config));
++        Ok(())
++    }
++
+     /// Queue an already validated format for the next capture epoch. The DMA
+     /// owner applies it before restarting filters; channel wiring cannot change.
+     pub fn configure_stopped(&self, config: MicrophoneConfig) -> Result<(), Error> {
+diff --git a/crates/services/audiorecorder/src/buffers.rs b/crates/services/audiorecorder/src/buffers.rs
+index eba2244..29423e6 100644
+--- a/crates/services/audiorecorder/src/buffers.rs
++++ b/crates/services/audiorecorder/src/buffers.rs
+@@ -36,6 +36,12 @@ pub struct BorrowedBuffers<'a, const ENCODE: usize, const PCM: usize> {
+     pub(crate) pcm: &'a mut [i32; PCM],
+ }
+ 
++impl<'a, const ENCODE: usize, const PCM: usize> BorrowedBuffers<'a, ENCODE, PCM> {
++    pub fn into_parts(self) -> (&'a mut [u8; ENCODE], &'a mut [i32; PCM]) {
++        (self.encoded, self.pcm)
++    }
++}
++
+ impl<const ENCODE: usize, const PCM: usize> RecorderBuffers<ENCODE, PCM>
+     for BorrowedBuffers<'_, ENCODE, PCM>
+ {
+diff --git a/crates/services/audiorecorder/src/multichannel/mod.rs b/crates/services/audiorecorder/src/multichannel/mod.rs
+index 606e72b..3586e1f 100644
+--- a/crates/services/audiorecorder/src/multichannel/mod.rs
++++ b/crates/services/audiorecorder/src/multichannel/mod.rs
+@@ -214,6 +214,16 @@ impl<
+         &mut self.storage
+     }
+ 
++    /// Release the reader and return reusable storage/workspaces after stop.
++    pub fn into_stopped_parts(self) -> (S, M, HexaphonicBuffers<'a>) {
++        assert!(
++            self.started_utc.is_none()
++                && self.reference_handle.is_none()
++                && self.spatial_handle.is_none()
++        );
++        (self.storage, self.metadata, self.buffers)
++    }
++
+     pub fn take_lifecycle_metrics(&mut self) -> LifecycleMetrics {
+         core::mem::take(&mut self.lifecycle)
+     }
+diff --git a/crates/services/audiorecorder/src/service.rs b/crates/services/audiorecorder/src/service.rs
+index df6a480..6ffa665 100644
+--- a/crates/services/audiorecorder/src/service.rs
++++ b/crates/services/audiorecorder/src/service.rs
+@@ -370,6 +370,12 @@ where
+         &mut self.storage
+     }
+ 
++    /// Release the reader and return reusable storage/workspaces after stop.
++    pub fn into_stopped_parts(self) -> (S, M, W) {
++        assert!(!self.started && self.stream.is_none() && self.pending_start.is_none());
++        (self.storage, self.metadata, self.buffers)
++    }
++
+     pub async fn record_next(&mut self) -> Result<RecorderProgress, AudioRecorderError<S::Error>> {
+         self.record_next_inner(None).await
+     }
+diff --git a/crates/services/scheduler/README.md b/crates/services/scheduler/README.md
+index 9e4d426..80b0310 100644
+--- a/crates/services/scheduler/README.md
++++ b/crates/services/scheduler/README.md
+@@ -74,16 +74,19 @@ An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
+   handler failures, malformed calls and invalid results are hard faults. Commands
+   may provide a service-owned classifier. Soft faults continue the chain; hard
+   faults latch the scheduler off without rollback or automatic retries.
+-- Firmware capture pipelines keep their startup rate/channel/container format.
+-  Their live RPC adapters accept those current values and report other format
+-  requests as unsupported soft faults. U5 enable changes go through its existing
+-  capture, storage and energy policy. L4 enable changes close/pause recording;
+-  its DMA drain remains running while a schedule is active. Scheduled L4
+-  recording starts in the current enabled slot; unscheduled recording retains
+-  the next-minute policy. Mono admission scans run during the preceding pause,
+-  and its reader starts before SD file creation so retained PCM covers setup.
+-  The scheduler itself accepts any registered
+-  operations, including future controls with coordinated format changes.
++- Aardwolf on both targets queues live rate/channel/enable changes for its capture
++  owner. The owner completes current SD operations, closes files, stops DMA,
++  resets the source timeline and rebuilds readers/codecs before restarting the
++  hardware filters. Every actual rate/channel change starts new files regardless
++  of rotation timing. Encoding stays FLAC (MIC1 plus CRCL for multichannel).
++  Use an exit `audio.set_enabled(false)` and an entry that sets the new rate and
++  channels before `audio.set_enabled(true)`. That off/on edge survives execution
++  in one synchronous poll, even with an unchanged format. Disabled requests can
++  stage an intermediate over-budget pair; enabling checks the final pair.
++  Applying requests is asynchronous and permits a short capture gap. U5 retains
++  its storage/energy gating. Scheduled recording starts in the current slot;
++  unscheduled recording retains the next-minute policy. See Aardwolf's
++  [shared transition-test configuration](../../../docs/scheduler/dynamic-audio/config.caracal).
+ - L4 startup configuration admits 16 or 32 kHz mono or four-channel FLAC
+   (MIC1 FLAC plus three CRCL companion channels for quad). The L4 reads
+   `/config.caracal` from the SD root.

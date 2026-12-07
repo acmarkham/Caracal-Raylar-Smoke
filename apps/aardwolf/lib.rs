@@ -5,6 +5,7 @@ compile_error!("Select either the compiled output fixture or the SD schedule tes
 extern crate std;
 
 pub mod capture;
+pub mod audio_control;
 pub mod configuration;
 #[cfg(feature = "firmware")]
 pub mod cpu;
@@ -14,6 +15,7 @@ pub mod profile;
 pub mod recording;
 pub mod rpc;
 pub mod scheduler;
+pub mod safe_removal;
 pub mod settings;
 
 #[cfg(not(feature = "profile-l4"))]

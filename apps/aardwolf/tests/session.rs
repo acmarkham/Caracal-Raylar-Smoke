@@ -29,6 +29,7 @@ impl MetadataSource for Metadata {
 struct Storage {
     files: Vec<Vec<u8>>,
     closed: usize,
+    suffixes: Vec<std::string::String>,
 }
 impl RecordingStorage for Storage {
     type Error = ();
@@ -37,9 +38,10 @@ impl RecordingStorage for Storage {
         &mut self,
         _: StorageLayout,
         _: UtcTimestamp,
-        _: &str,
+        suffix: &str,
     ) -> Result<usize, ()> {
         self.files.push(Vec::new());
+        self.suffixes.push(suffix.into());
         Ok(self.files.len() - 1)
     }
     async fn append_audio(&mut self, h: usize, b: &[u8]) -> Result<(), ()> {
@@ -160,4 +162,153 @@ fn common_session_recovers_on_four_channels() {
 #[test]
 fn common_session_recovers_on_six_channels() {
     exercise::<6>();
+}
+
+#[test]
+fn runtime_changes_close_files_and_rebuild_headers_before_rotation() {
+    use crate::recording::RuntimeRecorder;
+    const ENCODE: usize = flac_frame_capacity(256);
+    let source = AudioSource::<3072, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
+    let mut pcm = vec![0; 256 * 6];
+    let mut side = vec![0; 8192];
+    let mut ref_pcm = vec![0; 256];
+    let mut ref_out = vec![0; ENCODE];
+    let config = |rate| HexaphonicConfig {
+        recorder: AudioRecorderConfig {
+            // Every transition below happens long before normal rotation.
+            recording_seconds: 3600,
+            storage_layout: StorageLayout::HourlyFolders,
+        },
+        spatial: raylar_crcl_encoder_service::Config {
+            block_frames: 256,
+            ..crate::settings::CRCL_CONFIG
+        },
+        reference: ReferenceFormat::Flac(FlacConfig {
+            sample_rate_hz: rate,
+            block_samples: 256,
+            ..FlacConfig::default()
+        }),
+        capture: CaptureParameters {
+            pdm_clock_hz: 3_200_000,
+            sinc_order: 4,
+            decimation: 200,
+            cic_scale: 8,
+            hpf_enabled: true,
+            pcm_shift: 8,
+            gain_tenths_db: 0,
+            origin_ticks: None,
+        },
+        calibration_id: None,
+    };
+    let mut recorder = RuntimeRecorder::<_, _, 3072, 1, ENCODE, 256>::new(
+        &source,
+        Storage::default(),
+        Metadata,
+        config(16_000),
+        HexaphonicBuffers {
+            pcm: &mut pcm,
+            spatial_output: &mut side,
+            reference_pcm: &mut ref_pcm,
+            reference_output: &mut ref_out,
+        },
+    )
+    .unwrap();
+    // Exercise both directions through every variant, rate-only changes,
+    // channel-only changes and a fresh session using the same format.
+    let profiles = [
+        (16_000, 1),
+        (32_000, 1),
+        (32_000, 4),
+        (16_000, 4),
+        (16_000, 6),
+        (8_000, 6),
+        (96_000, 1),
+        (16_000, 6),
+        (16_000, 4),
+        (16_000, 1),
+        (16_000, 1),
+    ];
+    let mut expected_files = 0;
+    for (epoch, (rate, channels)) in profiles.into_iter().enumerate() {
+        recorder
+            .reconfigure_stopped(AudioFormat::new(rate, channels, 1_000_000), config(rate))
+            .unwrap();
+        let utc = UtcTimestamp::new(1_700_000_040 + epoch as i64, 0).unwrap();
+        // A second transition can arrive before the first DMA packet. Stopping
+        // that session must release pending headers without materializing files.
+        block_on(recorder.start_at(utc)).unwrap();
+        block_on(recorder.stop()).unwrap();
+        assert_eq!(recorder.storage().files.len(), expected_files);
+        recorder
+            .reconfigure_stopped(AudioFormat::new(rate, channels, 1_000_000), config(rate))
+            .unwrap();
+        block_on(recorder.start_at(utc)).unwrap();
+        source
+            .write(
+                &vec![123456 + epoch as i32; 256 * channels as usize],
+                epoch as u64 * 1_000_000,
+            )
+            .unwrap();
+        let progress = block_on(
+            recorder.record_next_with_source_timeout(embassy_time::Duration::from_secs(1)),
+        )
+        .unwrap();
+        assert!(!progress.rotated);
+        block_on(recorder.stop()).unwrap();
+        let flac = &recorder.storage().files[expected_files];
+        assert_eq!(recorder.storage().suffixes[expected_files], "flac");
+        assert_eq!(&flac[..4], b"fLaC");
+        let properties = u64::from_be_bytes(flac[18..26].try_into().unwrap());
+        assert_eq!(properties >> 44, u64::from(rate));
+        assert_eq!((properties >> 41) & 7, 0); // MIC1 reference is always mono.
+        assert_eq!(properties & ((1 << 36) - 1), 256);
+        expected_files += 1;
+        if channels != 1 {
+            assert_eq!(recorder.storage().suffixes[expected_files], "CRCL");
+            let crcl = &recorder.storage().files[expected_files];
+            assert_eq!(&crcl[..4], b"CRCL");
+            assert_eq!(u32::from_le_bytes(crcl[32..36].try_into().unwrap()), rate);
+            assert_eq!(crcl[38], channels);
+            assert_eq!(crcl[39], channels - 1);
+            assert_eq!(u64::from_le_bytes(crcl[44..52].try_into().unwrap()), 0);
+            expected_files += 1;
+        }
+        assert_eq!(recorder.storage().files.len(), expected_files);
+        assert_eq!(recorder.storage().closed, expected_files);
+    }
+}
+
+#[test]
+fn stopped_recorder_with_no_pcm_can_release_reader_and_workspaces() {
+    // Transitions can overtake file creation. A pending FLAC header must not
+    // keep a reader registered or force an empty output file on reconfigure.
+    let source = AudioSource::<1024, 1>::new(AudioFormat::new(16_000, 1, 1_000_000));
+    let mut encoded = [0; flac_frame_capacity(256)];
+    let mut pcm = [0; 256];
+    let mut recorder =
+        AudioRecorder::<_, _, 1024, 1, { flac_frame_capacity(256) }, 256>::new_flac_with_buffers(
+            &source,
+            Storage::default(),
+            Metadata,
+            AudioRecorderConfig {
+                recording_seconds: 3600,
+                storage_layout: StorageLayout::HourlyFolders,
+            },
+            FlacConfig {
+                sample_rate_hz: 16_000,
+                block_samples: 256,
+                ..FlacConfig::default()
+            },
+            &mut encoded,
+            &mut pcm,
+        )
+        .unwrap();
+    block_on(recorder.start_at(UtcTimestamp::new(1_700_000_040, 0).unwrap())).unwrap();
+    block_on(recorder.stop()).unwrap();
+    let (storage, _, buffers) = recorder.into_stopped_parts();
+    assert!(storage.files.is_empty());
+    let _ = buffers.into_parts();
+    source
+        .reconfigure_stopped(AudioFormat::new(32_000, 1, 1_000_000))
+        .unwrap();
 }

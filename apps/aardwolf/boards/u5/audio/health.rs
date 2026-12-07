@@ -102,8 +102,8 @@ impl Metrics {
                             "audio timing codec_max_us={} write_max_us={} frame_budget_us={} backlog_max_samples={} source_capacity_samples={}",
                             self.codec_max_us,
                             self.write_max_us,
-                            if super::super::configuration::settings().audio.channel_count == 1 { FLAC_SAMPLES as u64 } else { crate::config::CRCL_BLOCK_FRAMES as u64 } * 1_000_000
-                                / u64::from(crate::configuration::settings().audio.sampling_rate_hz),
+                            if AUDIO.format().channels == 1 { FLAC_SAMPLES as u64 } else { crate::config::CRCL_BLOCK_FRAMES as u64 } * 1_000_000
+                                / u64::from(AUDIO.format().sample_rate_hz),
                             self.backlog_max_samples,
                             CAPACITY
                         );

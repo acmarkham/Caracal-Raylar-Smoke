@@ -2,9 +2,9 @@
     "package":  "aardwolf",
     "binary":  "aardwolf-u5",
     "firmware_version":  "0.1.0",
-    "source_git":  "c16a3641919b2ffd7bd2130d18e31c16cc746b1c-dirty",
+    "source_git":  "c94fb8a2c13eba9e87eb0f4e4fee254bc92f5eb0-dirty",
     "source_tree_dirty":  true,
-    "build_timestamp_utc":  "2026-12-05T17:28:40.505016+00:00",
+    "build_timestamp_utc":  "2026-12-07T12:02:59.850782+00:00",
     "build_profile":  "release",
     "board_revision":  "RaylarV1p0",
     "target":  "thumbv8m.main-none-eabihf",
@@ -13,20 +13,22 @@
                  ],
     "local_time":  false,
     "runtime_crc32":  null,
+    "safe_removal_trigger":  "USER (PE2), active low, 60 ms debounce",
+    "validation":  "Host tests: 39 default, 44 L4 profile passed; hardware button/card-swap validation pending",
     "build_metadata":  {
                            "RAYLAR_FIRMWARE_VERSION":  "0.1.0",
-                           "RAYLAR_GIT_HASH":  "c16a3641919b2ffd7bd2130d18e31c16cc746b1c-dirty",
-                           "RAYLAR_BUILD_TIMESTAMP":  "2026-12-05T17:28:40.505016+00:00",
+                           "RAYLAR_GIT_HASH":  "c94fb8a2c13eba9e87eb0f4e4fee254bc92f5eb0-dirty",
+                           "RAYLAR_BUILD_TIMESTAMP":  "2026-12-07T12:02:59.850782+00:00",
                            "RAYLAR_BUILD_PROFILE":  "release",
                            "RAYLAR_BOARD_REVISION":  "RaylarV1p0",
-                           "AARDWOLF_BUILD_UNIX":  "1796491720"
+                           "AARDWOLF_BUILD_UNIX":  "1796644979"
                        },
     "schema_version":  2,
-    "artifact_sha256":  "f4ef6c3a9eb975659410104af8c7de6712df46d345f1b34ad667202e8aac46bf",
+    "artifact_sha256":  "537afe334b9646a8feb4fe8d8b385c67b61d9284f4c1d7a0030ed7e0ddafe3e4",
     "chip":  "STM32U595VJ",
     "flash_address":  "0x08000000",
-    "flash_image_bytes":  1352544,
-    "archive_record":  "firmware-builds/aardwolf/20261205T172840Z-c16a3641919b-dirty-aardwolf-u5-release-f4ef6c3a9eb9/build.json",
+    "flash_image_bytes":  1357192,
+    "archive_record":  "firmware-builds/aardwolf/20261207T120259Z-c94fb8a2c13e-dirty-aardwolf-u5-release-537afe334b96/build.json",
     "cargo_arguments":  [
                             "build",
                             "-p",
@@ -54,18 +56,19 @@
                           },
     "artifacts":  {
                       "elf":  {
-                                  "path":  "firmware-builds/aardwolf/20261205T172840Z-c16a3641919b-dirty-aardwolf-u5-release-f4ef6c3a9eb9/aardwolf-u5.elf",
-                                  "sha256":  "f4ef6c3a9eb975659410104af8c7de6712df46d345f1b34ad667202e8aac46bf",
-                                  "bytes":  15112872
+                                  "path":  "firmware-builds/aardwolf/20261207T120259Z-c94fb8a2c13e-dirty-aardwolf-u5-release-537afe334b96/aardwolf-u5.elf",
+                                  "sha256":  "537afe334b9646a8feb4fe8d8b385c67b61d9284f4c1d7a0030ed7e0ddafe3e4",
+                                  "bytes":  15212340
                               },
                       "bin":  {
-                                  "path":  "firmware-builds/aardwolf/20261205T172840Z-c16a3641919b-dirty-aardwolf-u5-release-f4ef6c3a9eb9/aardwolf-u5.bin",
-                                  "sha256":  "857d6518953776121046dc7879349c2df7e749b721233250b1045466e5253bec",
-                                  "bytes":  1352544
+                                  "path":  "firmware-builds/aardwolf/20261207T120259Z-c94fb8a2c13e-dirty-aardwolf-u5-release-537afe334b96/aardwolf-u5.bin",
+                                  "sha256":  "eda5e1261fd8cd1eda1ff438691ba729b4136970e6a4f223937c45919e9a4097",
+                                  "bytes":  1357192
                               }
                   },
     "provenance":  {
                        "cargo_lock_sha256":  "1766d33837486d1e9e163d338f6f41b4ae3fd81a58d8db328e33fc61d004d99c",
-                       "source_patch_sha256":  "73053ddee82d9b596d50af4dd146854c0e92c025f6bb71801c4d473996d35f27"
+                       "source_patch_sha256":  "bb673f3976617241266adbed9775dad99f01b52d7948754a153ed2c0dd318265",
+                       "untracked_source_sha256":  "00b4b4bb6c98d9f8b3883f455e5f2b98e8578e88b64f3596e12e46ddc9bfb33c"
                    }
 }

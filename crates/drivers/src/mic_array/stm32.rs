@@ -412,18 +412,13 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
             make_ring(self.dma.ch4, 4, unsafe { &mut *buffers.add(4) }),
             make_ring(self.dma.ch5, 5, unsafe { &mut *buffers.add(5) }),
         ];
-        let count = self.config.requested.mode.channel_count();
+        let mut count = self.config.requested.mode.channel_count();
         let publisher = self.resources.state.sender();
         let mut enabled = self
             .resources
             .enabled
             .receiver()
             .expect("one capture controller");
-        let completion = if count == 1 {
-            &DMA0_COMPLETION
-        } else {
-            &ARRAY_COMPLETION
-        };
         let mut running = false;
         let mut started_at_ticks = 0;
         let mut previous_completion_ticks = 0;
@@ -448,11 +443,13 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
                     self.config =
                         resolve_config(requested).expect("validated microphone configuration");
                 }
+                count = self.config.requested.mode.channel_count();
                 configure_mdf(self.config);
                 for ring in &mut rings[..count] {
                     ring.start();
                 }
-                let _ = completion.try_take();
+                let _ = DMA0_COMPLETION.try_take();
+                let _ = ARRAY_COMPLETION.try_take();
                 previous = array_counts();
                 started_at_ticks = Instant::now().as_ticks();
                 previous_completion_ticks = started_at_ticks;
@@ -466,6 +463,11 @@ impl<'d, const BUFFER: usize, const WATCHERS: usize> Stm32MicrophoneDriver<'d, B
                 });
                 running = true;
             }
+            let completion = if count == 1 {
+                &DMA0_COMPLETION
+            } else {
+                &ARRAY_COMPLETION
+            };
             if let Either::First(_) = select(enabled.changed(), completion.wait()).await {
                 continue;
             }
@@ -843,6 +845,17 @@ fn valid_operating_clock(hz: u32) -> bool {
 }
 
 impl<const BUFFER: usize, const WATCHERS: usize> MicrophoneResources<BUFFER, WATCHERS> {
+    /// For a driver owning the complete array wiring and all six DMA channels.
+    /// Unlike the mono-only driver, that owner can switch hardware lane count.
+    pub fn configure_array_stopped(&self, config: MicrophoneConfig) -> Result<(), Error> {
+        resolve_config(config)?;
+        if !self.is_stopped() {
+            return Err(Error::Busy);
+        }
+        self.configuration.sender().send(Some(config));
+        Ok(())
+    }
+
     /// Queue an already validated format for the next capture epoch. The DMA
     /// owner applies it before restarting filters; channel wiring cannot change.
     pub fn configure_stopped(&self, config: MicrophoneConfig) -> Result<(), Error> {

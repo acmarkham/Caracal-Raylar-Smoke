@@ -55,7 +55,7 @@ DFSDM hardware decimation with no software audio filters.
 
 | Behavior | U5 Raylar | L4 Evo |
 | --- | --- | --- |
-| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 or 32 kHz, selected at startup |
+| Capture | MIC1–MIC6 at 16 kHz | One or four published channels from DFSDM at 16 or 32 kHz, selected at startup or by schedule |
 | Reference | MIC1 lossless signed-32-bit mono FLAC | Same; the ADC's 24 significant bits remain right-justified in the signed word |
 | Companions | Five channels, cheap CRCL v2 | Three channels for quad; no companion for mono |
 | CRCL policy | Independent rounded shift, temporal Rice, 10 retained bits, minimum shift 6 | Same |
@@ -144,3 +144,78 @@ rtk cargo test -p aardwolf --lib --features strict-audio --target x86_64-pc-wind
 Firmware defaults to the agreed paired profile; the retired compile-time
 mono/WAV reference modes are unsupported. See the historical [validation](VALIDATION-20261127.md) and
 the [common-app ADR](../../SpecAndDesign/Platform/ADR-AARDWOLF-COMMON-001.md).
+
+## Scheduled rate and channel changes
+
+Both targets accept `audio.set_sampling_rate(...)` and
+`audio.set_channel_count(...)` in schedule RPC chains. Each actual format change
+finishes the current files, stops capture, resets the PCM timeline, rebuilds the
+readers/codecs using the existing buffers, and restarts the hardware filters.
+A new file starts even if the normal rotation period has not expired. Mono
+records MIC1 FLAC; four/six-channel capture records MIC1 FLAC plus its CRCL
+companion. Recording encoding remains fixed to FLAC on both targets.
+
+Use `audio.set_enabled(false)` in each recording state's `exit_rpc`, then set
+the destination rate and channel count before `audio.set_enabled(true)` in its
+`entry_rpc`. The owner applies the final queued request asynchronously after
+finishing any SD operation. This deliberately permits a short capture gap.
+The off/on edge is retained even when both RPC chains run in one scheduler poll.
+Identical rate/channel assignments alone do not interrupt capture.
+
+U5 supports mono at 2, 4, 8, 16, 32, 48 and 96 kHz, and four/six channels at
+2, 4, 8 and 16 kHz. L4 supports one/four channels at 16 and 32 kHz. Unsupported
+values are rejected. Disable before staging a combination whose intermediate
+rate/channel pair exceeds the board budget; enabling validates the final pair.
+All rates use hardware MDF/DFSDM filtering without software decimation or HPF.
+
+Copy [the shared transition-test configuration](../../docs/scheduler/dynamic-audio/config.caracal)
+to `/config.caracal` on either board's SD card. Each minute repeats four UTC
+slots of 15 seconds: 32 kHz mono, 16 kHz quad, 32 kHz mono, then audio disabled.
+It changes files within the normal 60-second rotation period and exercises
+exit/entry off/on actions, rate changes, channel changes and paused capture.
+The configuration uses normal GPS gating; no laboratory clock is enabled.
+The schedule's existing command-byte limit still applies.
+
+Build without connecting or flashing a board:
+
+```powershell
+rtk proxy python scripts/build_aardwolf.py --offline
+```
+
+The build writes both ELF/BIN pairs and their hashes to the manifest named by
+`target/aardwolf/firmware/latest.json`. Host regressions exercise the real
+schedule adapter across an hour boundary and repeated recorder reconstruction
+before a one-hour rotation, checking final FLAC rates/sample counts and CRCL
+companions. Hardware transition timing and long-duration SD/DMA behavior still
+require board testing.
+
+## Safe SD removal
+
+On U5, briefly press and release USER after startup. The scheduler stops issuing
+commands, the recorder finalizes its MIC1 FLAC and CRCL companion (or mono FLAC),
+and microphone capture stops. The system log is drained, flushed and closed,
+the filesystem is unmounted, and SD power is disabled. Only then does the device
+beep once (1600 Hz, 200 ms) and flash all green/blue LEDs together at 2 Hz; both
+red LEDs remain off. Wait for that indication before removing the card.
+
+Card removal and insertion are debounced for 60 ms. After a detected removal
+followed by insertion, the MCU performs a clean reset. Startup reads
+/config.caracal again, including any changed configuration or schedule. If
+the card is left inserted, the device resets after one minute from readiness.
+Once removal is detected, there is no timeout until the card is reinserted.
+A failed audio or log close prevents the ready beep. Removing the card before
+readiness follows the storage fault path.
+
+L4 includes the shutdown and ready-state handling, but its button trigger is
+pending by request. The Evo SW1 connects only to the STM32L476 dedicated BOOT0
+pin, which is unavailable as a runtime GPIO; pressing BOOT does not request safe
+removal in this image. See ST DS10198 and ADR-L4-005. No alternate GPIO is enabled.
+
+Test U5 while recording, while waiting for a minute boundary, and during a
+scheduled disabled interval. Check that the current FLAC/CRCL files decode after
+removal; swap in a card with a changed /config.caracal and verify the new
+settings after reset. Also test leaving the card untouched for a minute, and
+leaving it absent for longer than a minute before reinsertion. Repeat the cycle.
+Host tests cover shutdown acknowledgement, timeout boundaries, debounce and
+waiting indefinitely while absent; physical button/socket and recorded-file
+validation still require the board.

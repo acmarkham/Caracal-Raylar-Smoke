@@ -36,6 +36,12 @@ pub struct BorrowedBuffers<'a, const ENCODE: usize, const PCM: usize> {
     pub(crate) pcm: &'a mut [i32; PCM],
 }
 
+impl<'a, const ENCODE: usize, const PCM: usize> BorrowedBuffers<'a, ENCODE, PCM> {
+    pub fn into_parts(self) -> (&'a mut [u8; ENCODE], &'a mut [i32; PCM]) {
+        (self.encoded, self.pcm)
+    }
+}
+
 impl<const ENCODE: usize, const PCM: usize> RecorderBuffers<ENCODE, PCM>
     for BorrowedBuffers<'_, ENCODE, PCM>
 {

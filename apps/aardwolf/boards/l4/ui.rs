@@ -21,17 +21,45 @@ pub async fn task(
     let mut previous = (u32::MAX, 0);
     let mut requested_tone = (0, boot);
     let mut previous_blue = None;
+    let mut removal_window = None;
+    let mut removal_tone_until = boot;
     #[cfg(feature = "bench-sd-detect-bypass")]
     defmt::warn!(
         "SCHEDULER BENCH card-detect bypass enabled raw_high={}",
         detect.is_high()
     );
     loop {
-        if card.removed(detect.is_high()) && !cfg!(feature = "bench-sd-detect-bypass") {
+        if !aardwolf::safe_removal::REMOVAL.is_ready()
+            && card.removed(detect.is_high())
+            && !cfg!(feature = "bench-sd-detect-bypass")
+        {
             fault::latch(fault::Fault::SdRemoved);
         }
         let now = Instant::now();
         let failed = fault::active();
+        if aardwolf::safe_removal::REMOVAL.is_ready() && !failed {
+            let window = removal_window.get_or_insert_with(|| {
+                removal_tone_until = now + embassy_time::Duration::from_millis(200);
+                aardwolf::safe_removal::ReadyWindow::new(now.as_millis())
+            });
+            red.set_high();
+            let level = if window.flash_on(now.as_millis()) {
+                Level::Low
+            } else {
+                Level::High
+            };
+            blue.set_level(level);
+            green.set_level(level);
+            buzzer.set(
+                if now < removal_tone_until { 1600 } else { 0 },
+                sound::STARTUP_VOLUME,
+            );
+            if window.restart(now.as_millis(), detect.is_high()) {
+                cortex_m::peripheral::SCB::sys_reset();
+            }
+            Timer::after_millis(10).await;
+            continue;
+        }
         if !failed {
             red.set_high();
         }

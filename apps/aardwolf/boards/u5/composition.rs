@@ -79,6 +79,7 @@ async fn run(spawner: Spawner) -> ! {
     let Board {
         leds,
         buzzer,
+        buttons,
         gps,
         sd,
         adc_voltages,
@@ -230,7 +231,8 @@ async fn run(spawner: Spawner) -> ! {
         raylar_config_service::u5::U5Flash::new(flash).expect("U595 flash geometry"),
     );
     configuration::apply(raylar_config_service::SdInput::Missing, &mut journal);
-    let mut backend = common::storage_driver_with_fatal_handler(sd, mark_storage_failure).await;
+    let (mut backend, card_switch) =
+        common::storage_driver_with_switch(sd, mark_storage_failure).await;
     use raylar_storage_service::StorageBackend;
     if let Err(error) = backend.mount().await {
         mark_storage_failure();
@@ -348,6 +350,7 @@ async fn run(spawner: Spawner) -> ! {
         schedule,
         LOGGING.register("Scheduler")
     )));
+    spawner.spawn(unwrap!(removal_task(buttons, card_switch)));
     loop {
         Timer::after_secs(60).await;
     }
@@ -371,6 +374,23 @@ fn mark_storage_failure() {
 async fn logging_task(mut service: LoggingService<'static, SystemLogSink, 384, 32, 512>) -> ! {
     let mut next_flush = Instant::now() + Duration::from_secs(10);
     loop {
+        if aardwolf::safe_removal::REMOVAL.requested() {
+            // Keep draining while the recorder finalizes the FLAC/CRCL pair.
+            if aardwolf::safe_removal::REMOVAL.audio_is_closed() {
+                let result = async {
+                    service.drain().await?;
+                    service.flush().await
+                }
+                .await;
+                if result.is_err() || service.into_sink().close().await.is_err() {
+                    mark_storage_failure();
+                    common::pending_forever().await;
+                }
+                aardwolf::safe_removal::REMOVAL.ready();
+                info!("SD SAFE ready: audio and syslog closed, filesystem unmounted");
+                common::pending_forever().await;
+            }
+        }
         match service.process_one().await {
             Ok(ProcessOutcome::Written) => {}
             Ok(ProcessOutcome::Empty) => Timer::after_millis(100).await,
@@ -417,6 +437,25 @@ async fn led_task(leds: Leds<'static>) -> ! {
     let mut last_tx = 0u32;
     let mut last_audio = 0u32;
     loop {
+        if aardwolf::safe_removal::REMOVAL.is_ready() {
+            let on = (Instant::now().as_millis() / 250) % 2 == 0;
+            for name in [ld::LedName::SysMainRed, ld::LedName::SysGpsRed] {
+                leds.off(name);
+            }
+            for name in [
+                ld::LedName::SysMainGreen,
+                ld::LedName::SysGpsGreen,
+                ld::LedName::SysSdBlue,
+            ] {
+                if on {
+                    leds.on(name);
+                } else {
+                    leds.off(name);
+                }
+            }
+            Timer::after_millis(10).await;
+            continue;
+        }
         let gps = common::GPS_RESOURCES.stats();
         let rx = radio::VALID_RX.load(core::sync::atomic::Ordering::Relaxed);
         let tx = radio::COMPLETED_TX.load(core::sync::atomic::Ordering::Relaxed);
@@ -506,7 +545,24 @@ async fn ui_task(buzzer: raylar_board_v1p0::Buzzer<'static>) -> ! {
     let mut first_fix_signalled = false;
     let mut lock_signalled = false;
     let mut severe_signalled = false;
+    let mut removal_signalled = false;
     loop {
+        if aardwolf::safe_removal::REMOVAL.is_ready()
+            || (aardwolf::safe_removal::REMOVAL.requested() && !severe_error())
+        {
+            if aardwolf::safe_removal::REMOVAL.is_ready() && !removal_signalled {
+                removal_signalled = true;
+                let _ = buzzer
+                    .play_tone(
+                        bz::PitchHz(1_600),
+                        Duration::from_millis(200),
+                        bz::Volume(80),
+                    )
+                    .await;
+            }
+            Timer::after_millis(10).await;
+            continue;
+        }
         if let Some((hz, ms)) = aardwolf::outputs::take_beep() {
             defmt::info!("RPC BEEP hz={} duration_ms={}", hz, ms);
             let _ = buzzer
@@ -564,5 +620,41 @@ async fn ui_task(buzzer: raylar_board_v1p0::Buzzer<'static>) -> ! {
                 .await;
         }
         Timer::after_millis(50).await;
+    }
+}
+
+#[embassy_executor::task]
+async fn removal_task(
+    buttons: raylar_board_v1p0::Buttons<'static>,
+    switch: embassy_stm32::gpio::Input<'static>,
+) -> ! {
+    use aardwolf::safe_removal::{Contact, ReadyWindow, REMOVAL};
+    let mut pressed = Contact::default();
+    let mut released = Contact::default();
+    let mut absent = Contact::default();
+    let mut armed = false;
+    let mut window = None;
+    loop {
+        if released.stable(buttons.user.is_high()) {
+            armed = true;
+        }
+        if pressed.stable(buttons.user.is_low()) && armed {
+            if REMOVAL.request() {
+                info!("SD SAFE requested by USER button");
+            }
+            armed = false;
+        }
+        if !REMOVAL.is_ready() && absent.stable(switch.is_high()) {
+            mark_storage_failure();
+        }
+        if REMOVAL.is_ready() {
+            let now = Instant::now().as_millis();
+            let window = window.get_or_insert_with(|| ReadyWindow::new(now));
+            if window.restart(now, switch.is_high()) && buttons.user.is_high() {
+                info!("SD SAFE clean reset; reloading /config.caracal");
+                cortex_m::peripheral::SCB::sys_reset();
+            }
+        }
+        Timer::after_millis(10).await;
     }
 }

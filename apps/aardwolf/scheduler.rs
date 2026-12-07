@@ -128,6 +128,11 @@ pub async fn run<const M: usize, const Q: usize>(
         return;
     }
     loop {
+        // Resume uses a clean reset and reloads /config.caracal. Never execute
+        // entry/exit RPCs against owners that are closing their streams.
+        if crate::safe_removal::REMOVAL.requested() {
+            core::future::pending::<()>().await;
+        }
         let Some(deadline) = step(
             &mut scheduler,
             &mut audio,

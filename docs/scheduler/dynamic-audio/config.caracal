@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "audio": { "enabled": false, "sampling_rate_hz": 16000, "channel_count": 1 },
+  "recording": { "format": "flac" },
+  "schedule": {
+    "format_version": 1,
+    "revision": 2026120701,
+    "enabled": true,
+    "repeat": "hourly",
+    "slots_per_period": 240,
+    "states": {
+      "0": { "entry_rpc": ["audio.set_enabled(false)"] },
+      "1": {
+        "entry_rpc": ["audio.set_sampling_rate(32000)", "audio.set_channel_count(1)", "audio.set_enabled(true)"],
+        "exit_rpc": ["audio.set_enabled(false)"]
+      },
+      "2": {
+        "entry_rpc": ["audio.set_sampling_rate(16000)", "audio.set_channel_count(4)", "audio.set_enabled(true)"],
+        "exit_rpc": ["audio.set_enabled(false)"]
+      }
+    },
+    "slots": [
+      1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,
+      1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,
+      1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,
+      1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,
+      1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,
+      1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1,0
+    ]
+  }
+}

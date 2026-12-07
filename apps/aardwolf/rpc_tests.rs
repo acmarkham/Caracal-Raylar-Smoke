@@ -313,3 +313,72 @@ fn l4_minute_sd_config_gates_on_gps_and_dispatches_recording_across_hour_wrap() 
     }
     assert_eq!(audio.calls, 6);
 }
+
+#[test]
+fn dynamic_schedule_queues_each_profile_for_both_boards_across_hour_wrap() {
+    use crate::{
+        audio_control::ScheduledAudio,
+        configuration::{manager, Capabilities, Settings},
+    };
+    use raylar_scheduler_service::{Event, ScheduleView, Scheduler};
+    use raylar_time_service::UtcTimestamp;
+    for capabilities in [Capabilities::L4, Capabilities::U5] {
+        let snapshot = manager()
+            .resolve(
+                include_bytes!("../../docs/scheduler/dynamic-audio/config.caracal"),
+                &registry(),
+                &capabilities,
+            )
+            .unwrap();
+        let state = ScheduledAudio::new(capabilities, 16_000, 1);
+        state.initialize(Settings::from_snapshot(&snapshot).unwrap().audio);
+        let mut audio = &state;
+        let bytes = snapshot.schedule().unwrap().encode().unwrap();
+        let schedule = ScheduleView::new(&bytes, &registry()).unwrap();
+        let mut observe =
+            |event| assert!(!matches!(event, Event::RpcFault { .. } | Event::Stopped(_)));
+        let mut scheduler = Scheduler::new(Some(schedule), &registry(), &mut observe).unwrap();
+        let mut context = Context {
+            audio: Some(&mut audio),
+            recording: None,
+        };
+        scheduler
+            .poll(
+                Some(UtcTimestamp::from_micros(0)),
+                false,
+                &registry(),
+                &mut context,
+                &mut observe,
+            )
+            .unwrap();
+        assert_eq!(state.request().revision, 0); // Real GPS gate remains in force.
+        for slot in 238..247 {
+            let before = state.request();
+            let utc = Some(UtcTimestamp::from_micros(slot * 15_000_000));
+            scheduler
+                .poll(utc, true, &registry(), &mut context, &mut observe)
+                .unwrap();
+            let after = state.request();
+            assert_ne!(after.revision, before.revision);
+            match slot % 4 {
+                0 => assert_eq!(
+                    (after.enabled, after.rate, after.channels),
+                    (true, 32_000, 1)
+                ),
+                1 => assert_eq!(
+                    (after.enabled, after.rate, after.channels),
+                    (true, 16_000, 4)
+                ),
+                2 => assert_eq!(
+                    (after.enabled, after.rate, after.channels),
+                    (true, 32_000, 1)
+                ),
+                _ => assert!(!after.enabled),
+            }
+            scheduler
+                .poll(utc, true, &registry(), &mut context, &mut observe)
+                .unwrap();
+            assert_eq!(state.request(), after); // Polling within a slot is a no-op.
+        }
+    }
+}

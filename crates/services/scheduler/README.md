@@ -74,16 +74,19 @@ An optional `checksum_crc32` accepts a JSON integer or `"0xA1B2C3D4"`.
   handler failures, malformed calls and invalid results are hard faults. Commands
   may provide a service-owned classifier. Soft faults continue the chain; hard
   faults latch the scheduler off without rollback or automatic retries.
-- Firmware capture pipelines keep their startup rate/channel/container format.
-  Their live RPC adapters accept those current values and report other format
-  requests as unsupported soft faults. U5 enable changes go through its existing
-  capture, storage and energy policy. L4 enable changes close/pause recording;
-  its DMA drain remains running while a schedule is active. Scheduled L4
-  recording starts in the current enabled slot; unscheduled recording retains
-  the next-minute policy. Mono admission scans run during the preceding pause,
-  and its reader starts before SD file creation so retained PCM covers setup.
-  The scheduler itself accepts any registered
-  operations, including future controls with coordinated format changes.
+- Aardwolf on both targets queues live rate/channel/enable changes for its capture
+  owner. The owner completes current SD operations, closes files, stops DMA,
+  resets the source timeline and rebuilds readers/codecs before restarting the
+  hardware filters. Every actual rate/channel change starts new files regardless
+  of rotation timing. Encoding stays FLAC (MIC1 plus CRCL for multichannel).
+  Use an exit `audio.set_enabled(false)` and an entry that sets the new rate and
+  channels before `audio.set_enabled(true)`. That off/on edge survives execution
+  in one synchronous poll, even with an unchanged format. Disabled requests can
+  stage an intermediate over-budget pair; enabling checks the final pair.
+  Applying requests is asynchronous and permits a short capture gap. U5 retains
+  its storage/energy gating. Scheduled recording starts in the current slot;
+  unscheduled recording retains the next-minute policy. See Aardwolf's
+  [shared transition-test configuration](../../../docs/scheduler/dynamic-audio/config.caracal).
 - L4 startup configuration admits 16 or 32 kHz mono or four-channel FLAC
   (MIC1 FLAC plus three CRCL companion channels for quad). The L4 reads
   `/config.caracal` from the SD root.

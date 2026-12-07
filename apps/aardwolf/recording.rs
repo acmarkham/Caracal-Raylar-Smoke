@@ -6,6 +6,8 @@ use raylar_audio_recorder_service::{
     RecordingStorage,
 };
 use raylar_time_service::UtcTimestamp;
+mod runtime;
+pub use runtime::RuntimeRecorder;
 
 pub static READER_SILENCE_FRAMES: AtomicU32 = AtomicU32::new(0);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,6 +112,12 @@ impl<
     }
     pub async fn stop(&mut self) -> Result<(), AudioRecorderError<S::Error>> {
         self.recorder.stop().await
+    }
+
+    pub fn into_stopped_parts(
+        self,
+    ) -> (S, M, raylar_audio_recorder_service::HexaphonicBuffers<'a>) {
+        self.recorder.into_stopped_parts()
     }
 }
 

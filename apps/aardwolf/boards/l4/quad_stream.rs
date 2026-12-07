@@ -48,6 +48,17 @@ impl Recording {
         self.admitted = true;
         Ok(())
     }
+    /// A schedule may change while file preparation is awaiting SD I/O, before
+    /// the recorder has claimed these handles or written any PCM/header.
+    pub async fn finish_prepared(&mut self) -> Result<(), RecordError> {
+        for lane in 0..2 {
+            if let Some(active) = self.active[lane].filter(|active| active.prepared) {
+                self.finish_audio(active.handle).await?;
+            }
+        }
+        self.admitted = false;
+        Ok(())
+    }
     pub async fn prepare_at(&mut self, utc: UtcTimestamp) -> Result<(), RecordError> {
         if !self.admitted {
             self.admit_audio_bytes(crate::configuration::audio_file_bytes())

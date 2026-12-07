@@ -112,7 +112,7 @@ impl Capabilities {
         maximum_scalar_rate: 96_000,
         supported_rates: &raylar_audio_service::RATES,
         fixed_channels: None,
-        fixed_recording_format: None,
+        fixed_recording_format: Some(RecordingFormat::Flac),
     };
     pub const L4: Self = Self {
         maximum_channels: 4,

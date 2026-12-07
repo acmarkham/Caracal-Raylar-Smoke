@@ -13,7 +13,6 @@ use raylar_audio_service::QualityProfile;
 use raylar_audiosource::{AudioFormat, AudioSource};
 use raylar_board_v1p0::{PdmMicArray, PdmMicDma};
 use raylar_drivers::mic_array::stm32::{DmaChannels, Pins, Stm32MicrophoneDriver};
-use raylar_drivers::mic_array::stm32::{MonoPins, Stm32MonoMicrophoneDriver};
 use raylar_drivers::mic_array::{MicrophoneMode, MicrophoneResources};
 use raylar_drivers::storage::StorageError;
 use raylar_logging_service::{
@@ -38,11 +37,18 @@ static SPATIAL_PCM: ConstStaticCell<[i32; crate::config::CRCL_BLOCK_FRAMES * 6]>
     ConstStaticCell::new([0; crate::config::CRCL_BLOCK_FRAMES * 6]);
 static SPATIAL_OUTPUT: ConstStaticCell<[u8; crate::config::CRCL_CONFIG.workspace_capacity()]> =
     ConstStaticCell::new([0; crate::config::CRCL_CONFIG.workspace_capacity()]);
+pub static CONTROL: aardwolf::audio_control::ScheduledAudio =
+    aardwolf::audio_control::ScheduledAudio::new(
+        aardwolf::configuration::Capabilities::U5,
+        crate::config::FLAC_CONFIG.sample_rate_hz,
+        crate::config::AUDIO_CHANNELS,
+    );
+static APPLIED_REVISION: AtomicU32 = AtomicU32::new(0);
 fn profile() -> QualityProfile {
-    let settings = super::configuration::settings().audio;
+    let format = AUDIO.format();
     QualityProfile::new(
-        settings.sampling_rate_hz,
-        if settings.channel_count == 1 {
+        format.sample_rate_hz,
+        if format.channels == 1 {
             MicrophoneMode::Mono
         } else {
             MicrophoneMode::Hexaphonic
@@ -57,15 +63,11 @@ static AUDIO: AudioSource<CAPACITY, 2> = AudioSource::new(AudioFormat::new(
     1_000_000,
 ));
 static RECORDING: AtomicBool = AtomicBool::new(false);
-static ENABLED: AtomicBool = AtomicBool::new(false);
 
 /// Live RPC adapter. The capture owner still enforces power/storage policy.
 pub fn set_enabled(enabled: bool) -> raylar_rpc_service::ControlResult {
-    ENABLED.store(enabled, Ordering::Relaxed);
-    MICROPHONES.set_enabled(
-        enabled && capture_allowed() && ACTIVITY.try_get().unwrap_or_default().active(),
-    );
-    Ok(())
+    use raylar_audio_service::AudioControl;
+    (&CONTROL).set_enabled(enabled)
 }
 pub fn recording_active() -> bool {
     RECORDING.load(Ordering::Relaxed)
@@ -89,7 +91,9 @@ pub fn recording_warning() -> bool {
                 > 5_000)
 }
 pub fn capture_allowed() -> bool {
-    ENABLED.load(Ordering::Relaxed)
+    !aardwolf::safe_removal::REMOVAL.requested()
+        && CONTROL.request().enabled
+        && CONTROL.request().revision == APPLIED_REVISION.load(Ordering::Relaxed)
         && STORAGE_FLAGS.load(Ordering::Relaxed)
             & (raylar_radio_service::heartbeat_v4::STORAGE_FULL
                 | raylar_radio_service::heartbeat_v4::STORAGE_UNAVAILABLE
@@ -107,10 +111,11 @@ pub fn start(
     log: Log,
 ) {
     let settings = super::configuration::settings().audio;
-    ENABLED.store(settings.enabled, Ordering::Relaxed);
+    CONTROL.initialize(settings);
     if !settings.enabled && !super::configuration::schedule_enabled() {
         return;
     }
+    aardwolf::safe_removal::REMOVAL.audio_started();
     AUDIO
         .reconfigure_stopped(AudioFormat::new(
             settings.sampling_rate_hz,
@@ -118,11 +123,7 @@ pub fn start(
             1_000_000,
         ))
         .expect("no readers before audio startup");
-    if settings.channel_count == 1 {
-        start_mono(spawner, mic, storage, node, boot, log);
-    } else {
-        start_array(spawner, mic, storage, node, boot, log);
-    }
+    start_array(spawner, mic, storage, node, boot, log);
 }
 
 fn storage_is_full<E>(error: &AudioRecorderError<StorageServiceError<StorageError<E>>>) -> bool {
@@ -131,32 +132,6 @@ fn storage_is_full<E>(error: &AudioRecorderError<StorageServiceError<StorageErro
         AudioRecorderError::Storage(StorageServiceError::OutOfSpace)
             | AudioRecorderError::Storage(StorageServiceError::Backend(StorageError::OutOfSpace))
     )
-}
-
-fn start_mono(
-    spawner: Spawner,
-    mic: PdmMicArray<'static>,
-    storage: &'static SharedStorage,
-    node: u32,
-    boot: u16,
-    log: Log,
-) {
-    let PdmMicArray {
-        cck0,
-        sd0,
-        dma: PdmMicDma { ch0, .. },
-        ..
-    } = mic;
-    let driver = unwrap!(Stm32MonoMicrophoneDriver::new(
-        MonoPins { cck0, sd0 },
-        embassy_stm32::dma::Channel::new(ch0, crate::MicIrqs),
-        &MICROPHONES,
-        profile().capture
-    ));
-    MICROPHONES.set_enabled(ACTIVITY.try_get().unwrap_or_default().active() && capture_allowed());
-    spawner.spawn(unwrap!(capture_task(driver)));
-    spawner.spawn(unwrap!(forward_task(log)));
-    spawner.spawn(unwrap!(recorder_task(storage, node, boot, log)));
 }
 
 fn start_array(
@@ -217,21 +192,27 @@ async fn capture_array_task(driver: Stm32MicrophoneDriver<'static, DMA_SAMPLES>)
 }
 
 #[embassy_executor::task]
-async fn capture_task(driver: Stm32MonoMicrophoneDriver<'static, DMA_SAMPLES>) -> ! {
-    driver.run().await
-}
-
-#[embassy_executor::task]
 async fn forward_task(log: Log) -> ! {
-    let profile = profile();
-    let channel_count = super::configuration::settings().audio.channel_count as usize;
     let mut frames = unwrap!(MICROPHONES.frame_receiver());
     let mut previous = 0u64;
     let mut previous_origin = 0u64;
     let mut previous_fault = 0u32;
     let mut timeline = aardwolf::capture::Timeline::new();
+    let mut revision = APPLIED_REVISION.load(Ordering::Relaxed);
     loop {
         let state = frames.changed().await;
+        let applied = APPLIED_REVISION.load(Ordering::Relaxed);
+        if revision != applied {
+            revision = applied;
+            previous = 0;
+            previous_origin = 0;
+            timeline.reset();
+        }
+        // A queued transition does not change the current epoch. Keep feeding
+        // the in-flight encoder block until its owner can close storage and
+        // stop DMA; the applied revision above resets the subsequent epoch.
+        let profile = profile();
+        let channel_count = AUDIO.format().channels as usize;
         let fault = MICROPHONES.capture_fault();
         if fault.count != previous_fault {
             previous_fault = fault.count;
@@ -345,12 +326,66 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
         .with_boot_id(u32::from(boot))
         .with_firmware_hash(env!("COMMON_FIRMWARE_ID"))
         .with_location_source(location_e7);
-    let mut recorder = recorder::RuntimeRecorder::new(storage, node, metadata);
+    let mut recorder = recorder::new(storage, node, metadata);
     let mut activity = unwrap!(ACTIVITY.receiver());
     loop {
+        if aardwolf::safe_removal::REMOVAL.requested() {
+            if STORAGE_FLAGS.load(Ordering::Relaxed) & raylar_radio_service::heartbeat_v4::AUDIO_FAULT != 0 {
+                common::pending_forever().await;
+            }
+            // This is reached only after the active session's stop below.
+            // stop is also safe when the recorder has never opened a file.
+            if recorder.stop().await.is_err() {
+                STORAGE_FLAGS.fetch_or(raylar_radio_service::heartbeat_v4::AUDIO_FAULT, Ordering::Relaxed);
+                common::pending_forever().await;
+            }
+            MICROPHONES.set_enabled(false);
+            while !MICROPHONES.is_stopped() {
+                Timer::after_millis(1).await;
+            }
+            aardwolf::safe_removal::REMOVAL.audio_closed();
+            common::pending_forever().await;
+        }
+        // A failed close/start leaves the existing fault policy in charge.
+        // Never rebuild a recorder whose storage finalization did not succeed.
+        if STORAGE_FLAGS.load(Ordering::Relaxed) & raylar_radio_service::heartbeat_v4::AUDIO_FAULT
+            != 0
+        {
+            MICROPHONES.set_enabled(false);
+            Timer::after_millis(250).await;
+            continue;
+        }
+        let request = CONTROL.request();
+        if request.revision != APPLIED_REVISION.load(Ordering::Relaxed) {
+            // The schedule only queues requests. The owner finishes storage
+            // operations, then waits for DMA to acknowledge stop before touching
+            // the ring or rebuilding readers/codecs with the shared workspaces.
+            MICROPHONES.set_enabled(false);
+            while !MICROPHONES.is_stopped() {
+                Timer::after_millis(1).await;
+            }
+            let request = CONTROL.request();
+            if !CONTROL.runnable(request) {
+                Timer::after_millis(50).await;
+                continue;
+            }
+            let format = request.format();
+            unwrap!(recorder.reconfigure_stopped(format, recorder::config(format)));
+            unwrap!(MICROPHONES.configure_array_stopped(profile().capture));
+            APPLIED_REVISION.store(request.revision, Ordering::Relaxed);
+            let _ = log_info!(
+                log,
+                "audio reconfigured rate={} channels={} revision={} enabled={} new_file=true",
+                request.rate,
+                request.channels,
+                request.revision,
+                request.enabled
+            );
+        }
         if !ACTIVITY.try_get().unwrap_or_default().active() {
             RECORDING.store(false, Ordering::Relaxed);
-            activity.changed().await;
+            // Also wake for the physical safe-removal request while inactive.
+            let _ = embassy_futures::select::select(activity.changed(), Timer::after_millis(20)).await;
             continue;
         }
         if !capture_allowed() {
@@ -358,6 +393,7 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             Timer::after_millis(250).await;
             continue;
         }
+        MICROPHONES.set_enabled(true);
         let time = common::TIME_RESOURCES.time_state();
         let Ok(now) = time.system_to_utc_holdover(Instant::now()) else {
             Timer::after_secs(1).await;
@@ -374,7 +410,9 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
             Timer::after_secs(1).await;
             continue;
         };
-        Timer::at(start).await;
+        while Instant::now() < start && !aardwolf::safe_removal::REMOVAL.requested() {
+            Timer::at(start.min(Instant::now() + Duration::from_millis(20))).await;
+        }
         if !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed() {
             continue;
         }
@@ -423,7 +461,11 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                     }
                 }
                 Err(error) => {
-                    AUDIO_WARNING.store(true, Ordering::Relaxed);
+                    let recovering =
+                        !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed();
+                    if !(recovering && matches!(error, AudioRecorderError::SourceTimeout)) {
+                        AUDIO_WARNING.store(true, Ordering::Relaxed);
+                    }
                     if let AudioRecorderError::Discontinuity { dropped_samples } = error {
                         AUDIO_ERRORS.fetch_add(1, Ordering::Relaxed);
                         AUDIO_LOSSES.fetch_add(
@@ -437,10 +479,8 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                         );
                         break;
                     }
-                    let recovering =
-                        !ACTIVITY.try_get().unwrap_or_default().active() || !capture_allowed();
                     if recovering && matches!(error, AudioRecorderError::SourceTimeout) {
-                        let _ = log_info!(log, "audio source wait ended during energy recovery");
+                        let _ = log_info!(log, "audio source wait ended during capture pause");
                     } else {
                         let _ = log_error!(log, "audio write failed error={:?}", error);
                     }

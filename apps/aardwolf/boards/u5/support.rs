@@ -174,7 +174,9 @@ pub struct PoweredStorage<B> {
 
 impl<B> PoweredStorage<B> {
     /// Boot-only access for bounded configuration reads before stream creation.
-    pub fn inner_mut(&mut self) -> &mut B { &mut self.inner }
+    pub fn inner_mut(&mut self) -> &mut B {
+        &mut self.inner
+    }
 }
 
 pub type BoardStorageBackend =
@@ -513,7 +515,7 @@ pub async fn start_fake_time(spawner: Spawner, _gps: Gps<'static>, utc_seconds: 
 }
 
 pub async fn storage_driver(sd: SdCard<'static>) -> BoardStorageBackend {
-    storage_driver_inner(sd, None).await
+    storage_driver_inner(sd, None).await.0
 }
 
 /// Creates the board storage driver and invokes `fatal_handler` before
@@ -523,13 +525,30 @@ pub async fn storage_driver_with_fatal_handler(
     sd: SdCard<'static>,
     fatal_handler: fn(),
 ) -> BoardStorageBackend {
+    storage_driver_inner(sd, Some(fatal_handler)).await.0
+}
+
+/// Retain the physical socket switch for the application's removal UI.
+pub async fn storage_driver_with_switch(
+    sd: SdCard<'static>,
+    fatal_handler: fn(),
+) -> (BoardStorageBackend, embassy_stm32::gpio::Input<'static>) {
     storage_driver_inner(sd, Some(fatal_handler)).await
+}
+
+impl BoardStorageBackend {
+    pub fn unmount(self) {
+        let PoweredStorage { inner, mut _power } = self;
+        let _device = inner.into_inner();
+        // All closes awaited card programming completion before power-off.
+        _power.set_high();
+    }
 }
 
 async fn storage_driver_inner(
     sd: SdCard<'static>,
     fatal_handler: Option<fn()>,
-) -> BoardStorageBackend {
+) -> (BoardStorageBackend, embassy_stm32::gpio::Input<'static>) {
     let SdCard {
         sdmmc,
         clk,
@@ -629,10 +648,13 @@ async fn storage_driver_inner(
         Some(device_identity),
     );
     info!("SD init phase 7 complete: driver owns SD power pin and is ready to mount");
-    PoweredStorage {
-        inner,
-        _power: power,
-    }
+    (
+        PoweredStorage {
+            inner,
+            _power: power,
+        },
+        switch,
+    )
 }
 
 fn notify_fatal(fatal_handler: Option<fn()>) {

@@ -329,6 +329,7 @@ async fn run(spawner: Spawner) -> ! {
         )
         .unwrap(),
     );
+    aardwolf::safe_removal::REMOVAL.audio_started();
     let (_, syslog) = Phase(embassy_futures::join::join(
         recording_session(&mut recorder),
         logging_session(logging),
@@ -419,22 +420,60 @@ type Recorder = quad::Recorder;
 async fn recording_session(recorder: &mut Recorder) {
     let mut capture_started = false;
     loop {
+        if aardwolf::safe_removal::REMOVAL.requested() {
+            Phase(recorder.stop()).await.unwrap();
+            #[cfg(not(feature = "mono"))]
+            Phase(recorder.storage_mut().finish_prepared()).await.unwrap();
+            if capture_started {
+                audio::PAUSE.store(true, Relaxed);
+                audio::DONE.wait().await;
+            }
+            ARMED.store(false, Relaxed);
+            aardwolf::safe_removal::REMOVAL.audio_closed();
+            core::future::pending::<()>().await;
+        }
+        #[cfg(not(feature = "mono"))]
+        if configuration::pending() {
+            Phase(recorder.storage_mut().finish_prepared()).await.unwrap();
+            if capture_started {
+                audio::PAUSE.store(true, Relaxed);
+                audio::DONE.wait().await;
+                capture_started = false;
+            }
+            let request = configuration::CONTROL.request();
+            if !configuration::CONTROL.runnable(request) {
+                Timer::after_millis(50).await;
+                continue;
+            }
+            configuration::commit(request);
+            recorder.reconfigure_stopped(request.format(), quad::config()).unwrap();
+            audio::PAUSE.store(false, Relaxed);
+            streams::log(format_args!("audio reconfigured rate={} channels={} revision={} enabled={} new_file=true",
+                request.rate, request.channels, request.revision, request.enabled));
+        }
         // Scheduled recording must respond in the current slot. Waiting for
         // another minute after the entry RPC misses a one-minute on/off slot.
-        // Warm the DMA pipeline once UTC is valid, including while disabled;
-        // start_at resets the reader so paused PCM is never written later.
-        if configuration::scheduled() && !capture_started {
+        // Warm each new DMA epoch once UTC and the scheduled request are valid.
+        // start_at resets the reader so warmup PCM is never written later.
+        if configuration::scheduled() && configuration::enabled() && !capture_started {
             while TIME.current_utc().is_err() {
+                if aardwolf::safe_removal::REMOVAL.requested() { break; }
                 Timer::after_millis(10).await;
             }
+            if aardwolf::safe_removal::REMOVAL.requested() { continue; }
+            let published = audio::PUBLISHED_BLOCKS.load(Relaxed);
             audio::START.signal(Instant::now());
             capture_started = true;
-            while audio::PUBLISHED_BLOCKS.load(Relaxed) == 0 {
+            while audio::PUBLISHED_BLOCKS.load(Relaxed) == published {
                 if fault::active() {
                     fault::park(fault::Fault::Audio).await;
                 }
                 Timer::after_millis(5).await;
             }
+        }
+        if TIME.current_utc().is_err() || !configuration::enabled() {
+            Timer::after_millis(5).await;
+            continue;
         }
         #[cfg(not(feature = "mono"))]
         if configuration::scheduled() && configuration::channels() == 1 {
@@ -442,9 +481,6 @@ async fn recording_session(recorder: &mut Recorder) {
                 defmt::error!("AARDWOLF L4 admission {}", error);
                 fault::park(fault::Fault::Storage).await;
             }
-        }
-        while TIME.current_utc().is_err() || !configuration::enabled() {
-            Timer::after_millis(5).await;
         }
         let time = TIME.time_state();
         let now = time.system_to_utc_holdover(Instant::now()).unwrap();
@@ -492,8 +528,8 @@ async fn recording_session(recorder: &mut Recorder) {
         // at the chosen start, otherwise the minute wait would retain stale PCM
         // and turn the disabled interval into artificial retention-loss silence.
         if !initial_capture && !scheduled {
-            Timer::at(start).await;
-            if !configuration::enabled() {
+            removal_aware_wait(start).await;
+            if !configuration::enabled() || aardwolf::safe_removal::REMOVAL.requested() {
                 ARMED.store(false, Relaxed);
                 continue;
             }
@@ -509,8 +545,8 @@ async fn recording_session(recorder: &mut Recorder) {
             !initial_capture || Instant::now() < start,
             "AARDWOLF L4 storage preparation missed UTC start"
         );
-        Timer::at(start).await;
-        if !configuration::enabled() {
+        removal_aware_wait(start).await;
+        if !configuration::enabled() || aardwolf::safe_removal::REMOVAL.requested() {
             recorder.stop().await.unwrap();
             ARMED.store(false, Relaxed);
             continue;
@@ -522,7 +558,7 @@ async fn recording_session(recorder: &mut Recorder) {
         ));
         stack_probe::check("recording");
         loop {
-            if !configuration::enabled() {
+            if !configuration::enabled() || aardwolf::safe_removal::REMOVAL.requested() {
                 recorder.stop().await.unwrap();
                 ARMED.store(false, Relaxed);
                 streams::log(format_args!("audio disabled by RPC; recording closed"));
@@ -570,6 +606,12 @@ async fn recording_session(recorder: &mut Recorder) {
                 }
             }
         }
+    }
+}
+
+async fn removal_aware_wait(deadline: Instant) {
+    while Instant::now() < deadline && !aardwolf::safe_removal::REMOVAL.requested() {
+        Timer::at(deadline.min(Instant::now() + Duration::from_millis(20))).await;
     }
 }
 
@@ -676,7 +718,9 @@ async fn logging_session(
             }
             next_flush += Duration::from_secs(10);
         }
-        if streams::STOP_LOG.load(Relaxed) {
+        if streams::STOP_LOG.load(Relaxed)
+            || (aardwolf::safe_removal::REMOVAL.requested()
+                && aardwolf::safe_removal::REMOVAL.audio_is_closed()) {
             break;
         }
         Timer::after_millis(20).await;
@@ -713,5 +757,13 @@ async fn logging_session(
     }
     streams::LOG_OPEN.store(false, Relaxed);
     streams::closed();
+    if aardwolf::safe_removal::REMOVAL.requested() {
+        // The exFAT unmount consumes the filesystem only after all handles close.
+        let _device = Phase(setup::unmount()).await;
+        sd::WRITE_ALLOWED.store(false, Relaxed);
+        aardwolf::safe_removal::REMOVAL.ready();
+        defmt::info!("SD SAFE ready: audio and syslog closed, filesystem unmounted");
+        core::future::pending::<()>().await;
+    }
     syslog
 }

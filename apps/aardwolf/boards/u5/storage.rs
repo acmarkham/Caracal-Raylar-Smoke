@@ -18,7 +18,8 @@ pub use metrics::{diagnostics_task, AUDIO_BACKEND_BYTES, AUDIO_FILES_CLOSED};
 macro_rules! timed_storage {
     ($shared:expr, $op:expr, $service:ident, $body:block) => {{
         let waiting = Instant::now();
-        let mut $service = $shared.inner.lock().await;
+        let mut guard = $shared.inner.lock().await;
+        let $service = guard.as_mut().expect("storage already unmounted");
         let wait_us = waiting.elapsed().as_micros();
         let executing = Instant::now();
         let op = $op;
@@ -71,13 +72,23 @@ type Service = StorageService<
     16_384,
 >;
 pub struct SharedStorage {
-    inner: Mutex<CriticalSectionRawMutex, Service>,
+    inner: Mutex<CriticalSectionRawMutex, Option<Service>>,
 }
 impl SharedStorage {
     pub fn new(service: Service) -> Self {
         Self {
-            inner: Mutex::new(service),
+            inner: Mutex::new(Some(service)),
         }
+    }
+    /// Called only after both storage clients have closed their streams.
+    pub async fn unmount(&self) {
+        self.inner
+            .lock()
+            .await
+            .take()
+            .expect("mounted storage")
+            .into_inner()
+            .unmount();
     }
     pub async fn begin_log(
         &self,
@@ -91,6 +102,8 @@ impl SharedStorage {
             self.inner
                 .lock()
                 .await
+                .as_mut()
+                .expect("mounted storage")
                 .begin_stream(StreamKind::Log, StorageLayout::Flat)
                 .await,
         )
@@ -112,8 +125,12 @@ impl SharedStorage {
                 .space_info()
                 .await?
                 .ok_or(StorageServiceError::InvalidConfig)?;
-            if !policy::can_start_audio_bytes(free, cluster, service.pending_bytes(),
-                super::configuration::settings().audio_file_bytes()) {
+            if !policy::can_start_audio_bytes(
+                free,
+                cluster,
+                service.pending_bytes(),
+                super::configuration::settings().audio_file_bytes(),
+            ) {
                 STORAGE_FLAGS.fetch_or(
                     raylar_radio_service::heartbeat_v4::STORAGE_FULL,
                     Ordering::Relaxed,
@@ -334,6 +351,21 @@ pub struct SystemLogSink {
     stream: StreamHandle,
 }
 impl SystemLogSink {
+    pub async fn close(self) -> Result<(), <Self as LogSink>::Error> {
+        flag_error(
+            self.shared
+                .inner
+                .lock()
+                .await
+                .as_mut()
+                .expect("mounted storage")
+                .finish(self.stream)
+                .await,
+        )?;
+        self.shared.unmount().await;
+        Ok(())
+    }
+
     pub async fn open(
         shared: &'static SharedStorage,
     ) -> Result<
