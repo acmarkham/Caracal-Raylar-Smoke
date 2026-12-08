@@ -1,5 +1,6 @@
 //! First-fault latch. Storage and audio stop; UI remains runnable until reset.
-use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
+static STORAGE_FAILED: AtomicBool = AtomicBool::new(false);
 pub static CODE: AtomicU32 = AtomicU32::new(0);
 #[derive(Clone, Copy, defmt::Format)]
 #[repr(u32)]
@@ -12,14 +13,27 @@ pub enum Fault {
 pub fn active() -> bool {
     CODE.load(Relaxed) != 0
 }
+pub fn storage_failed() -> bool {
+    STORAGE_FAILED.load(Relaxed)
+}
 pub fn latch(fault: Fault) {
+    if matches!(fault, Fault::SdRemoved | Fault::Storage) {
+        STORAGE_FAILED.store(true, Relaxed);
+        crate::sd::WRITE_ALLOWED.store(false, Relaxed);
+    }
     if CODE
         .compare_exchange(0, fault as u32, Relaxed, Relaxed)
         .is_ok()
     {
+        if !matches!(fault, Fault::SdRemoved | Fault::Storage) {
+            crate::incidents::retain(format_args!("fault code={}", fault as u32));
+            crate::incidents::log(
+                raylar_logging_service::LogLevel::Error,
+                format_args!("fault code={} latched_until_reset=true", fault as u32),
+            );
+        }
         crate::audio::STOP.store(true, Relaxed);
         crate::ARMED.store(false, Relaxed);
-        crate::sd::WRITE_ALLOWED.store(false, Relaxed);
         defmt::error!(
             "AARDWOLF L4 FAULT code={} reason={} latched_until_reset=true",
             fault as u32,
@@ -36,8 +50,14 @@ pub async fn park(fault: Fault) -> ! {
 // No executor, timer interrupt, allocation or filesystem is needed here.
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo<'_>) -> ! {
+    crate::incidents::retain(format_args!("panic {}", info));
+    crate::incidents::log(
+        raylar_logging_service::LogLevel::Error,
+        format_args!("panic {}", info),
+    );
     defmt::error!("AARDWOLF L4 panic {}", defmt::Display2Format(info));
     latch(Fault::Panic);
+    crate::incidents::retain(format_args!("panic {}", info));
     emergency()
 }
 
@@ -117,5 +137,6 @@ unsafe extern "C" fn HardFault() -> ! {
 extern "C" fn hard_fault() -> ! {
     // Avoid defmt/formatting on the emergency stack.
     CODE.store(Fault::Panic as u32, Relaxed);
+    crate::incidents::retain(format_args!("HardFault latch"));
     emergency()
 }

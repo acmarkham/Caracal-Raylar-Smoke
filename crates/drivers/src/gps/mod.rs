@@ -4,6 +4,8 @@ pub mod nmea;
 #[cfg(feature = "stm32")]
 pub mod stm32;
 mod types;
+#[cfg(test)]
+mod recovery_tests;
 
 use core::future::{Future, poll_fn};
 use core::pin::pin;
@@ -180,6 +182,23 @@ pub trait GpsPowerControl {
     fn set_reset_asserted(&mut self, asserted: bool) -> Result<(), Self::Error>;
 }
 
+/// Board-owned recovery runs in the serial coroutine, so it cannot race a
+/// UART read/write. It must be bounded and must not reset the time service.
+pub trait GpsRecovery<UART> {
+    fn enabled(&self) -> bool { true }
+    fn hardware_errors(&self) -> u32 { 0 }
+    fn valid_messages(&self) -> u32 { 0 }
+    fn requested(&self) -> bool { false }
+    fn report(&mut self, _message: &'static str) {}
+    fn recover(&mut self, uart: &mut UART) -> impl Future<Output = bool>;
+}
+
+struct NoRecovery;
+impl<UART> GpsRecovery<UART> for NoRecovery {
+    fn enabled(&self) -> bool { false }
+    async fn recover(&mut self, _uart: &mut UART) -> bool { false }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PpsCapture {
     pub timing_source: PpsTimingSource,
@@ -252,6 +271,10 @@ where
     POWER: GpsPowerControl,
 {
     pub async fn run(self) -> ! {
+        self.run_with_recovery(NoRecovery).await
+    }
+
+    pub async fn run_with_recovery<R: GpsRecovery<UART>>(self, recovery: R) -> ! {
         let Self {
             mut uart,
             pps,
@@ -263,7 +286,7 @@ where
         let manager = manager_task(power, resources, config);
         // Borrow the transport so the serial coroutine does not retain a
         // second owned UART state alongside its original async argument.
-        let serial = serial_rx_task(&mut uart, resources, config.serial_poll_interval);
+        let serial = serial_rx_task(&mut uart, resources, config.serial_poll_interval, recovery, Duration::from_secs(30));
         let pps = pps_task(pps, resources);
 
         let mut manager = pin!(manager);
@@ -910,6 +933,7 @@ fn modify_stats<const WATCHERS: usize, F>(
 
 async fn serial_rx_task<
     UART,
+    R,
     const SENTENCE_LEN: usize,
     const WATCHERS: usize,
     const COMMAND_DEPTH: usize,
@@ -918,9 +942,12 @@ async fn serial_rx_task<
     uart: &mut UART,
     resources: &'static GpsResources<SENTENCE_LEN, WATCHERS, COMMAND_DEPTH, RAW_DEPTH>,
     poll_interval: Duration,
+    mut recovery: R,
+    recovery_interval: Duration,
 ) -> !
 where
     UART: Read + Write,
+    R: GpsRecovery<UART>,
 {
     let serial_requests = resources.serial_requests.receiver();
     let manager_events = resources.manager_events.sender();
@@ -936,8 +963,83 @@ where
     let mut pending_time: Option<PendingNmeaTime> = None;
     let mut pps_rx = resources.pps.dyn_receiver();
     let mut buf = [0u8; 32];
+    let mut last_valid = Instant::now();
+    let mut last_attempt = Instant::now();
+    let mut errors_at_attempt = 0u64;
+    let mut calibrated = false;
+    let mut retry_recovery = false;
+    let mut valid_messages = recovery.valid_messages();
+    let mut parsed_messages = 0u32;
+    let mut standby_since = Instant::now();
+    let mut standby_counters = None;
+    let mut observed_search_timeouts = 0;
+    let mut last_warning = Instant::now();
+    let mut reported_errors = 0;
 
     loop {
+        let stats = resources.stats();
+        let now = Instant::now();
+        let current_valid = recovery.valid_messages();
+        if current_valid != valid_messages {
+            last_valid = now;
+            valid_messages = current_valid;
+        }
+        let errors = u64::from(stats.num_uart_errors)
+            + u64::from(stats.num_checksum_errors)
+            + u64::from(stats.num_buffer_overflows)
+            + u64::from(recovery.hardware_errors());
+        if stats.num_search_timeouts != observed_search_timeouts {
+            recovery.report("GNSS warning: search timed out; normal standby/retry, holdover retained");
+            observed_search_timeouts = stats.num_search_timeouts;
+        }
+        if errors != reported_errors && now - last_warning >= Duration::from_secs(30) {
+            recovery.report("GNSS warning: UART hardware/checksum/overflow errors; PPS alone cannot label UTC");
+            last_warning = now;
+            reported_errors = errors;
+        }
+        let mut standby_activity = false;
+        if stats.operating_state != OperatingState::Standby {
+            standby_since = now;
+            standby_counters = None;
+        } else if now - standby_since >= Duration::from_secs(3) {
+            let counters = (current_valid, parsed_messages, stats.num_pps_events);
+            if let Some(previous) = standby_counters {
+                standby_activity = previous != counters;
+            } else {
+                standby_counters = Some(counters);
+            }
+        }
+        if !calibrated && stats.initial_calibration_complete {
+            calibrated = true;
+            errors_at_attempt = errors;
+            last_attempt = now;
+            last_valid = now;
+        }
+        if !stats.operating_state.is_tracking() {
+            last_valid = now;
+        }
+        if recovery.enabled() && calibrated && now - last_attempt >= recovery_interval
+            && (retry_recovery || standby_activity || recovery.requested() || errors.saturating_sub(errors_at_attempt) >= 8
+                || now - last_valid >= recovery_interval)
+        {
+            recovery.report("GNSS warning: UART/standby unhealthy; GPS_EN recovery; calibrated holdover retained");
+            // Never correlate a pre-reset sentence with a post-reset PPS.
+            parser = NmeaParser::new();
+            framer = NmeaFramer::new();
+            last_pps = None;
+            pending_time = None;
+            retry_recovery = !with_timeout(Duration::from_secs(60), recovery.recover(uart)).await.unwrap_or(false);
+            if !retry_recovery {
+                recovery.report("GNSS recovery completed; retrying receiver");
+            } else {
+                recovery.report("GNSS recovery failed; non-fatal, retry in 30 seconds");
+            }
+            last_attempt = Instant::now();
+            last_valid = last_attempt;
+            errors_at_attempt = errors;
+            standby_since = last_attempt;
+            standby_counters = None;
+        }
         if let Some(rx) = pps_rx.as_mut() {
             while let Some(pps) = rx.try_changed() {
                 record_pps_update(
@@ -951,7 +1053,7 @@ where
         }
 
         while let Ok(SerialRequest::Write(bytes)) = serial_requests.try_receive() {
-            if uart.write_all(bytes).await.is_err() {
+            if !matches!(with_timeout(Duration::from_secs(1), uart.write_all(bytes)).await, Ok(Ok(()))) {
                 modify_stats(&stats_pub, |stats| {
                     stats.num_uart_errors = stats.num_uart_errors.saturating_add(1)
                 });
@@ -964,6 +1066,8 @@ where
                 for byte in &buf[..n] {
                     match framer.push(*byte) {
                         Some(FramerEvent::Sentence(sentence)) => {
+                            parsed_messages = parsed_messages.wrapping_add(1);
+                            last_valid = timestamp;
                             raw_pub.publish_immediate(RawNmeaLog {
                                 sentence: sentence.clone(),
                                 timestamp,

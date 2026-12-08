@@ -163,7 +163,7 @@ async fn run(spawner: Spawner) -> ! {
     let green = Output::new(p.PC3, Level::High, Speed::Low);
     let blue = Output::new(p.PC1, Level::High, Speed::Low);
     let detect = Input::new(p.PC6, Pull::Up);
-    let enable = Input::new(p.PB4, Pull::None);
+    let enable = embassy_stm32::gpio::Output::new(p.PB4, embassy_stm32::gpio::Level::High, embassy_stm32::gpio::Speed::Low);
     let buzzer = caracal_evo::buzzer::Buzzer::new(p.TIM8, p.PB14);
     spawner.spawn(ui::task(red, blue, green, detect, buzzer).unwrap());
     Timer::after_millis(100).await;
@@ -651,8 +651,15 @@ async fn logging_session(
     let mut heartbeat = 0u32;
     let mut cycle = gnss::CycleCheck::new();
     let mut versions = 0;
+    crate::incidents::replay();
     loop {
         if fault::active() {
+            if !fault::storage_failed() {
+                // Asynchronous latches leave the executor alive long enough
+                // to attempt one final drain. Panics use the retained record.
+                let _ = logging.drain().await;
+                let _ = logging.checkpoint().await;
+            }
             core::future::pending::<()>().await;
         }
         let now = Instant::now();
@@ -716,6 +723,7 @@ async fn logging_session(
             if logging.checkpoint().await.is_err() {
                 fault::park(fault::Fault::Storage).await;
             }
+            crate::incidents::checkpointed();
             next_flush += Duration::from_secs(10);
         }
         if streams::STOP_LOG.load(Relaxed)

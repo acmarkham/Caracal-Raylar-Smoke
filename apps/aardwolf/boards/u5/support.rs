@@ -5,18 +5,18 @@ use embassy_stm32::rcc::mux::Sdmmcsel;
 use embassy_stm32::rcc::*;
 use embassy_stm32::sdmmc::sd::{CmdBlock, StorageDevice};
 use embassy_stm32::sdmmc::{Config as SdmmcConfig, Sdmmc};
-use embassy_stm32::time::{mhz, Hertz};
+use embassy_stm32::time::{Hertz, mhz};
 use embassy_stm32::usart::{BufferedUart, Config as UartConfig, DataBits, Parity, StopBits};
 use embassy_time::{Duration, Timer};
 use raylar_board_v1p0::{Gps, Irqs, SdCard};
-use raylar_drivers::gps::stm32::{Stm32GpsPower, Stm32Pps};
+use raylar_drivers::gps::stm32::Stm32Pps;
 use raylar_drivers::gps::{
     GpsCommand, GpsConfig, GpsDriver, GpsResources, PhaseQualifiedShutdownConfig, PpsTimingSource,
 };
 use raylar_drivers::storage::stm32::Stm32SdBlockDevice;
 use raylar_drivers::storage::{
-    detect_exfat_volume, FileHandle, PartitionedBlockDevice, StorageDeviceIdentity, StorageDriver,
-    StorageTimestamp,
+    FileHandle, PartitionedBlockDevice, StorageDeviceIdentity, StorageDriver, StorageTimestamp,
+    detect_exfat_volume,
 };
 use raylar_storage_service::StorageBackend;
 use raylar_time_service::gps::run_gps_time_source;
@@ -26,6 +26,76 @@ use raylar_time_service::{
 use static_cell::StaticCell;
 
 pub static GPS_RESOURCES: GpsResources = GpsResources::new();
+static GPS_ENABLE: embassy_sync::blocking_mutex::Mutex<
+    embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex,
+    core::cell::RefCell<Option<Output<'static>>>,
+> = embassy_sync::blocking_mutex::Mutex::new(core::cell::RefCell::new(None));
+pub struct GpsPower {
+    reset: Output<'static>,
+}
+impl raylar_drivers::gps::GpsPowerControl for GpsPower {
+    type Error = core::convert::Infallible;
+    fn set_enabled(&mut self, enabled: bool) -> Result<(), Self::Error> {
+        gps_enable(enabled);
+        Ok(())
+    }
+    fn set_reset_asserted(&mut self, asserted: bool) -> Result<(), Self::Error> {
+        self.reset.set_level(if asserted {
+            embassy_stm32::gpio::Level::Low
+        } else {
+            embassy_stm32::gpio::Level::High
+        });
+        Ok(())
+    }
+}
+fn gps_enable(enabled: bool) {
+    GPS_ENABLE.lock(|pin| {
+        if let Some(pin) = pin.borrow_mut().as_mut() {
+            pin.set_level(if enabled {
+                embassy_stm32::gpio::Level::High
+            } else {
+                embassy_stm32::gpio::Level::Low
+            });
+        }
+    });
+}
+struct Recovery;
+impl raylar_drivers::gps::GpsRecovery<BufferedUart<'static>> for Recovery {
+    fn hardware_errors(&self) -> u32 {
+        raylar_board_v1p0::GPS_UART_ERRORS.load(core::sync::atomic::Ordering::Relaxed)
+    }
+    fn report(&mut self, message: &'static str) {
+        defmt::warn!("{}", message);
+        if !super::STORAGE_SEVERE.load(core::sync::atomic::Ordering::Relaxed) {
+            crate::incidents::log(
+                raylar_logging_service::LogLevel::Warn,
+                format_args!(
+                    "{} hw_errors={} pps={}",
+                    message,
+                    raylar_board_v1p0::GPS_UART_ERRORS.load(core::sync::atomic::Ordering::Relaxed),
+                    GPS_RESOURCES.stats().num_pps_events
+                ),
+            );
+        }
+    }
+    async fn recover(&mut self, uart: &mut BufferedUart<'static>) -> bool {
+        use embedded_io_async::Write;
+        gps_enable(false);
+        Timer::after_millis(500).await;
+        crate::gnss_recovery::clear(uart).await;
+        gps_enable(true);
+        Timer::after_millis(500).await;
+        // U5 uses the receiver's fixed 9600-baud NMEA profile.
+        if GPS_RESOURCES.stats().operating_state == raylar_drivers::gps::OperatingState::Standby {
+            if let Some(command) = GpsConfig::default().module_commands.standby {
+                return embassy_time::with_timeout(Duration::from_secs(1), uart.write_all(command))
+                    .await
+                    .is_ok_and(|r| r.is_ok());
+            }
+        }
+        true
+    }
+}
 pub static TIME_RESOURCES: TimeResources<4, 8> = TimeResources::new();
 const SD_TARGET_FREQ: Hertz = mhz(24);
 
@@ -467,10 +537,11 @@ async fn start_time_inner(
         ..GpsConfig::default()
     };
     let pps = Stm32Pps::from_config(&gps_config, pps, pps_exti, pps_capture_timer, Irqs, Irqs);
+    GPS_ENABLE.lock(|pin| *pin.borrow_mut() = Some(en));
     let driver = GpsDriver::new(
         uart,
         pps,
-        Stm32GpsPower::new(en, rst),
+        GpsPower { reset: rst },
         &GPS_RESOURCES,
         gps_config,
     );
@@ -664,8 +735,8 @@ fn notify_fatal(fatal_handler: Option<fn()>) {
 }
 
 #[embassy_executor::task]
-async fn gps_driver_task(driver: GpsDriver<BufferedUart<'static>, Stm32Pps, Stm32GpsPower>) -> ! {
-    driver.run().await
+async fn gps_driver_task(driver: GpsDriver<BufferedUart<'static>, Stm32Pps, GpsPower>) -> ! {
+    driver.run_with_recovery(Recovery).await
 }
 
 #[embassy_executor::task]

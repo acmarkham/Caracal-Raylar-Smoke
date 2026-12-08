@@ -35,7 +35,7 @@ use raylar_versioning_service::{
     IdentityConfig, IdentityField, IdentityResources, IdentityVersioningService,
 };
 use static_cell::StaticCell;
-use {defmt_rtt as _, panic_probe as _};
+use defmt_rtt as _;
 
 use audio::MICROPHONES;
 use storage::{SharedStorage, SystemLogSink, STORAGE_FLAGS};
@@ -286,6 +286,7 @@ async fn run(spawner: Spawner) -> ! {
     // before audio or further diagnostic producers are started.
     let startup_logging = async {
         logging.drain().await?;
+        crate::incidents::replay();
         configuration::log_result(system_log);
         let _ = log_info!(
             system_log,
@@ -330,6 +331,7 @@ async fn run(spawner: Spawner) -> ! {
         }
     }
     STORAGE_FLAGS.store(0, core::sync::atomic::Ordering::Relaxed);
+    crate::incidents::checkpointed();
     STORAGE_READY.store(true, core::sync::atomic::Ordering::Relaxed);
     spawner.spawn(unwrap!(logging_task(logging)));
     spawner.spawn(unwrap!(storage::diagnostics_task(

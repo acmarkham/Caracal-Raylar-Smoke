@@ -90,7 +90,7 @@ pub enum LogError {
 impl LogSink for Syslog {
     type Error = LogError;
     async fn append(&mut self, bytes: &[u8]) -> Result<(), LogError> {
-        if crate::fault::active() {
+        if crate::fault::storage_failed() {
             return Err(LogError::FaultLatched);
         }
         if self
@@ -114,7 +114,7 @@ impl LogSink for Syslog {
         Ok(())
     }
     async fn flush(&mut self) -> Result<(), LogError> {
-        if crate::fault::active() {
+        if crate::fault::storage_failed() {
             return Err(LogError::FaultLatched);
         }
         STORAGE
@@ -127,7 +127,7 @@ impl LogSink for Syslog {
             .map_err(LogError::Storage)
     }
     async fn checkpoint(&mut self) -> Result<(), LogError> {
-        if crate::fault::active() {
+        if crate::fault::storage_failed() {
             return Err(LogError::FaultLatched);
         }
         STORAGE

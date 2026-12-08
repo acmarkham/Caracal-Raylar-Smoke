@@ -1,5 +1,5 @@
 //! Autodetected u-blox transport. Shared GpsDriver owns duty cycling.
-use crate::{gnss_diagnostics, streams, GPS, LOCATION, TIME};
+use crate::{GPS, LOCATION, TIME, gnss_diagnostics, streams};
 use aardwolf::gnss_profile::{self, Receiver};
 use caracal_evo::capture;
 use core::convert::Infallible;
@@ -9,13 +9,24 @@ use embassy_stm32::{
     bind_interrupts,
     usart::{self, BufferedUart},
 };
-use embassy_time::{with_timeout, Duration, Instant, Timer};
+use embassy_time::{Duration, Instant, Timer, with_timeout};
 use embedded_io_async::{ErrorType, Read, Write};
 use raylar_drivers::gps::{
     self,
     ublox::{self, Frame, Framer},
 };
 
+pub static RECOVER: AtomicBool = AtomicBool::new(false);
+static RECOVERING: AtomicBool = AtomicBool::new(false);
+static RECOVERY_EPOCH: AtomicU32 = AtomicU32::new(0);
+struct RecoveryGuard;
+impl Drop for RecoveryGuard {
+    fn drop(&mut self) {
+        RECOVERY_EPOCH.fetch_add(1, Relaxed);
+        RECOVERING.store(false, Relaxed);
+    }
+}
+static VALID_MESSAGES: AtomicU32 = AtomicU32::new(0);
 pub static RX_BYTES: AtomicU32 = AtomicU32::new(0);
 pub static UART_ERRORS: AtomicU32 = AtomicU32::new(0);
 pub static FRAME_ERRORS: AtomicU32 = AtomicU32::new(0);
@@ -32,12 +43,11 @@ pub static VERSION: embassy_sync::blocking_mutex::Mutex<
     RefCell<heapless::String<64>>,
 > = embassy_sync::blocking_mutex::Mutex::new(RefCell::new(heapless::String::new()));
 bind_interrupts!(pub struct Irqs {
-    USART2 => usart::BufferedInterruptHandler<embassy_stm32::peripherals::USART2>;
+    USART2 => crate::gnss_recovery::Irq<embassy_stm32::peripherals::USART2>, usart::BufferedInterruptHandler<embassy_stm32::peripherals::USART2>;
     TIM3 => capture::Handler;
 });
 
-/// The rail is externally supplied; PB4's harness behavior is unverified.
-/// Module commands implement standby. Never drive EN or assert hardware reset.
+/// Normal duty cycling retains the rail. The recovery owner alone drives EN.
 pub struct RetainedPower;
 impl gps::GpsPowerControl for RetainedPower {
     type Error = Infallible;
@@ -56,8 +66,16 @@ pub struct Pps {
 impl gps::PpsSource for Pps {
     type Error = Infallible;
     async fn wait_for_pps(&mut self) -> Result<gps::PpsCapture, Infallible> {
-        let edge = capture::EDGES.receive().await;
-        defmt::assert!(capture::FAULTS.load(Relaxed) == 0 && edge.age_us < 10_000);
+        let edge = loop {
+            let edge = capture::EDGES.receive().await;
+            if edge.age_us < 10_000 {
+                break edge;
+            }
+            streams::log(format_args!(
+                "WARN GNSS stale PPS dropped age_us={}",
+                edge.age_us
+            ));
+        };
         Ok(gps::PpsCapture {
             timing_source: gps::PpsTimingSource::ChainedTimerCapture,
             timestamp: edge.timestamp,
@@ -115,44 +133,54 @@ impl Serial {
         }
     }
     async fn send(&mut self, bytes: &[u8]) -> Result<(), usart::Error> {
-        self.uart.write_all(bytes).await?;
-        self.uart.flush().await
+        with_timeout(Duration::from_secs(1), async {
+            self.uart.write_all(bytes).await?;
+            self.uart.flush().await
+        })
+        .await
+        .unwrap_or(Err(usart::Error::Framing))
     }
     /// Initialization preserves the running navigation engine and its BBR.
-    pub async fn initialize(&mut self) -> Receiver {
+    pub async fn initialize(&mut self) -> Result<Receiver, usart::Error> {
         // Only wake and identity polls precede detection. Two bounded sweeps
         // tolerate a receiver still booting during the first visit to its baud.
+        let baseline = VERSIONS.load(Relaxed);
         let mut detected_baud = None;
         'scan: for sweep in 1..=2 {
             for baud in gnss_profile::BAUD_RATES {
                 defmt::info!("AARDWOLF L4 GNSS scan sweep={} baud={}", sweep, baud);
-                self.uart.set_baudrate(baud).unwrap();
+                self.uart
+                    .set_baudrate(baud)
+                    .map_err(|_| usart::Error::Framing)?;
                 self.reset_rx();
-                self.send(&ublox::WAKE).await.unwrap();
+                self.send(&ublox::WAKE).await?;
                 Timer::after_millis(500).await;
                 self.next_identity_poll = Instant::now();
                 let deadline = Instant::now() + Duration::from_secs(2);
-                while VERSIONS.load(Relaxed) == 0 && Instant::now() < deadline {
+                while VERSIONS.load(Relaxed) == baseline && Instant::now() < deadline {
                     if Instant::now() >= self.next_identity_poll {
-                        self.send(&ublox::MON_VER).await.unwrap();
+                        self.send(&ublox::MON_VER).await?;
                         self.next_identity_poll = Instant::now() + Duration::from_millis(500);
                     }
                     let _ = with_timeout(Duration::from_millis(100), self.pump()).await;
                 }
-                if VERSIONS.load(Relaxed) > 0 {
+                if VERSIONS.load(Relaxed) > baseline {
                     detected_baud = Some(baud);
                     break 'scan;
                 }
             }
         }
-        defmt::assert!(detected_baud.is_some(), "GNSS baud/identity scan failed");
-        defmt::assert!(self.receiver.is_some(), "Unsupported GNSS MON-VER identity");
-        let receiver = self.receiver.unwrap();
-        DETECTED_BAUD.store(detected_baud.unwrap(), Relaxed);
+        let Some(baud) = detected_baud else {
+            return Err(usart::Error::Framing);
+        };
+        let Some(receiver) = self.receiver else {
+            return Err(usart::Error::Framing);
+        };
+        DETECTED_BAUD.store(baud, Relaxed);
         defmt::info!(
             "AARDWOLF L4 GNSS DETECT receiver={} baud={}",
             receiver.name(),
-            detected_baud.unwrap()
+            baud
         );
         // Change at the discovered baud, then verify at the operational baud.
         // A baud-change ACK can arrive at either rate; readback is the proof.
@@ -161,28 +189,33 @@ impl Serial {
         } else {
             &gnss_profile::LEGACY_UART
         })
-        .await
-        .unwrap();
+        .await?;
         Timer::after_millis(100).await;
-        self.uart.set_baudrate(38400).unwrap();
+        self.uart
+            .set_baudrate(38400)
+            .map_err(|_| usart::Error::Framing)?;
         self.reset_rx();
         self.ram = false;
         self.bbr = false;
         if receiver != Receiver::M10 {
-            self.until(2).await;
-            defmt::info!("AARDWOLF L4 GNSS PROFILE PASS receiver={} baud=38400 CFG-PRT readback=true flash=false", receiver.name());
+            self.until(2).await?;
+            defmt::info!(
+                "AARDWOLF L4 GNSS PROFILE PASS receiver={} baud=38400 CFG-PRT readback=true flash=false",
+                receiver.name()
+            );
         } else {
             for layer in [0, 1] {
-                self.until(2 + layer).await;
+                self.until(2 + layer).await?;
             }
-            defmt::assert!(
-                self.ram && self.bbr && !self.nak,
-                "M10 UART profile readback failed"
+            if !self.ram || !self.bbr || self.nak {
+                return Err(usart::Error::Framing);
+            }
+            defmt::info!(
+                "AARDWOLF L4 GNSS PROFILE PASS receiver=M10 baud=38400 ram=true bbr=true flash=false"
             );
-            defmt::info!("AARDWOLF L4 GNSS PROFILE PASS receiver=M10 baud=38400 ram=true bbr=true flash=false");
         }
         PROFILE_VALID.store(true, Relaxed);
-        receiver
+        Ok(receiver)
     }
     fn reset_rx(&mut self) {
         self.framer.reset();
@@ -192,7 +225,7 @@ impl Serial {
         self.nmea_len = 0;
         self.nmea_pos = 0;
     }
-    async fn until(&mut self, condition: u8) {
+    async fn until(&mut self, condition: u8) -> Result<(), usart::Error> {
         let deadline = Instant::now() + Duration::from_secs(5);
         let mut next_request = Instant::now();
         loop {
@@ -201,19 +234,16 @@ impl Serial {
                 _ => self.bbr,
             };
             if done {
-                return;
+                return Ok(());
             }
-            defmt::assert!(
-                Instant::now() < deadline,
-                "GNSS UART profile readback timeout"
-            );
+            if Instant::now() >= deadline {
+                return Err(usart::Error::Framing);
+            }
             if Instant::now() >= next_request {
                 if self.receiver == Some(Receiver::M10) {
-                    self.send(&ublox::uart_profile_poll(condition - 2))
-                        .await
-                        .unwrap();
+                    self.send(&ublox::uart_profile_poll(condition - 2)).await?;
                 } else {
-                    self.send(&gnss_profile::LEGACY_UART_POLL).await.unwrap();
+                    self.send(&gnss_profile::LEGACY_UART_POLL).await?;
                 }
                 next_request = Instant::now() + Duration::from_millis(500);
             }
@@ -240,6 +270,7 @@ impl Serial {
             let b = self.raw[self.position];
             self.position += 1;
             if let Some(frame) = self.framer.push(b) {
+                VALID_MESSAGES.fetch_add(1, Relaxed);
                 if let Frame::Ubx { class, id, payload } = &frame {
                     gnss_diagnostics::frame(*class, *id, payload);
                 }
@@ -274,10 +305,10 @@ impl Serial {
                         if let Some(v) = ublox::version(payload) {
                             let receiver = Receiver::detect(payload);
                             if let Some(previous) = self.receiver {
-                                defmt::assert!(
-                                    receiver == Some(previous),
-                                    "GNSS identity changed; restart after replacing receiver"
-                                );
+                                if receiver != Some(previous) {
+                                    RECOVER.store(true, Relaxed);
+                                    return Err(usart::Error::Framing);
+                                }
                             }
                             self.receiver = receiver;
                             VERSION.lock(|s| {
@@ -311,7 +342,23 @@ impl Serial {
                     } => {
                         if let Some(p) = self.receiver.and_then(|r| r.nav_pvt(payload)) {
                             if Instant::now() < self.diagnostics_until {
-                                defmt::info!("GNSS DIAG PVT tow_ms={} fix={} satellites={} valid={:02x} flags={:02x} year={} month={} day={} hour={} minute={} second={} qualified={} pdop_centi={} horizontal_accuracy_mm={}",p.tow_ms,p.fix_type,p.satellites,p.valid,p.flags,p.year,p.month,p.day,p.hour,p.minute,p.second,p.qualified(),p.position_dop_centi,p.horizontal_accuracy_mm);
+                                defmt::info!(
+                                    "GNSS DIAG PVT tow_ms={} fix={} satellites={} valid={:02x} flags={:02x} year={} month={} day={} hour={} minute={} second={} qualified={} pdop_centi={} horizontal_accuracy_mm={}",
+                                    p.tow_ms,
+                                    p.fix_type,
+                                    p.satellites,
+                                    p.valid,
+                                    p.flags,
+                                    p.year,
+                                    p.month,
+                                    p.day,
+                                    p.hour,
+                                    p.minute,
+                                    p.second,
+                                    p.qualified(),
+                                    p.position_dop_centi,
+                                    p.horizontal_accuracy_mm
+                                );
                             }
                             if p.qualified() {
                                 self.fresh_fix = Some(Instant::now());
@@ -412,7 +459,9 @@ impl Read for Serial {
 impl Write for Serial {
     async fn write(&mut self, bytes: &[u8]) -> Result<usize, Self::Error> {
         if self.receiver.is_some_and(|r| bytes == r.standby()) {
-            defmt::assert!(PROFILE_VALID.load(Relaxed));
+            if !PROFILE_VALID.load(Relaxed) {
+                return Err(usart::Error::Framing);
+            }
             self.send(bytes).await?;
             ASLEEP.store(true, Relaxed);
             self.fresh_fix = None;
@@ -477,17 +526,71 @@ pub async fn location_task() {
 pub async fn driver_task(
     uart: BufferedUart<'static>,
     pps: Pps,
-    enable: embassy_stm32::gpio::Input<'static>,
+    enable: embassy_stm32::gpio::Output<'static>,
 ) {
-    let _enable = enable; // Pin remains input throughout all states.
     // Construct the large protocol state inside the task, then lend it to the
     // shared driver. Task arguments and nested futures retain only handles.
     let mut serial = Serial::new(uart);
-    let receiver = serial.initialize().await;
+    let receiver = serial.initialize().await.expect("initial GNSS profile");
     let config = aardwolf::config::gps(receiver);
     gps::GpsDriver::new(&mut serial, pps, RetainedPower, &GPS, config)
-        .run()
+        .run_with_recovery(Recovery { enable })
         .await;
+}
+
+struct Recovery {
+    enable: embassy_stm32::gpio::Output<'static>,
+}
+impl gps::GpsRecovery<&mut Serial> for Recovery {
+    fn valid_messages(&self) -> u32 {
+        VALID_MESSAGES.load(Relaxed)
+    }
+    fn hardware_errors(&self) -> u32 {
+        crate::gnss_recovery::ERRORS.load(Relaxed)
+    }
+    fn requested(&self) -> bool {
+        RECOVER.load(Relaxed)
+    }
+    fn report(&mut self, message: &'static str) {
+        defmt::warn!("{}", message);
+        crate::incidents::log(
+            raylar_logging_service::LogLevel::Warn,
+            format_args!(
+                "{} hw_errors={} pps={}",
+                message,
+                crate::gnss_recovery::ERRORS.load(Relaxed),
+                GPS.stats().num_pps_events
+            ),
+        );
+    }
+    async fn recover(&mut self, serial: &mut &mut Serial) -> bool {
+        RECOVERING.store(true, Relaxed);
+        let _guard = RecoveryGuard;
+        RECOVER.store(false, Relaxed);
+        let sleeping = ASLEEP.load(Relaxed);
+        PROFILE_VALID.store(false, Relaxed);
+        self.enable.set_low();
+        Timer::after_millis(500).await;
+        crate::gnss_recovery::clear(&mut serial.uart).await;
+        serial.reset_rx();
+        serial.ram = false;
+        serial.bbr = false;
+        serial.ack = false;
+        serial.nak = false;
+        self.enable.set_high();
+        Timer::after_millis(500).await;
+        let success = serial.initialize().await.is_ok();
+        serial.reset_rx();
+        if success && sleeping {
+            if let Some(receiver) = serial.receiver {
+                return serial.send(receiver.standby()).await.is_ok();
+            }
+        }
+        if !success {
+            RECOVER.store(true, Relaxed);
+        }
+        success
+    }
 }
 
 /// Same calibration/phase feedback contract as U5 common time composition.
@@ -535,6 +638,7 @@ pub async fn quality_task() {
 
 /// Observe physical silence and resumed anchors; manager state alone is not proof.
 pub struct CycleCheck {
+    recovery_epoch: u32,
     previous_sleep: bool,
     since: Instant,
     quiet: Option<((u32, u32), Instant)>,
@@ -547,6 +651,7 @@ pub struct CycleCheck {
 impl CycleCheck {
     pub fn new() -> Self {
         Self {
+            recovery_epoch: RECOVERY_EPOCH.load(Relaxed),
             previous_sleep: false,
             since: Instant::now(),
             quiet: None,
@@ -558,6 +663,15 @@ impl CycleCheck {
         }
     }
     pub fn update(&mut self) {
+        let epoch = RECOVERY_EPOCH.load(Relaxed);
+        if RECOVERING.load(Relaxed) || epoch != self.recovery_epoch {
+            // Recovery intentionally wakes/polls the receiver. Restart the
+            // standby settling interval after it completes (or is cancelled).
+            self.recovery_epoch = epoch;
+            self.since = Instant::now();
+            self.quiet = None;
+            return;
+        }
         let sleeping = ASLEEP.load(Relaxed);
         if sleeping != self.previous_sleep {
             self.since = Instant::now();
@@ -574,10 +688,20 @@ impl CycleCheck {
         let counters = (RX_BYTES.load(Relaxed), capture::IRQS.load(Relaxed));
         if sleeping && age >= Duration::from_secs(3) {
             if let Some((previous, quiet_since)) = self.quiet {
-                defmt::assert!(
-                    previous == counters,
-                    "GNSS failed standby: UART or PPS still active"
-                );
+                if previous != counters {
+                    streams::log(format_args!(
+                        "WARN GNSS standby activity uart_delta={} pps_delta={} calibrated={}",
+                        counters.0.wrapping_sub(previous.0),
+                        counters.1.wrapping_sub(previous.1),
+                        GPS.stats().initial_calibration_complete
+                    ));
+                    if !GPS.stats().initial_calibration_complete {
+                        defmt::panic!("GNSS failed standby before first calibration");
+                    }
+                    RECOVER.store(true, Relaxed);
+                    self.quiet = Some((counters, Instant::now()));
+                    return;
+                }
                 let sleeps = SLEEPS.load(Relaxed);
                 if Instant::now() - quiet_since >= Duration::from_secs(7)
                     && self.quiet_sleeps != sleeps
@@ -615,7 +739,13 @@ impl CycleCheck {
                 time.accepted_anchors,
                 time.calibrated_frequency_error_ppb
             ));
-            defmt::info!("AARDWOLF L4 GNSS WAKE PASS elapsed_ms={} accepted_since_wake={} reacquired={} correction_ppb={}",age.as_millis(),time.accepted_anchors-self.anchors_at_wake,GPS.stats().num_reacquisition_successes,time.calibrated_frequency_error_ppb);
+            defmt::info!(
+                "AARDWOLF L4 GNSS WAKE PASS elapsed_ms={} accepted_since_wake={} reacquired={} correction_ppb={}",
+                age.as_millis(),
+                time.accepted_anchors - self.anchors_at_wake,
+                GPS.stats().num_reacquisition_successes,
+                time.calibrated_frequency_error_ppb
+            );
         }
     }
 }

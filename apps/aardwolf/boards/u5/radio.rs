@@ -722,6 +722,7 @@ async fn health_task(log: Log) -> ! {
             if Instant::now().saturating_duration_since(*start) > Duration::from_secs(60) {
                 let _ = log_info!(log, "radio unrecoverable for 60s; software reset");
                 error!("radio unrecoverable; resetting");
+                crate::incidents::retain(format_args!("radio unrecoverable for 60s; software reset"));
                 raylar_drivers::stm32_core::stm32::Stm32CoreDriver::reset();
             }
         } else {

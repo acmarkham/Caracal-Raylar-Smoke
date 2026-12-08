@@ -34,3 +34,5 @@ integrationtests/integration003_radiorange/radio_test_config.rs
 /docs/audio/l4-buffers-20261204
 /docs/audio/l4-minute-20261204
 /.tmp
+l4-rollover-defmt.txt
+l4-rollover-defmt.txt

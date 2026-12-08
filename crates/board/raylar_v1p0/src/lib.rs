@@ -124,6 +124,17 @@ use embassy_stm32::{bind_interrupts, interrupt, rng, sdmmc, timer, usart, usb};
 // - PC15 = 32K_OSC_OUT
 // - NRST
 
+pub static GPS_UART_ERRORS: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+pub struct GpsUartObserver;
+impl interrupt::typelevel::Handler<interrupt::typelevel::USART2> for GpsUartObserver {
+    unsafe fn on_interrupt() {
+        let status = embassy_stm32::pac::USART2.isr().read();
+        if status.fe() || status.ne() || status.ore() || status.pe() {
+            GPS_UART_ERRORS.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        }
+    }
+}
+
 bind_interrupts!(pub struct Irqs {
     EXTI2 => exti::InterruptHandler<interrupt::typelevel::EXTI2>;
     EXTI5 => exti::InterruptHandler<interrupt::typelevel::EXTI5>;
@@ -133,7 +144,7 @@ bind_interrupts!(pub struct Irqs {
     SDMMC1 => sdmmc::InterruptHandler<SDMMC1>;
     OTG_HS => usb::InterruptHandler<USB_OTG_HS>;
     RNG => rng::InterruptHandler<RNG>;
-    USART2 => usart::BufferedInterruptHandler<USART2>;
+    USART2 => GpsUartObserver, usart::BufferedInterruptHandler<USART2>;
     TIM4 => timer::CaptureCompareInterruptHandler<TIM4>;
 });
 

@@ -219,3 +219,22 @@ leaving it absent for longer than a minute before reinsertion. Repeat the cycle.
 Host tests cover shutdown acknowledgement, timeout boundaries, debounce and
 waiting indefinitely while absent; physical button/socket and recorded-file
 validation still require the board.
+
+## GNSS recovery after first calibration
+
+Both boards retain calibrated holdover and continue recording through GNSS errors.
+Eight UART/checksum/overflow errors, 30 seconds without valid UART while tracking,
+or activity after standby settling request recovery, with at least 30 seconds
+between attempts. Recovery drives GPS_EN low for 500 ms, drains UART, enables
+the receiver and retries. L4 uses PB4 and reruns baud/profile detection; U5
+retains its fixed 9600-baud profile. Pending parser and UTC/PPS pairing state
+is discarded. PPS alone never supplies UTC. Failed recovery retries non-fatally.
+Normal duty cycling retains the rail and uses software standby.
+
+Warnings and non-storage fault latches attempt syslog logging. L4 attempts a
+final drain for asynchronous non-storage latches. Panics retain a checksummed
+RAM breadcrumb for syslog replay after reset, cleared after checkpoint. This
+is best effort: SD faults prevent writes and power loss loses retained RAM.
+Initial calibration/profile admission is still required. Validate on hardware
+with bad/missing UART after calibration, continuing PPS, GPS_EN timing,
+reacquisition, uninterrupted recording and panic replay after reset.

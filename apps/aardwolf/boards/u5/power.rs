@@ -143,6 +143,7 @@ async fn voltage_task(driver: VoltageDriver) -> ! {
 #[embassy_executor::task]
 async fn charger_task(mut driver: ChargerDriver<SharedI2c>) -> ! {
     if driver.initialize().is_err() || driver.enable().is_err() {
+        crate::incidents::log(raylar_logging_service::LogLevel::Error, format_args!("charger startup failed"));
         error!("charger startup failed");
     }
     match driver.input_current_limit_ma() {
@@ -150,10 +151,14 @@ async fn charger_task(mut driver: ChargerDriver<SharedI2c>) -> ! {
             "charger input_current_limit_ma={} charge_current_ma=200",
             limit
         ),
-        Err(_) => error!("charger input limit readback failed"),
+        Err(_) => {
+            crate::incidents::log(raylar_logging_service::LogLevel::Error, format_args!("charger input limit readback failed"));
+            error!("charger input limit readback failed");
+        }
     }
     loop {
         if driver.refresh_state().is_err() {
+            crate::incidents::log(raylar_logging_service::LogLevel::Error, format_args!("charger telemetry failed"));
             error!("charger telemetry failed");
         }
         Timer::after_secs(1).await;
