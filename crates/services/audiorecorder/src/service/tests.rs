@@ -447,6 +447,166 @@ fn flac_loss_closes_only_the_continuous_prefix() {
 }
 
 #[test]
+fn flac_overruns_fill_silence_across_rotation_and_resume_retained_pcm() {
+    let source = AudioSource::<1024, 1>::new(AudioFormat::new(32000, 1, 1_000_000));
+    let mut recorder = AudioRecorder::<_, _, 1024, 1, 1056, 256>::new_flac(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig {
+            recording_seconds: 1,
+            storage_layout: StorageLayout::Flat,
+        },
+        FlacConfig {
+            sample_rate_hz: 32000,
+            block_samples: 256,
+            ..FlacConfig::default()
+        },
+    )
+    .unwrap();
+    recorder.set_silence_on_overrun(true).unwrap();
+    block_on(recorder.start_at(UtcTimestamp::new(1700000040, 0).unwrap())).unwrap();
+    source.write(&[123; 7], 0).unwrap();
+    block_on(recorder.record_next()).unwrap();
+    // Overflow the ring: retain the final 1024 real samples after a long gap.
+    source
+        .write(&std::vec![456; 32505], 7 * 1_000_000 / 32000)
+        .unwrap();
+    let mut silence = 0;
+    while recorder.reader.stats().available_samples != 0 {
+        let progress = block_on(recorder.record_next()).unwrap();
+        silence += progress.dropped_samples;
+    }
+    assert_eq!(silence, 31481);
+    block_on(recorder.stop()).unwrap();
+    assert_eq!(recorder.storage().finishes, 2);
+    assert_eq!(flac_count(&recorder.storage().files[0]), 32000);
+    assert_eq!(flac_count(&recorder.storage().files[1]), 512);
+    assert_eq!(recorder.storage().starts[1].seconds, 1700000041);
+    let expected = [&[123; 7][..], &std::vec![0; 31481], &[456; 1024]].concat();
+    desktop_fixture(
+        "mono-gap-rotation",
+        &recorder.storage().files[0],
+        &expected[..32000],
+    );
+    desktop_fixture(
+        "mono-gap-resumed",
+        &recorder.storage().files[1],
+        &expected[32000..],
+    );
+}
+
+#[test]
+fn flac_further_loss_during_padding_extends_gap_without_consuming_real_audio() {
+    let source = AudioSource::<1024, 1>::new(AudioFormat::new(32000, 1, 1_000_000));
+    let mut recorder = AudioRecorder::<_, _, 1024, 1, 1056, 256>::new_flac(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+        FlacConfig {
+            sample_rate_hz: 32000,
+            block_samples: 256,
+            ..FlacConfig::default()
+        },
+    )
+    .unwrap();
+    recorder.set_silence_on_overrun(true).unwrap();
+    block_on(recorder.start()).unwrap();
+    source.write(&[123; 7], 0).unwrap();
+    block_on(recorder.record_next()).unwrap();
+    source.write(&[456; 2048], 7 * 1_000_000 / 32000).unwrap();
+    let first = block_on(recorder.record_next()).unwrap();
+    assert_eq!(first.dropped_samples, 249);
+    assert_eq!(recorder.reader.stats().available_samples, 1024);
+    source
+        .write(&[789; 1024], 2055 * 1_000_000 / 32000)
+        .unwrap();
+    let mut silence = first.dropped_samples;
+    while recorder.reader.stats().available_samples != 0 {
+        silence += block_on(recorder.record_next()).unwrap().dropped_samples;
+    }
+    block_on(recorder.stop()).unwrap();
+    assert_eq!(silence, 2048);
+    assert_eq!(flac_count(&recorder.storage().files[0]), 3079);
+    desktop_fixture(
+        "mono-gap-extended",
+        &recorder.storage().files[0],
+        &[&[123; 7][..], &[0; 2048], &[789; 1024]].concat(),
+    );
+}
+
+#[test]
+fn flac_silence_policy_still_rejects_inconsistent_timestamps() {
+    let source = AudioSource::<1024, 1>::new(AudioFormat::new(32000, 1, 1_000_000));
+    let mut recorder = AudioRecorder::<_, _, 1024, 1, 1056, 256>::new_flac(
+        &source,
+        MockStorage::default(),
+        FixedMetadata,
+        AudioRecorderConfig::default(),
+        FlacConfig {
+            sample_rate_hz: 32000,
+            block_samples: 256,
+            ..FlacConfig::default()
+        },
+    )
+    .unwrap();
+    recorder.set_silence_on_overrun(true).unwrap();
+    block_on(recorder.start()).unwrap();
+    assert_eq!(
+        recorder.set_silence_on_overrun(false),
+        Err(AudioRecorderError::InvalidConfig)
+    );
+    source.write(&[123; 7], 0).unwrap();
+    block_on(recorder.record_next()).unwrap();
+    source.report_discontinuity(828);
+    source.write(&[456; 11], 100_000).unwrap();
+    assert!(matches!(
+        block_on(recorder.record_next()),
+        Err(AudioRecorderError::Discontinuity { .. })
+    ));
+    assert_eq!(flac_count(&recorder.storage().files[0]), 7);
+}
+
+#[test]
+fn flac_reported_828_sample_gap_is_zero_filled_at_both_rates() {
+    for rate in [16000, 32000] {
+        let source = AudioSource::<1024, 1>::new(AudioFormat::new(rate, 1, 1_000_000));
+        let mut recorder = AudioRecorder::<_, _, 1024, 1, 1056, 256>::new_flac(
+            &source,
+            MockStorage::default(),
+            FixedMetadata,
+            AudioRecorderConfig::default(),
+            FlacConfig {
+                sample_rate_hz: rate,
+                block_samples: 256,
+                ..FlacConfig::default()
+            },
+        )
+        .unwrap();
+        recorder.set_silence_on_overrun(true).unwrap();
+        block_on(recorder.start()).unwrap();
+        source.write(&[123; 7], 0).unwrap();
+        block_on(recorder.record_next()).unwrap();
+        source
+            .write(&[456; 1852], 7 * 1_000_000 / u64::from(rate))
+            .unwrap();
+        let mut silence = 0;
+        while recorder.reader.stats().available_samples != 0 {
+            silence += block_on(recorder.record_next()).unwrap().dropped_samples;
+        }
+        assert_eq!(silence, 828);
+        block_on(recorder.stop()).unwrap();
+        assert_eq!(flac_count(&recorder.storage().files[0]), 1859);
+        desktop_fixture(
+            &std::format!("mono-gap-828-{rate}"),
+            &recorder.storage().files[0],
+            &[&[123; 7][..], &[0; 828], &[456; 1024]].concat(),
+        );
+    }
+}
+
+#[test]
 fn flac_append_and_finalization_errors_close_without_replaying_samples() {
     for failure in 0..3 {
         let source = AudioSource::<4096, 1>::new(AudioFormat::new(16000, 1, 1000000));

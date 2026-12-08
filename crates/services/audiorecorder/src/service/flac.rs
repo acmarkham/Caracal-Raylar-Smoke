@@ -1,15 +1,15 @@
 use super::*;
 
 impl<
-    'a,
-    S,
-    M,
-    const AUDIO_CAPACITY: usize,
-    const READERS: usize,
-    const ENCODE_BYTES: usize,
-    const PCM_SAMPLES: usize,
-    W,
-> AudioRecorder<'a, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES, W>
+        'a,
+        S,
+        M,
+        const AUDIO_CAPACITY: usize,
+        const READERS: usize,
+        const ENCODE_BYTES: usize,
+        const PCM_SAMPLES: usize,
+        W,
+    > AudioRecorder<'a, S, M, AUDIO_CAPACITY, READERS, ENCODE_BYTES, PCM_SAMPLES, W>
 where
     S: RecordingStorage,
     M: MetadataSource,
@@ -45,20 +45,52 @@ where
         let expected_ticks = self.expected_timestamp;
         let tick_hz = self.timestamp_hz;
         let rate = self.sample_rate_hz;
+        let fill_gaps = self.fill_gaps_with_silence;
+        let mut copied = 0;
+        let mut silence_samples = 0;
         let mut gap = false;
         let mut next_position = None;
         let mut next_ticks = None;
         let status = self
             .reader
             .read(requested, |chunk| {
-                gap = chunk.dropped_since_last_read != 0
-                    || expected.is_some_and(|position| position != chunk.position)
+                let position = expected.unwrap_or_else(|| {
+                    if fill_gaps {
+                        chunk.position.saturating_sub(chunk.dropped_since_last_read)
+                    } else {
+                        chunk.position
+                    }
+                });
+                let missing = chunk.position.saturating_sub(position);
+                let padding = fill_gaps && missing != 0;
+                let hz = u64::from(tick_hz);
+                let rate = u64::from(rate);
+                gap = position > chunk.position
+                    || (!padding && (chunk.dropped_since_last_read != 0 || missing != 0))
+                    || chunk.dropped_since_last_read > missing
+                    || (padding && chunk.timestamp_ticks.is_none())
                     || expected_ticks
                         .zip(chunk.timestamp_ticks)
                         .is_some_and(|(a, b)| {
-                            a.abs_diff(b) > (u64::from(tick_hz) / u64::from(rate)).max(1) * 2
+                            a.saturating_add(missing * hz / rate).abs_diff(b)
+                                > (hz / rate).max(1) * 2
                         });
                 if gap {
+                    return 0;
+                }
+                if padding {
+                    copied = missing.min(requested as u64) as usize;
+                    pcm[offset..offset + copied].fill(0);
+                    silence_samples = copied;
+                    next_position = Some(position + copied as u64);
+                    next_ticks = expected_ticks
+                        .or_else(|| {
+                            chunk
+                                .timestamp_ticks
+                                .map(|t| t.saturating_sub(missing * hz / rate))
+                        })
+                        .map(|t| t + copied as u64 * hz / rate);
+                    // Leave retained real PCM unread while repairing the timeline.
                     return 0;
                 }
                 for (target, sample) in pcm[offset..]
@@ -68,13 +100,14 @@ where
                     *target = *sample;
                 }
                 next_position = Some(chunk.position + chunk.len() as u64);
+                copied = chunk.len();
                 next_ticks = chunk
                     .timestamp_ticks
                     .map(|ticks| ticks + chunk.len() as u64 * u64::from(tick_hz) / u64::from(rate));
                 chunk.len()
             })
             .map_err(AudioRecorderError::AudioSource)?;
-        if gap || status.dropped_since_last_read != 0 {
+        if gap || (!fill_gaps && status.dropped_since_last_read != 0) {
             if self.stream.is_some() {
                 self.finish_recording().await?;
             }
@@ -87,7 +120,7 @@ where
         }
         self.expected_position = next_position;
         self.expected_timestamp = next_ticks;
-        self.pcm_len += status.consumed_samples;
+        self.pcm_len += copied;
         if self.stream.is_none() && self.pcm_len != 0 {
             self.open_flac_stream().await?;
         }
@@ -105,9 +138,9 @@ where
             self.begin_recording().await?;
         }
         Ok(RecorderProgress {
-            pcm_samples: status.consumed_samples,
+            pcm_samples: copied,
             encoded_frames,
-            dropped_samples: 0,
+            dropped_samples: silence_samples as u64,
             rotated,
             codec_elapsed_us: timing.0,
             storage_elapsed_us: timing.1,

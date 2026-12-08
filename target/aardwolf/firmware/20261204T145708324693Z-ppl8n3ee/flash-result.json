@@ -1,0 +1,8 @@
+{
+  "elf_sha256": "a3214b7f1b2c6a8a6a142111f06fd088768d7e78d165a49e57a8c7c2865ddb7a",
+  "chip": "STM32L476RGTx",
+  "probe": "0483:3748",
+  "download_verified": true,
+  "reset": true,
+  "rtt_started": false
+}

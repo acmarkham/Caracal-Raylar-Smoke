@@ -33,6 +33,8 @@ pub struct RuntimeRecorder<
 > {
     source: &'a AudioSource<C, R>,
     inner: Option<Inner<'a, S, M, C, R, E, P>>,
+    mono_gaps: GapTracker,
+    mono_report: Option<Gap>,
 }
 
 // All variants deliberately share one lifecycle and one storage owner.
@@ -66,6 +68,8 @@ impl<
         Ok(Self {
             source,
             inner: Some(Self::build(source, storage, metadata, config, buffers)?),
+            mono_gaps: GapTracker::default(),
+            mono_report: None,
         })
     }
 
@@ -89,7 +93,7 @@ impl<
                     .reference_pcm
                     .try_into()
                     .map_err(|_| AudioRecorderError::InvalidConfig)?;
-                let recorder = AudioRecorder::<'a, S, M, C, R, E, P>::new_flac_with_buffers(
+                let mut recorder = AudioRecorder::<'a, S, M, C, R, E, P>::new_flac_with_buffers(
                     source,
                     storage,
                     metadata,
@@ -98,6 +102,7 @@ impl<
                     encoded,
                     pcm,
                 )?;
+                recorder.set_silence_on_overrun(crate::settings::FILL_AUDIO_GAPS)?;
                 Ok(Inner::Mono(recorder, buffers.pcm, buffers.spatial_output))
             }
             4 => Ok(Inner::Quad(Session::new(ChannelRecorder::new(
@@ -113,6 +118,10 @@ impl<
     /// The producer must have acknowledged stop and `stop` must have completed.
     /// Dropping the old reader before changing AudioSource prevents a file from
     /// observing PCM with a format different from its headers.
+    // Rebuilding the runtime enum needs large temporary variants. Keeping this
+    // rare transition out of the caller prevents its stack reservation from
+    // remaining live throughout normal recording and filesystem rollover.
+    #[inline(never)]
     pub fn reconfigure_stopped(
         &mut self,
         format: AudioFormat,
@@ -153,6 +162,8 @@ impl<
         &mut self,
         utc: UtcTimestamp,
     ) -> Result<(), AudioRecorderError<S::Error>> {
+        self.mono_gaps = GapTracker::default();
+        self.mono_report = None;
         dispatch!(self, r, r.start_at(utc).await)
     }
     pub async fn stop(&mut self) -> Result<(), AudioRecorderError<S::Error>> {
@@ -162,7 +173,21 @@ impl<
         &mut self,
         timeout: Duration,
     ) -> Result<RecorderProgress, AudioRecorderError<S::Error>> {
-        dispatch!(self, r, r.record_next_with_source_timeout(timeout).await)
+        match self.inner.as_mut().expect("recorder constructed") {
+            Inner::Mono(r, ..) => {
+                let progress = r.record_next_with_source_timeout(timeout).await?;
+                let frames = progress.dropped_samples;
+                READER_SILENCE_FRAMES.fetch_add(frames.min(u32::MAX as u64) as u32, Relaxed);
+                let first = r
+                    .next_source_frame()
+                    .unwrap_or(0)
+                    .saturating_sub(progress.pcm_samples as u64);
+                self.mono_report = self.mono_gaps.observe(first, frames, progress.rotated);
+                Ok(progress)
+            }
+            Inner::Quad(r) => r.record_next_with_source_timeout(timeout).await,
+            Inner::Hex(r) => r.record_next_with_source_timeout(timeout).await,
+        }
     }
     pub fn storage(&self) -> &S {
         match self.inner.as_ref().expect("recorder constructed") {
@@ -176,7 +201,7 @@ impl<
     }
     pub fn take_gap(&mut self) -> Option<Gap> {
         match self.inner.as_mut().expect("recorder constructed") {
-            Inner::Mono(..) => None,
+            Inner::Mono(..) => self.mono_report.take(),
             Inner::Quad(r) => r.take_gap(),
             Inner::Hex(r) => r.take_gap(),
         }

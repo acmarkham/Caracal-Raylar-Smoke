@@ -1,9 +1,15 @@
 target/
+!/target/
+/target/*
+!/target/aardwolf/
+/target/aardwolf/*
+!/target/aardwolf/firmware/
 __pycache__/
 debug.log
 *.lock
 !/Cargo.lock
 !firmware-builds/**/Cargo.lock
+!/target/aardwolf/firmware/**
 /.serena
 /.trialdata
 /.probe-rs-logs/

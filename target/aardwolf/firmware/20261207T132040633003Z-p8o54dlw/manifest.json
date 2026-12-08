@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "package": "aardwolf",
+  "source_git": "7e1b46034fe3e6f2f3a2801f4afc2ba46734534e",
+  "source_dirty": true,
+  "built_utc": "2026-12-07T13:20:40.847860+00:00",
+  "profile": "release",
+  "images": [
+    {
+      "board": "u5",
+      "target": "thumbv8m.main-none-eabihf",
+      "chip": "STM32U595VJ",
+      "board_revision": "RaylarV1p0",
+      "features": [
+        "board-u5"
+      ],
+      "local_time": false,
+      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261207T132040633003Z-p8o54dlw\\aardwolf-u5.elf",
+      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261207T132040633003Z-p8o54dlw\\aardwolf-u5.bin",
+      "elf_sha256": "e951945b441c1d8710f6eda790ebee046aa4601e93a2f80914759573528cf7b6",
+      "bin_sha256": "d27567aa861153cb5716136684fb87ddc00eb8d1467c46ac7e4f0dc4d065ad2a"
+    },
+    {
+      "board": "l4",
+      "target": "thumbv7em-none-eabihf",
+      "chip": "STM32L476RGTx",
+      "board_revision": "CaracalEvo",
+      "features": [
+        "board-l4"
+      ],
+      "local_time": false,
+      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261207T132040633003Z-p8o54dlw\\aardwolf-l4.elf",
+      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261207T132040633003Z-p8o54dlw\\aardwolf-l4.bin",
+      "elf_sha256": "89adb58c19a4712884b1ea0822b21a00cdd83be0efb4b82c2d38e335cba08667",
+      "bin_sha256": "1bc524ca25ced94f55631b2ce55c58d42fd5a5ebbebeffc91247ed84e2b62290"
+    }
+  ]
+}

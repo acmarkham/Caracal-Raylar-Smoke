@@ -165,6 +165,87 @@ fn common_session_recovers_on_six_channels() {
 }
 
 #[test]
+fn runtime_mono_uses_shared_gap_policy_and_reports_recovery() {
+    use crate::recording::{Gap, RuntimeRecorder};
+    const ENCODE: usize = flac_frame_capacity(256);
+    let source = AudioSource::<1024, 1>::new(AudioFormat::new(32000, 1, 1_000_000));
+    let mut pcm = [0; 1024];
+    let mut side = [0; 4096];
+    let mut ref_pcm = [0; 256];
+    let mut ref_out = [0; ENCODE];
+    let mut r = RuntimeRecorder::<_, _, 1024, 1, ENCODE, 256>::new(
+        &source,
+        Storage::default(),
+        Metadata,
+        HexaphonicConfig {
+            recorder: AudioRecorderConfig {
+                recording_seconds: 60,
+                storage_layout: StorageLayout::Flat,
+            },
+            spatial: crate::settings::CRCL_CONFIG,
+            reference: ReferenceFormat::Flac(FlacConfig {
+                sample_rate_hz: 32000,
+                block_samples: 256,
+                ..FlacConfig::default()
+            }),
+            capture: CaptureParameters {
+                pdm_clock_hz: 3200000,
+                sinc_order: 4,
+                decimation: 100,
+                cic_scale: 8,
+                hpf_enabled: false,
+                pcm_shift: 0,
+                gain_tenths_db: 0,
+                origin_ticks: None,
+            },
+            calibration_id: None,
+        },
+        HexaphonicBuffers {
+            pcm: &mut pcm,
+            spatial_output: &mut side,
+            reference_pcm: &mut ref_pcm,
+            reference_output: &mut ref_out,
+        },
+    )
+    .unwrap();
+    let timeout = embassy_time::Duration::from_secs(1);
+    block_on(r.start_at(UtcTimestamp::new(1700000040, 0).unwrap())).unwrap();
+    source.write(&[123; 7], 0).unwrap();
+    block_on(r.record_next_with_source_timeout(timeout)).unwrap();
+    source.write(&[456; 1852], 7 * 1_000_000 / 32000).unwrap();
+    if !crate::settings::FILL_AUDIO_GAPS {
+        assert!(matches!(
+            block_on(r.record_next_with_source_timeout(timeout)),
+            Err(AudioRecorderError::Discontinuity { .. })
+        ));
+        return;
+    }
+    let mut accepted = 7;
+    let mut padding = 0;
+    let mut gaps = Vec::new();
+    while accepted < 1859 {
+        let p = block_on(r.record_next_with_source_timeout(timeout)).unwrap();
+        accepted += p.pcm_samples;
+        padding += p.dropped_samples;
+        if let Some(g) = r.take_gap() {
+            gaps.push(g);
+        }
+    }
+    assert_eq!(padding, 828);
+    assert_eq!(
+        gaps,
+        vec![Gap {
+            first_source_frame: 7,
+            frames: 828
+        }]
+    );
+    block_on(r.stop()).unwrap();
+    assert_eq!(r.storage().closed, 1);
+    let properties = u64::from_be_bytes(r.storage().files[0][18..26].try_into().unwrap());
+    assert_eq!(properties & ((1 << 36) - 1), 1859);
+}
+
+#[test]
 fn runtime_changes_close_files_and_rebuild_headers_before_rotation() {
     use crate::recording::RuntimeRecorder;
     const ENCODE: usize = flac_frame_capacity(256);

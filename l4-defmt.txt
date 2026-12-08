@@ -1,0 +1,591 @@
+0.002382 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None"
+0.002438 [INFO ] L4 configuration rate=32000 channels=1 enabled=true format="Flac"
+0.002593 [INFO ] L4 BLUE led_on=false audio_open=false
+0.052766 [ERROR] AARDWOLF L4 FAULT code=1 reason=SdRemoved latched_until_reset=true
+0.002382 [INFO ] configuration source="Flash" persistence="NotRequested" sd_error="None" flash_error="None"
+0.002438 [INFO ] L4 configuration rate=32000 channels=1 enabled=true format="Flac"
+0.002593 [INFO ] L4 BLUE led_on=false audio_open=false
+0.102559 [INFO ] AARDWOLF L4 boot app=aardwolf uid=450042000150314B43363220 git=c16a3641919b2ffd7bd2130d18e31c16cc746b1c-dirty codec=flac bits=32 block=256 predictor=Fixed1 gps_off_s=1800
+0.102650 [INFO ] L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=2 ccr2=2 expected=2
+0.102835 [INFO ] L4 TIMING carry selftest high=00000007 ccr2=2 live=458904 elapsed_us=150 PASS
+0.102870 [INFO ] L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.103062 [INFO ] L4 TIMING carry selftest high=00000007 ccr2=65534 live=524442 elapsed_us=156 PASS
+0.103097 [INFO ] L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.103283 [INFO ] L4 TIMING carry selftest high=ffffffff ccr2=65534 live=148 elapsed_us=150 PASS
+0.103332 [INFO ] L4 TIMING CHAIN PASS low=TIM3_CH2_PB5_AF2 psc=79 arr=65535 cr2=00000020 high=TIM2 smcr=00000027 arr=ffffffff offset_us=103313 uncertainty_us=3 update_irq=false
+0.103380 [INFO ] AARDWOLF L4 PPS uncertainty_us=3
+0.103675 [WARN ] Framing error
+0.334872 [INFO ] AARDWOLF L4 GNSS scan sweep=1 baud=38400
+0.339382 [INFO ] L4 stack phase=configuration_mount headroom=32768 high_water_upper_bound=25348 unused=7420 guard=ok
+0.351182 [INFO ] SCHEDULER SD config bytes=204
+0.351972 [INFO ] L4 stack phase=configuration_read headroom=32768 high_water_upper_bound=26196 unused=6572 guard=ok
+0.356945 [INFO ] configuration source="SdCard" persistence="Unchanged { generation: 1 }" sd_error="None" flash_error="None"
+0.357021 [INFO ] L4 configuration rate=32000 channels=1 enabled=true format="Flac"
+0.358438 [INFO ] L4 stack phase=configuration_loaded headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+0.623758 [INFO ] AARDWOLF L4 SD ready serial=7cb053dd free_bytes=125043605504 cluster_bytes=131072 old_syslog_bytes=441187
+0.625691 [INFO ] L4 stack phase=storage_installed headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+0.698235 [INFO ] AARDWOLF L4 syslog appended separator after interrupted line
+0.698484 [INFO ] L4 HARDWARE AUDIO rate=32000 channels=1 pdm=3200000 sinc=4 fosr=100 iosr=1 right_shift=4 software_filter=false
+0.698528 [INFO ] L4 SD BUFFER bytes_per_stream=2048 streams=3 total_buffer_bytes=6144 source_capacity_scalars=5120
+0.722555 [INFO ] SCHEDULER flash object address=0x080ff090 bytes=15 revision=0
+0.722600 [INFO ] SCHEDULER event="Loaded { format_version: 1, revision: 0, checksum_crc32: 2852744748, enabled: false, repeat: Hourly, slots: 0, states: 0 }"
+0.722807 [INFO ] SCHEDULER event="Disabled"
+0.886744 [INFO ] AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+0.886789 [INFO ] AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+0.886821 [INFO ] AARDWOLF L4 GNSS extension PROTVER=34.10
+0.886852 [INFO ] AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+0.886883 [INFO ] AARDWOLF L4 GNSS extension SBAS;QZSS
+0.886916 [INFO ] AARDWOLF L4 GNSS DETECT receiver=M10 baud=38400
+0.998970 [WARN ] Framing error
+1.227433 [INFO ] AARDWOLF L4 GNSS PROFILE PASS receiver=M10 baud=38400 ram=true bbr=true flash=false
+2.030049 [INFO ] AARDWOLF L4 GNSS UART wake sent reset=false aiding=retained
+2.034471 [INFO ] GNSS DIAG PVT tow_ms=131104000 fix=3 satellites=23 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=24 second=46 qualified=true pdop_centi=96 horizontal_accuracy_mm=1153
+2.035643 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,17,19,24,25,32,,,,0.96,0.59,0.75,1*08
+2.035963 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,07,08,,,,,,0.96,0.59,0.75,3*09
+2.036270 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,35,42,33,29,,,,,,0.96,0.59,0.75,4*0E
+2.036540 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,0.96,0.59,0.75,5*04
+2.036836 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,12,06,10,081,23,10,11,257,19,12,81,084,23,13,88,216,27,1*66
+2.037230 [INFO ] GPS waiting for Time Service frequency calibration lock
+2.037319 [WARN ] UTC status changed: Invalid -> Synchronized, uncertainty_us=100
+2.037347 [INFO ] mapping epoch initialized with first fix: system_ticks=1784988 utc=1796646286s+0us source=GpsPps quality_us=100 scale_ppb=0 mapping_scale_ppb=1000000000
+2.042540 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,12,17,06,032,17,19,27,049,22,24,48,122,10,25,50,243,18,1*65
+2.061525 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,12,28,10,293,08,29,03,189,11,32,42,298,19,36,26,150,29,1*66
+2.075768 [INFO ] GNSS DIAG NMEA $GPGSV,1,1,03,11,02,110,,15,01,171,,49,30,172,,0*5C
+2.094273 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,08,02,78,198,34,03,28,162,20,07,35,308,22,08,67,226,31,7*7B
+2.112870 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,08,18,48,115,26,25,41,061,16,30,25,230,14,32,52,180,31,7*70
+2.130313 [INFO ] GNSS DIAG NMEA $GAGSV,1,1,04,10,08,052,,11,03,078,,12,09,029,,33,01,341,,0*74
+2.138765 [INFO ] L4 QUAD filter=0 channel=1 cr1=21240001 fcr=80630000
+2.138796 [INFO ] L4 QUAD filter=1 channel=3 cr1=232c0001 fcr=80630000
+2.138828 [INFO ] L4 QUAD filter=2 channel=5 cr1=252c0001 fcr=80630000
+2.138860 [INFO ] L4 QUAD filter=3 channel=7 cr1=272c0001 fcr=80630000
+2.149082 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,07,24,72,274,21,26,56,082,23,29,15,036,18,31,17,144,23,1*78
+2.163901 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,07,33,39,253,24,35,32,088,12,42,14,199,24,1*49
+2.169496 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+2.188916 [INFO ] GNSS DIAG STATUS tow_ms=131104000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=682197
+2.232941 [INFO ] AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+2.232986 [INFO ] AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+2.233018 [INFO ] AARDWOLF L4 GNSS extension PROTVER=34.10
+2.233049 [INFO ] AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+2.233089 [INFO ] AARDWOLF L4 GNSS extension SBAS;QZSS
+2.335720 [INFO ] L4 QUAD begin index=1 utc=1796646300 stream=flac open=2
+2.339121 [INFO ] L4 BLUE led_on=true audio_open=true
+2.885299 [INFO ] GNSS DIAG PVT tow_ms=131105000 fix=3 satellites=18 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=24 second=47 qualified=true pdop_centi=103 horizontal_accuracy_mm=1985
+2.947479 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,17,19,25,,,,,,1.03,0.68,0.78,1*0D
+2.961584 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,32,07,08,,,,,,,,1.03,0.68,0.78,3*0F
+2.976213 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,42,33,29,,,,,,,1.03,0.68,0.78,4*0A
+2.987702 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.03,0.68,0.78,5*06
+3.006519 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,11,06,11,081,17,10,11,257,15,11,02,110,18,12,81,084,20,1*65
+3.025328 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,11,13,88,216,23,17,06,032,11,19,27,049,15,25,50,243,14,1*64
+3.040735 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,11,29,03,189,09,36,26,150,26,49,30,172,28,1*54
+3.057455 [INFO ] GNSS DIAG NMEA $GPGSV,1,1,04,15,01,171,,24,48,122,,28,10,293,,32,42,298,,0*6F
+3.076265 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,08,02,78,198,25,03,28,162,15,07,35,308,14,08,67,226,25,7*7D
+3.095137 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,08,18,48,115,21,25,41,061,09,30,25,230,10,32,52,180,19,7*77
+3.111789 [INFO ] GNSS DIAG NMEA $GAGSV,1,1,04,10,08,052,,11,03,078,,12,09,029,,33,01,341,,0*74
+3.130601 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,07,24,72,274,18,26,56,082,20,29,15,036,13,31,17,144,19,1*73
+3.146006 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,07,33,39,253,21,35,32,088,09,42,14,199,21,1*43
+3.151217 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+3.171115 [INFO ] GNSS DIAG STATUS tow_ms=131105000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=683197
+3.872159 [INFO ] GNSS DIAG PVT tow_ms=131106000 fix=3 satellites=16 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=24 second=48 qualified=true pdop_centi=123 horizontal_accuracy_mm=3088
+3.933293 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,25,,,,,,,,1.23,0.83,0.91,1*03
+3.947399 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,32,07,08,,,,,,,,1.23,0.83,0.91,3*0F
+3.962028 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,35,42,33,,,,,,,1.23,0.83,0.91,4*07
+3.973517 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.23,0.83,0.91,5*06
+3.992335 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,081,15,10,11,257,12,11,02,110,15,12,81,084,18,1*6F
+4.011146 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,13,88,216,20,17,06,032,09,19,27,049,09,25,50,243,13,1*6D
+4.019750 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,29,03,189,08,1*5D
+10.732787 [INFO ] AARDWOLF L4 health seconds=10 closed=0 gps=Calibrating pps=10 anchors=9 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=2627
+10.732968 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+15.785161 [INFO ] L4 stack phase=recording headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+15.787039 [INFO ] L4 QUAD first PCM ticks=15785013 channels=4 order=PB12,PC7,PB6,PB10
+20.731289 [INFO ] AARDWOLF L4 health seconds=20 closed=0 gps=Calibrating pps=20 anchors=19 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=316 append_us=9424 log_bytes=4496
+20.731478 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+30.733971 [INFO ] AARDWOLF L4 health seconds=30 closed=0 gps=Calibrating pps=30 anchors=29 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=1852 append_us=55269 log_bytes=6355
+30.734152 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+32.122197 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,24,72,274,14,26,56,082,19,31,17,144,15,33,39,253,12,1*7C
+32.136574 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,29,15,036,,35,32,088,,42,14,199,,0*4B
+32.141425 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+32.869477 [INFO ] GNSS DIAG PVT tow_ms=131135000 fix=3 satellites=17 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=25 second=17 qualified=true pdop_centi=132 horizontal_accuracy_mm=10045
+32.933310 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,17,19,24,25,,,,,1.32,0.89,0.98,1*08
+32.946808 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.32,0.89,0.98,3*0F
+32.959866 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,,,,,,,,,,1.32,0.89,0.98,4*04
+32.973279 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.32,0.89,0.98,5*05
+32.991472 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,08,06,11,081,10,10,11,256,07,12,81,082,17,13,88,208,19,1*60
+33.008985 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,08,17,05,032,10,19,27,049,10,24,48,123,14,25,50,243,13,1*64
+33.025707 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,07,11,02,109,,15,01,171,,28,10,294,,29,03,189,,0*65
+33.039540 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,07,29,03,189,,32,43,297,,36,26,150,,0*55
+33.058355 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,198,22,03,28,162,13,08,67,226,19,25,41,061,09,7*7E
+33.070361 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,25,230,09,32,52,180,22,7*76
+33.087316 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,35,308,,10,08,052,,11,03,078,,12,09,029,,0*78
+33.098048 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+33.117333 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,24,72,274,14,26,56,082,19,31,17,144,14,33,39,253,13,1*7C
+33.130705 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,29,15,036,,35,32,088,,42,14,199,,0*4B
+33.135919 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+33.157245 [INFO ] GNSS DIAG STATUS tow_ms=131135000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=713197
+33.869277 [INFO ] GNSS DIAG PVT tow_ms=131136000 fix=3 satellites=15 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=25 second=18 qualified=true pdop_centi=137 horizontal_accuracy_mm=9807
+33.933349 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,13,17,19,24,25,,,,,,1.37,0.89,1.04,1*0A
+33.949288 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.37,0.89,1.04,3*0E
+33.961031 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,,,,,,,,,,1.37,0.89,1.04,4*05
+33.973318 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.37,0.89,1.04,5*04
+33.991342 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,08,06,11,081,10,10,11,256,12,12,81,082,10,13,88,208,19,1*63
+34.010149 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,08,17,05,032,09,19,27,049,11,24,48,123,15,25,50,243,12,1*6D
+34.027176 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,07,11,02,109,,15,01,171,,28,10,294,,29,03,189,,0*65
+34.040705 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,07,29,03,189,,32,43,297,,36,26,150,,0*55
+34.061329 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,198,21,03,28,162,09,08,67,226,20,25,41,061,10,7*74
+34.071528 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,25,230,07,32,52,180,21,7*7B
+34.088252 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,35,308,,10,08,052,,11,03,078,,12,09,029,,0*78
+34.101310 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+40.737632 [INFO ] AARDWOLF L4 health seconds=40 closed=0 gps=Calibrating pps=40 anchors=39 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=1852 append_us=55808 log_bytes=8217
+40.737813 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+50.737720 [INFO ] AARDWOLF L4 health seconds=50 closed=0 gps=Calibrating pps=50 anchors=49 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=1852 append_us=55808 log_bytes=10085
+50.737900 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+60.725407 [INFO ] L4 QUAD DMA backlog_words=5 irq_jitter_us=7 heap_used=0 heap_free=3072
+60.725446 [INFO ] AARDWOLF L4 CPU executor_permille=329 active_ms=19776 idle_ms=40225 window_ms=60002 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=2362 poll_max_us=19911
+60.725842 [INFO ] AARDWOLF L4 health seconds=60 closed=0 gps=Calibrating pps=60 anchors=59 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=1852 append_us=57530 log_bytes=11967
+60.726023 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+62.139288 [INFO ] L4 QUAD PCM lane=0 samples=128 min=146432 max=146578 hash=f9eac839 bad_metadata=0
+62.139558 [INFO ] L4 QUAD PCM lane=1 samples=128 min=146329 max=146530 hash=f1bea15a bad_metadata=0
+62.139829 [INFO ] L4 QUAD PCM lane=2 samples=128 min=146511 max=146666 hash=5803ff6c bad_metadata=0
+62.140099 [INFO ] L4 QUAD PCM lane=3 samples=128 min=146394 max=146582 hash=6289642c bad_metadata=0
+62.903334 [INFO ] GNSS DIAG PVT tow_ms=131165000 fix=3 satellites=20 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=25 second=47 qualified=true pdop_centi=102 horizontal_accuracy_mm=9194
+62.922079 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+62.966561 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,17,19,24,25,32,,,,1.02,0.67,0.77,1*0B
+62.981378 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.02,0.67,0.77,3*0D
+62.997271 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,42,33,,,,,,,,1.02,0.67,0.77,4*00
+63.006782 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.02,0.67,0.77,5*07
+63.025599 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,081,10,10,11,256,11,12,81,082,17,13,88,208,20,1*6D
+63.045336 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,09,19,27,049,09,24,48,123,14,25,50,243,15,1*62
+63.053362 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,297,12,1*54
+63.069743 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,02,109,,15,01,171,,28,10,294,,29,03,189,,0*64
+63.080706 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,03,189,,36,26,150,,0*6E
+63.101328 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,197,23,03,27,162,08,08,67,225,19,25,40,061,09,7*77
+63.111533 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,25,230,10,32,52,180,21,7*7D
+63.128257 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,029,,0*7E
+63.141329 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+63.158038 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,05,24,72,274,15,26,56,082,19,31,17,144,14,33,39,253,15,1*79
+63.166644 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,05,42,14,199,11,1*41
+63.177618 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,02,29,15,036,,35,32,088,,0*78
+63.182836 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+63.865411 [INFO ] GNSS DIAG PVT tow_ms=131166000 fix=3 satellites=16 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=25 second=48 qualified=true pdop_centi=131 horizontal_accuracy_mm=9130
+63.885768 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+63.927583 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,10,12,13,17,19,24,25,,,,,,1.31,0.85,1.00,1*01
+63.941688 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,30,32,08,,,,,,,,1.31,0.85,1.00,3*07
+63.957353 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,33,,,,,,,,,1.31,0.85,1.00,4*0B
+63.966762 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.31,0.85,1.00,5*0A
+63.985581 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,081,07,10,11,256,09,12,81,082,15,13,88,208,19,1*6A
+64.005361 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,09,19,27,049,07,24,48,123,15,25,50,243,15,1*6D
+64.013273 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,297,05,1*52
+64.029724 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,02,109,,15,01,171,,28,10,294,,29,03,189,,0*64
+64.040687 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,03,189,,36,26,150,,0*6E
+64.061326 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,197,23,03,27,162,09,08,67,225,19,25,40,061,07,7*78
+64.071512 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,25,230,09,32,52,180,20,7*74
+64.088237 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,029,,0*7E
+64.101293 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+64.118020 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,05,24,72,274,15,26,56,082,18,31,17,144,11,33,39,253,15,1*7D
+64.126626 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,05,42,14,199,10,1*40
+64.137600 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,02,29,15,036,,35,32,088,,0*78
+64.142816 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+64.162662 [INFO ] GNSS DIAG STATUS tow_ms=131166000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=744197
+64.913259 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+65.888082 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+66.882743 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+67.885964 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+68.888264 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+69.882520 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+70.726669 [INFO ] AARDWOLF L4 health seconds=70 closed=0 gps=Calibrating pps=70 anchors=69 rejected=0 cal_samples=2 locked=false ppb=15377 gate=false backlog=1980 append_us=59452 log_bytes=14252
+70.726850 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+70.893819 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+71.893795 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+72.885951 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+73.893860 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+74.888235 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+75.818179 [INFO ] AARDWOLF L4 closed index=1 frames=1920000 flac_bytes=1748210 crcl_bytes=0 flac_hash=823ab12d crcl_hash=00000000
+75.819460 [INFO ] L4 BLUE led_on=false audio_open=false
+75.842702 [INFO ] L4 QUAD begin index=2 utc=1796646360 stream=flac open=2
+75.857077 [INFO ] L4 BLUE led_on=true audio_open=true
+75.886639 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+76.893772 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+77.887837 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+78.885808 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+79.888527 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+80.725476 [INFO ] AARDWOLF L4 health seconds=80 closed=1 gps=Calibrating pps=80 anchors=79 rejected=0 cal_samples=2 locked=false ppb=15377 gate=false backlog=1980 append_us=59452 log_bytes=16358
+80.725658 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+80.890637 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+81.885816 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+82.894483 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+83.885822 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+84.887950 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+85.893797 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+86.887679 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+87.886849 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+88.893833 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+89.885843 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+90.726113 [INFO ] AARDWOLF L4 health seconds=90 closed=1 gps=Calibrating pps=90 anchors=89 rejected=0 cal_samples=2 locked=false ppb=15377 gate=false backlog=1980 append_us=59452 log_bytes=18245
+90.726295 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+90.885757 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+91.885904 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+92.880934 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+92.986534 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,080,07,10,10,256,11,12,81,082,12,13,88,208,21,1*6F
+93.001698 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,08,19,27,049,08,24,48,123,17,25,50,243,13,1*67
+93.010303 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,297,11,1*57
+93.029286 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,03,109,,15,01,171,,28,10,294,,29,03,189,,0*65
+93.037995 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,03,189,,36,26,150,,0*6E
+93.056814 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,197,22,03,27,162,11,08,67,225,19,25,40,061,08,7*7F
+93.069321 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,26,230,08,32,51,180,20,7*75
+93.085546 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,029,,0*7E
+93.096509 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+93.111926 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,24,73,275,10,26,55,083,19,33,39,253,18,1*46
+93.128648 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,29,15,035,,31,18,143,,35,32,088,,42,13,199,,0*75
+93.133855 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+93.865066 [INFO ] GNSS DIAG PVT tow_ms=131196000 fix=3 satellites=16 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=26 second=18 qualified=true pdop_centi=133 horizontal_accuracy_mm=9221
+93.885841 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+93.930382 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,19,24,25,,,,,,1.33,0.94,0.95,1*0E
+93.945010 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.33,0.94,0.95,3*0F
+93.958068 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,33,,,,,,,,,,1.33,0.94,0.95,4*06
+93.969560 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.33,0.94,0.95,5*05
+93.989433 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,080,12,10,10,256,07,12,80,080,13,13,88,208,20,1*6F
+94.007320 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,08,19,27,049,09,24,48,123,17,25,50,243,12,1*67
+94.015792 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,297,07,1*50
+94.032521 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,03,109,,15,01,171,,28,10,294,,29,03,189,,0*65
+94.045282 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,03,189,,36,26,150,,0*6E
+94.062304 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,197,22,03,27,162,12,08,67,225,18,25,40,061,09,7*7C
+94.074309 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,26,230,09,32,51,180,20,7*74
+94.093300 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,029,,0*7E
+94.101998 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+94.117415 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,24,73,275,11,26,55,083,19,33,39,253,18,1*47
+94.134137 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,29,15,035,,31,18,143,,35,32,088,,42,13,199,,0*75
+94.141309 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+94.159295 [INFO ] GNSS DIAG STATUS tow_ms=131196000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=774197
+94.869300 [INFO ] GNSS DIAG PVT tow_ms=131197000 fix=3 satellites=15 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=26 second=19 qualified=true pdop_centi=159 horizontal_accuracy_mm=9216
+94.887837 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+94.933252 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,19,24,25,,,,,,1.59,1.05,1.19,1*0E
+94.945901 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.59,1.05,1.19,3*0F
+94.958437 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,26,33,,,,,,,,,,,1.59,1.05,1.19,4*00
+94.969929 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.59,1.05,1.19,5*05
+95.893798 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+96.885772 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+97.889838 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+98.889818 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+99.885788 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+100.742133 [INFO ] AARDWOLF L4 health seconds=100 closed=1 gps=Calibrating pps=100 anchors=99 rejected=0 cal_samples=2 locked=false ppb=15377 gate=false backlog=2364 append_us=71890 log_bytes=20133
+100.742315 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+100.893782 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+101.887629 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+102.888320 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+103.893835 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+104.887920 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+105.889836 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+106.894282 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+107.887801 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+108.887988 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+109.893771 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+110.734317 [INFO ] AARDWOLF L4 health seconds=110 closed=1 gps=Calibrating pps=110 anchors=109 rejected=0 cal_samples=2 locked=false ppb=15377 gate=false backlog=2364 append_us=71890 log_bytes=22046
+110.734499 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+110.893829 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+111.885860 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+112.893779 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+113.885796 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+114.885970 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+115.886742 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+116.880696 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+117.882706 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+118.889100 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+119.893475 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+120.725401 [INFO ] L4 QUAD DMA backlog_words=6 irq_jitter_us=27 heap_used=0 heap_free=3072
+120.725432 [INFO ] AARDWOLF L4 CPU executor_permille=405 active_ms=24322 idle_ms=35677 window_ms=59999 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=2362 poll_max_us=57389
+120.739353 [INFO ] AARDWOLF L4 health seconds=120 closed=1 gps=Calibrating pps=120 anchors=119 rejected=0 cal_samples=2 locked=false ppb=15377 gate=false backlog=2364 append_us=71890 log_bytes=23960
+120.739535 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+120.885724 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+121.893827 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+122.139285 [INFO ] L4 QUAD PCM lane=0 samples=128 min=146657 max=146917 hash=a46eb058 bad_metadata=0
+122.139556 [INFO ] L4 QUAD PCM lane=1 samples=128 min=146494 max=146877 hash=39e54460 bad_metadata=0
+122.139826 [INFO ] L4 QUAD PCM lane=2 samples=128 min=146622 max=146964 hash=814d0de7 bad_metadata=0
+122.140096 [INFO ] L4 QUAD PCM lane=3 samples=128 min=146490 max=146786 hash=f858011e bad_metadata=0
+122.887776 [INFO ] robust frequency regression: samples=2 valid_slopes=1 span_s=60 calibrated_ppb=15377
+123.077346 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,26,230,12,32,51,180,19,7*74
+123.093282 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,029,,0*7E
+123.103579 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+123.122400 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,24,73,275,14,26,55,083,18,31,18,143,11,33,39,253,18,1*79
+123.136533 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,29,15,035,,35,32,088,,42,13,199,,0*4F
+123.141465 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+123.869296 [INFO ] GNSS DIAG PVT tow_ms=131226000 fix=3 satellites=17 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=26 second=48 qualified=true pdop_centi=138 horizontal_accuracy_mm=8403
+123.887884 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+123.931342 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,19,24,25,32,,,,,1.38,0.82,1.10,1*0F
+123.945969 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.38,0.82,1.10,3*0F
+123.959577 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,33,,,,,,,,,1.38,0.82,1.10,4*04
+123.971209 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.38,0.82,1.10,5*05
+123.993784 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,080,11,10,10,256,10,12,80,080,15,13,89,191,23,1*6D
+124.008668 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,09,19,27,048,10,24,47,123,18,25,51,244,18,1*63
+124.017275 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,296,09,1*5F
+124.034004 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,03,109,,15,00,171,,28,11,294,,29,04,189,,0*62
+124.045311 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,04,189,,36,26,150,,0*69
+124.063786 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,78,197,23,03,27,162,14,08,67,225,17,25,40,061,09,7*74
+124.077282 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,26,230,15,32,51,180,20,7*79
+124.093284 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,029,,0*7E
+124.103480 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,029,,18,48,115,,0*73
+124.122300 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,24,73,275,15,26,55,083,18,31,18,143,11,33,39,253,18,1*78
+124.136136 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,29,15,035,,35,32,088,,42,13,199,,0*4F
+124.141352 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+124.161194 [INFO ] GNSS DIAG STATUS tow_ms=131226000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=804197
+124.873201 [INFO ] GNSS DIAG PVT tow_ms=131227000 fix=3 satellites=16 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=26 second=49 qualified=true pdop_centi=146 horizontal_accuracy_mm=8425
+124.893869 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+124.935904 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,19,24,25,32,,,,,1.46,0.91,1.15,1*01
+124.950008 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,30,32,08,,,,,,,,1.46,0.91,1.15,3*06
+124.965342 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,33,,,,,,,,,,1.46,0.91,1.15,4*08
+124.974559 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.46,0.91,1.15,5*0B
+124.993377 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,080,08,10,10,256,09,12,80,080,14,13,89,191,23,1*6C
+125.013286 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,09,19,27,048,11,24,47,123,19,25,51,244,18,1*63
+125.021367 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,296,12,1*55
+125.037521 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,03,109,,15,00,171,,28,11,294,,29,04,189,,0*62
+125.048483 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,04,189,,36,26,150,,0*69
+125.885967 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+126.889249 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+127.893909 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+128.886656 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+129.886612 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+130.733472 [INFO ] AARDWOLF L4 health seconds=130 closed=1 gps=Calibrating pps=130 anchors=129 rejected=0 cal_samples=3 locked=false ppb=15385 gate=false backlog=2364 append_us=71890 log_bytes=26281
+130.733654 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+130.893931 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+131.886781 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+132.888681 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+133.893784 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+134.887561 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+135.808846 [INFO ] AARDWOLF L4 closed index=2 frames=1920000 flac_bytes=1724384 crcl_bytes=0 flac_hash=9dff3ef4 crcl_hash=00000000
+135.809721 [INFO ] L4 BLUE led_on=false audio_open=false
+135.831625 [INFO ] L4 QUAD begin index=3 utc=1796646420 stream=flac open=2
+135.845298 [INFO ] L4 BLUE led_on=true audio_open=true
+135.887642 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+136.893777 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+137.886689 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+138.886589 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+139.882301 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+140.733465 [INFO ] AARDWOLF L4 health seconds=140 closed=2 gps=Calibrating pps=140 anchors=139 rejected=0 cal_samples=3 locked=false ppb=15385 gate=false backlog=2364 append_us=71890 log_bytes=28416
+140.733647 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+140.885826 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+141.878728 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+142.887282 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+143.889251 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+144.885846 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+145.893818 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+146.893815 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+147.885820 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+148.893871 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+149.887715 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+150.738805 [INFO ] AARDWOLF L4 health seconds=150 closed=2 gps=Calibrating pps=150 anchors=149 rejected=0 cal_samples=3 locked=false ppb=15385 gate=false backlog=2364 append_us=71890 log_bytes=30330
+150.739292 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+150.890018 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+151.893773 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+152.893683 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+153.865194 [INFO ] GNSS DIAG PVT tow_ms=131256000 fix=3 satellites=17 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=27 second=18 qualified=true pdop_centi=138 horizontal_accuracy_mm=7439
+153.885896 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+153.927897 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,19,24,25,32,,,,,1.38,0.82,1.11,1*0E
+153.942525 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,25,30,32,08,,,,,,,1.38,0.82,1.11,3*0E
+153.957320 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,33,,,,,,,,,1.38,0.82,1.11,4*05
+153.967597 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.38,0.82,1.11,5*04
+153.986416 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,080,08,10,10,256,08,12,80,080,13,13,89,191,24,1*6D
+154.005296 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,09,19,27,048,08,24,47,123,20,25,51,244,19,1*60
+154.013831 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,296,14,1*53
+154.030560 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,03,109,,15,00,171,,28,11,294,,29,04,189,,0*62
+154.041523 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,04,189,,36,26,150,,0*69
+154.061280 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,79,196,22,03,27,163,11,08,67,224,19,25,40,061,12,7*74
+154.072348 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,26,230,08,32,51,180,20,7*75
+154.089072 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,028,,0*7F
+154.101306 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,028,,18,49,114,,0*72
+154.118856 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,24,73,275,18,26,55,083,19,31,18,143,13,33,39,253,15,1*7B
+154.133298 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,29,15,035,,35,32,088,,42,13,199,,0*4F
+154.137905 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+154.157750 [INFO ] GNSS DIAG STATUS tow_ms=131256000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=834197
+154.872582 [INFO ] GNSS DIAG PVT tow_ms=131257000 fix=3 satellites=17 valid=37 flags=03 year=2026 month=12 day=7 hour=12 minute=27 second=19 qualified=true pdop_centi=140 horizontal_accuracy_mm=7364
+154.893888 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+154.935449 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,06,10,12,13,19,24,25,32,,,,,1.40,0.85,1.11,1*06
+154.949389 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,02,03,30,32,08,,,,,,,,1.40,0.85,1.11,3*01
+154.965265 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,24,26,31,33,,,,,,,,,1.40,0.85,1.11,4*0D
+154.974462 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.40,0.85,1.11,5*0C
+154.993282 [INFO ] GNSS DIAG NMEA $GPGSV,3,1,09,06,11,080,08,10,10,256,09,12,80,080,14,13,89,191,23,1*6C
+155.013333 [INFO ] GNSS DIAG NMEA $GPGSV,3,2,09,17,05,032,06,19,27,048,09,24,47,123,19,25,51,244,19,1*64
+155.021267 [INFO ] GNSS DIAG NMEA $GPGSV,3,3,09,32,43,296,14,1*53
+155.037425 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,11,03,109,,15,00,171,,28,11,294,,29,04,189,,0*62
+155.048388 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,29,04,189,,36,26,150,,0*69
+155.069298 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,02,79,196,22,03,27,163,11,08,67,224,19,25,40,061,07,7*70
+155.079428 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,30,26,230,09,32,51,180,20,7*74
+155.095938 [INFO ] GNSS DIAG NMEA $GAGSV,2,1,06,07,36,307,,10,09,051,,11,04,077,,12,09,028,,0*7F
+155.109286 [INFO ] GNSS DIAG NMEA $GAGSV,2,2,06,12,09,028,,18,49,114,,0*72
+155.125721 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,04,24,73,275,18,26,55,083,19,31,18,143,13,33,39,253,15,1*7B
+155.141408 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,29,15,035,,35,32,088,,42,13,199,,0*4F
+155.144771 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+155.893804 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+156.885858 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+157.893604 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+158.886644 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+159.886239 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+160.741691 [INFO ] AARDWOLF L4 health seconds=160 closed=2 gps=Calibrating pps=160 anchors=159 rejected=0 cal_samples=3 locked=false ppb=15385 gate=false backlog=2364 append_us=71890 log_bytes=32244
+160.741872 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+160.893891 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+161.885937 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+162.885858 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+163.890013 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+164.881463 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+165.880405 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+166.861818 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+167.887828 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+168.889713 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+169.894769 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+170.730165 [INFO ] AARDWOLF L4 health seconds=170 closed=2 gps=Calibrating pps=170 anchors=169 rejected=0 cal_samples=3 locked=false ppb=15385 gate=false backlog=2364 append_us=71890 log_bytes=34158
+170.730347 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=29780 unused=2988 guard=ok
+170.892144 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+171.103248 [INFO ] AARDWOLF L4 closed index=3 frames=1118208 flac_bytes=1007809 crcl_bytes=0 flac_hash=599a4984 crcl_hash=00000000
+171.103301 [ERROR] AARDWOLF L4 recorder Discontinuity { dropped_samples: 828 }
+171.103322 [ERROR] AARDWOLF L4 FAULT code=3 reason=Audio latched_until_reset=true
+171.103401 [INFO ] L4 BLUE led_on=false audio_open=false
+171.887141 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+172.901049 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+173.902584 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+174.903297 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+175.899207 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+176.901753 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+177.907296 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+178.902835 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+179.905964 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+180.722882 [INFO ] L4 QUAD DMA backlog_words=6 irq_jitter_us=50 heap_used=0 heap_free=3072
+180.722913 [INFO ] AARDWOLF L4 CPU executor_permille=348 active_ms=20933 idle_ms=39064 window_ms=59997 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=2362 poll_max_us=57389
+180.897100 [INFO ] robust frequency regression: samples=3 valid_slopes=3 span_s=121 calibrated_ppb=15385
+50.581422 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=30540 unused=2228 guard=ok
+60.240905 [WARN ] Overrun error
+60.240965 [WARN ] L4 QUAD DMA read result=Ok((Err(Overrun), Err(Overrun), Err(Overrun), Err(Overrun)))
+60.242124 [WARN ] L4 QUAD DMA recovered next_bank=14625 previous_published_frames=449409
+60.248337 [WARN ] L4 QUAD DMA silence first_frame=449409 frames=256
+60.566817 [INFO ] L4 QUAD DMA backlog_words=5 irq_jitter_us=1967 heap_used=0 heap_free=3072
+60.566848 [INFO ] AARDWOLF L4 CPU executor_permille=180 active_ms=10856 idle_ms=49143 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=2228 poll_max_us=19872
+60.567243 [INFO ] AARDWOLF L4 health seconds=60 closed=0 gps=Calibrating pps=61 anchors=59 rejected=0 cal_samples=1 locked=false ppb=0 gate=false backlog=1793 append_us=56380 log_bytes=11671
+60.567405 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=30540 unused=2228 guard=ok
+61.178914 [INFO ] PPS holdover: phase slew removed at system_ticks=61071076, calibrated_ppb=0
+61.748408 [INFO ] L4 QUAD PCM lane=0 samples=128 min=146909 max=147061 hash=205d425a bad_metadata=0
+61.748678 [INFO ] L4 QUAD PCM lane=1 samples=128 min=146986 max=147111 hash=aca0c735 bad_metadata=0
+61.748940 [INFO ] L4 QUAD PCM lane=2 samples=128 min=147002 max=147113 hash=dac6322a bad_metadata=0
+61.749201 [INFO ] L4 QUAD PCM lane=3 samples=128 min=146991 max=147192 hash=bf2795d5 bad_metadata=0
+62.396569 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,31,33,134,17,33,26,238,16,35,34,069,08,1*4B
+62.410444 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,05,24,87,344,,25,27,277,,26,40,093,,29,05,026,,0*7B
+62.418415 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,05,29,05,026,,0*48
+62.423533 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+63.154455 [INFO ] GNSS DIAG PVT tow_ms=133595000 fix=3 satellites=17 valid=37 flags=03 year=2026 month=12 day=7 hour=13 minute=6 second=17 qualified=true pdop_centi=131 horizontal_accuracy_mm=10244
+63.218433 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,12,13,11,24,25,32,29,,,,,,1.31,0.74,1.08,1*02
+63.232335 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,10,07,02,03,25,30,32,08,,,,,1.31,0.74,1.08,3*00
+63.244561 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,31,33,,,,,,,,,,,1.31,0.74,1.08,4*0F
+63.258504 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.31,0.74,1.08,5*0C
+63.274871 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,07,11,15,096,11,12,62,069,13,13,72,069,08,24,30,131,14,1*62
+63.290474 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,07,25,69,256,18,29,20,189,24,32,48,273,20,1*55
+63.306998 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,03,04,356,,06,19,064,,19,14,040,,28,26,299,,0*6E
+63.317961 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,28,26,299,,36,26,150,,0*6A
+63.338459 [INFO ] GNSS DIAG NMEA $GAGSV,3,1,09,02,84,088,14,03,13,166,10,07,46,296,11,08,54,205,20,7*76
+63.355588 [INFO ] GNSS DIAG NMEA $GAGSV,3,2,09,10,13,039,10,18,52,098,14,25,27,063,09,30,39,239,19,7*7E
+63.364457 [INFO ] GNSS DIAG NMEA $GAGSV,3,3,09,32,35,179,14,7*47
+63.380923 [INFO ] GNSS DIAG NMEA $GAGSV,1,1,04,11,13,066,,12,09,016,,29,04,326,,36,02,111,,0*71
+63.396365 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,31,33,134,17,33,26,238,15,35,34,069,08,1*48
+63.413053 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,05,24,87,344,,25,27,277,,26,40,093,,29,05,026,,0*7B
+63.421139 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,05,29,05,026,,0*48
+63.426421 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+63.446205 [INFO ] GNSS DIAG STATUS tow_ms=133595000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=3173192
+64.150338 [INFO ] GNSS DIAG PVT tow_ms=133596000 fix=3 satellites=17 valid=37 flags=03 year=2026 month=12 day=7 hour=13 minute=6 second=18 qualified=true pdop_centi=131 horizontal_accuracy_mm=10366
+64.212526 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,12,13,11,24,25,32,29,,,,,,1.31,0.74,1.08,1*02
+64.228467 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,10,07,02,03,25,30,32,08,,,,,1.31,0.74,1.08,3*00
+64.242569 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,31,33,,,,,,,,,,,1.31,0.74,1.08,4*0F
+64.252461 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.31,0.74,1.08,5*0C
+64.271038 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,07,11,15,096,09,12,62,069,09,13,72,069,11,24,30,131,13,1*6F
+64.286443 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,07,25,69,256,19,29,20,189,24,32,48,273,21,1*55
+64.303178 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,03,04,356,,06,19,064,,19,14,040,,28,26,299,,0*6E
+64.314548 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,28,26,299,,36,26,150,,0*6A
+64.333682 [INFO ] GNSS DIAG NMEA $GAGSV,3,1,09,02,84,088,14,03,13,166,12,07,46,296,14,08,54,205,20,7*71
+64.351754 [INFO ] GNSS DIAG NMEA $GAGSV,3,2,09,10,13,039,10,18,52,098,14,25,27,063,09,30,39,239,19,7*7E
+64.362408 [INFO ] GNSS DIAG NMEA $GAGSV,3,3,09,32,35,179,15,7*46
+64.378492 [INFO ] GNSS DIAG NMEA $GAGSV,1,1,04,11,13,066,,12,09,016,,29,04,326,,36,02,111,,0*71
+68.171046 [INFO ] PPS reacquisition qualified after 5 discarded edges and 3 clean intervals
+68.171102 [WARN ] anchor rejected: residual_us=122678 allowed_us=100100 source=GpsPps
+69.178939 [WARN ] anchor rejected: residual_us=122693 allowed_us=100100 source=GpsPps
+70.179840 [WARN ] anchor rejected: residual_us=122709 allowed_us=100100 source=GpsPps
+70.571333 [INFO ] AARDWOLF L4 health seconds=70 closed=0 gps=Calibrating pps=71 anchors=59 rejected=10 cal_samples=1 locked=false ppb=0 gate=false backlog=1921 append_us=58855 log_bytes=13941
+70.571495 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=30540 unused=2228 guard=ok
+71.171709 [WARN ] anchor rejected: residual_us=122724 allowed_us=100100 source=GpsPps
+72.182565 [WARN ] anchor rejected: residual_us=122739 allowed_us=100100 source=GpsPps
+73.178578 [WARN ] anchor rejected: residual_us=122755 allowed_us=100100 source=GpsPps
+74.174576 [WARN ] anchor rejected: residual_us=122770 allowed_us=100100 source=GpsPps
+75.178905 [WARN ] anchor rejected: residual_us=122785 allowed_us=100100 source=GpsPps
+76.178886 [WARN ] anchor rejected: residual_us=122801 allowed_us=100100 source=GpsPps
+77.170954 [WARN ] anchor rejected: residual_us=122816 allowed_us=100100 source=GpsPps
+78.178871 [WARN ] anchor rejected: residual_us=122831 allowed_us=100100 source=GpsPps
+79.179805 [WARN ] anchor rejected: residual_us=122847 allowed_us=100100 source=GpsPps
+80.171731 [WARN ] anchor rejected: residual_us=122862 allowed_us=100100 source=GpsPps
+80.582794 [INFO ] AARDWOLF L4 health seconds=80 closed=0 gps=Calibrating pps=81 anchors=59 rejected=20 cal_samples=1 locked=false ppb=0 gate=false backlog=1921 append_us=58855 log_bytes=15816
+80.582955 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=30540 unused=2228 guard=ok
+81.179576 [WARN ] anchor rejected: residual_us=122877 allowed_us=100100 source=GpsPps
+82.181078 [WARN ] anchor rejected: residual_us=122893 allowed_us=100100 source=GpsPps
+83.172961 [WARN ] anchor rejected: residual_us=122908 allowed_us=100100 source=GpsPps
+84.182123 [WARN ] anchor rejected: residual_us=122923 allowed_us=100100 source=GpsPps
+85.178727 [WARN ] anchor rejected: residual_us=122939 allowed_us=100100 source=GpsPps
+86.171810 [WARN ] anchor rejected: residual_us=122954 allowed_us=100100 source=GpsPps
+87.174496 [WARN ] anchor rejected: residual_us=122969 allowed_us=100100 source=GpsPps
+88.142898 [WARN ] anchor rejected: residual_us=122985 allowed_us=100100 source=GpsPps
+89.170959 [WARN ] anchor rejected: residual_us=123000 allowed_us=100100 source=GpsPps
+90.174816 [WARN ] anchor rejected: residual_us=123015 allowed_us=100100 source=GpsPps
+90.583446 [INFO ] AARDWOLF L4 health seconds=90 closed=0 gps=Calibrating pps=91 anchors=59 rejected=30 cal_samples=1 locked=false ppb=0 gate=false backlog=1921 append_us=58855 log_bytes=17705
+90.583608 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=30540 unused=2228 guard=ok
+91.174952 [WARN ] UTC status changed: Synchronized -> Degraded, uncertainty_us=1010
+91.175768 [WARN ] anchor rejected: residual_us=123031 allowed_us=100100 source=GpsPps
+92.170911 [WARN ] anchor rejected: residual_us=123046 allowed_us=100100 source=GpsPps
+93.163431 [INFO ] GNSS DIAG PVT tow_ms=133625000 fix=3 satellites=13 valid=37 flags=03 year=2026 month=12 day=7 hour=13 minute=6 second=47 qualified=true pdop_centi=158 horizontal_accuracy_mm=10736
+93.181369 [WARN ] anchor rejected: residual_us=123061 allowed_us=100100 source=GpsPps
+93.223783 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,12,11,25,32,29,,,,,,,,1.58,0.83,1.35,1*0F
+93.238414 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,10,07,03,30,32,08,,,,,,,1.58,0.83,1.35,3*0C
+93.250949 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,31,33,,,,,,,,,,,1.58,0.83,1.35,4*06
+93.262440 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.58,0.83,1.35,5*05
+93.282441 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,07,11,15,096,09,12,62,069,15,13,72,069,08,24,30,131,09,1*61
+93.298454 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,07,25,70,256,19,29,21,189,20,32,48,272,21,1*59
+93.314474 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,03,04,356,,06,19,064,,19,13,039,,28,26,299,,0*67
+93.324462 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,28,26,299,,36,26,150,,0*6A
+93.343168 [INFO ] GNSS DIAG NMEA $GAGSV,3,1,09,02,84,088,07,03,13,166,08,07,46,296,14,08,54,205,22,7*7A
+93.362568 [INFO ] GNSS DIAG NMEA $GAGSV,3,2,09,10,13,039,08,18,52,098,17,25,27,063,09,30,39,239,20,7*7E
+93.370583 [INFO ] GNSS DIAG NMEA $GAGSV,3,3,09,32,35,179,11,7*42
+93.387311 [INFO ] GNSS DIAG NMEA $GAGSV,1,1,04,11,13,066,,12,09,016,,29,04,326,,36,02,111,,0*71
+93.402721 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,31,33,134,12,33,26,238,16,35,34,069,08,1*4E
+93.419441 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,05,24,87,344,,25,27,277,,26,40,093,,29,05,026,,0*7B
+93.427529 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,05,29,05,026,,0*48
+93.434462 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+94.154481 [INFO ] GNSS DIAG PVT tow_ms=133626000 fix=3 satellites=14 valid=37 flags=03 year=2026 month=12 day=7 hour=13 minute=6 second=48 qualified=true pdop_centi=155 horizontal_accuracy_mm=10811
+94.172865 [WARN ] anchor rejected: residual_us=123077 allowed_us=100100 source=GpsPps
+94.215377 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,12,11,24,25,32,29,,,,,,,1.55,0.79,1.34,1*00
+94.230005 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,10,07,03,30,32,08,,,,,,,1.55,0.79,1.34,3*05
+94.242539 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,31,33,,,,,,,,,,,1.55,0.79,1.34,4*0F
+94.254032 [INFO ] GNSS DIAG NMEA $GNGSA,A,3,,,,,,,,,,,,,1.55,0.79,1.34,5*0C
+94.274518 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,07,11,15,096,08,12,62,069,16,13,72,069,09,24,30,131,12,1*68
+94.290452 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,07,25,70,256,19,29,21,189,21,32,48,272,21,1*58
+94.306468 [INFO ] GNSS DIAG NMEA $GPGSV,2,1,06,03,04,356,,06,19,064,,19,13,039,,28,26,299,,0*67
+94.315940 [INFO ] GNSS DIAG NMEA $GPGSV,2,2,06,28,26,299,,36,26,150,,0*6A
+94.334761 [INFO ] GNSS DIAG NMEA $GAGSV,3,1,09,02,83,085,08,03,13,166,10,07,46,296,11,08,54,205,21,7*70
+94.354513 [INFO ] GNSS DIAG NMEA $GAGSV,3,2,09,10,13,039,08,18,52,098,17,25,27,063,09,30,39,239,20,7*7E
+94.362504 [INFO ] GNSS DIAG NMEA $GAGSV,3,3,09,32,35,179,12,7*41
+94.378904 [INFO ] GNSS DIAG NMEA $GAGSV,1,1,04,11,13,066,,12,09,016,,29,04,326,,36,02,111,,0*71
+94.394423 [INFO ] GNSS DIAG NMEA $GBGSV,1,1,03,31,33,134,14,33,26,238,17,35,34,069,08,1*49
+94.411034 [INFO ] GNSS DIAG NMEA $GBGSV,2,1,05,24,87,344,,25,27,277,,26,40,093,,29,05,026,,0*7B
+94.419120 [INFO ] GNSS DIAG NMEA $GBGSV,2,2,05,29,05,026,,0*48
+94.426410 [INFO ] GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+94.444337 [INFO ] GNSS DIAG STATUS tow_ms=133626000 fix=3 flags=df fix_stat=00 flags2=08 ttff_ms=3199 uptime_ms=3204192
+95.175857 [WARN ] anchor rejected: residual_us=123092 allowed_us=100100 source=GpsPps
+96.181581 [WARN ] anchor rejected: residual_us=123107 allowed_us=100100 source=GpsPps
+97.175816 [WARN ] anchor rejected: residual_us=123123 allowed_us=100100 source=GpsPps
+98.172808 [WARN ] anchor rejected: residual_us=123138 allowed_us=100100 source=GpsPps
+99.178927 [WARN ] anchor rejected: residual_us=123153 allowed_us=100100 source=GpsPps
+100.179007 [WARN ] anchor rejected: residual_us=123169 allowed_us=100100 source=GpsPps
+100.579005 [INFO ] AARDWOLF L4 health seconds=100 closed=0 gps=Calibrating pps=101 anchors=59 rejected=40 cal_samples=1 locked=false ppb=0 gate=false backlog=1921 append_us=58855 log_bytes=19596
+100.579166 [INFO ] L4 stack phase=running headroom=32768 high_water_upper_bound=30540 unused=2228 guard=ok
+101.170887 [WARN ] anchor rejected: residual_us=123184 allowed_us=100100 source=GpsPps
+102.182066 [WARN ] anchor rejected: residual_us=123199 allowed_us=100100 source=GpsPps
+103.173574 [WARN ] anchor rejected: residual_us=123215 allowed_us=100100 source=GpsPps
+104.172901 [WARN ] anchor rejected: residual_us=123230 allowed_us=100100 source=GpsPps
+105.181171 [WARN ] anchor rejected: residual_us=123245 allowed_us=100100 source=GpsPps
+106.172589 [WARN ] anchor rejected: residual_us=123261 allowed_us=100100 source=GpsPps
+106.222776 [INFO ] AARDWOLF L4 closed index=1 frames=1920000 flac_bytes=1736855 crcl_bytes=0 flac_hash=4bce6c44 crcl_hash=00000000
+106.225994 [INFO ] L4 BLUE led_on=false audio_open=false
+106.238353 [ERROR] AARDWOLF L4 recorder Storage(Storage(Backend(Filesystem(Io(Inner(StackGuard))))))
+106.238393 [ERROR] AARDWOLF L4 FAULT code=2 reason=Storage latched_until_reset=true
+107.178681 [WARN ] anchor rejected: residual_us=123276 allowed_us=100100 source=GpsPps
+108.202568 [WARN ] anchor rejected: residual_us=123291 allowed_us=100100 source=GpsPps
+109.184612 [WARN ] anchor rejected: residual_us=123307 allowed_us=100100 source=GpsPps
+110.189640 [WARN ] anchor rejected: residual_us=123322 allowed_us=100100 source=GpsPps

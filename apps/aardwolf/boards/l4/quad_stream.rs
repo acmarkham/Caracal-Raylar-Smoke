@@ -159,6 +159,9 @@ impl RecordingStorage for Recording {
             .begin_new_audio_with_suffix_at(layout, utc, suffix)
             .await
             .map_err(RecordError::Storage)?;
+        // Observe the high-water mark after the deepest rollover operation.
+        // Keep the guard enabled so later target runs expose remaining margin.
+        crate::stack_probe::check("audio_open");
         if lane == 0 {
             self.opened += 1;
             let index = self.index();

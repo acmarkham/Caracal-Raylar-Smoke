@@ -98,6 +98,7 @@ pub struct AudioRecorder<
     expected_position: Option<u64>,
     expected_timestamp: Option<u64>,
     timestamp_hz: u32,
+    fill_gaps_with_silence: bool,
 }
 
 impl<
@@ -333,7 +334,25 @@ where
             expected_position: None,
             expected_timestamp: None,
             timestamp_hz: format.timestamp_hz,
+            fill_gaps_with_silence: false,
         })
+    }
+
+    /// Replace measured forward FLAC sample gaps with silence. Configure before starting.
+    /// Unknown gaps and backward timeline changes remain fatal.
+    pub fn set_silence_on_overrun(
+        &mut self,
+        enabled: bool,
+    ) -> Result<(), AudioRecorderError<S::Error>> {
+        if self.started {
+            return Err(AudioRecorderError::InvalidConfig);
+        }
+        self.fill_gaps_with_silence = enabled;
+        Ok(())
+    }
+
+    pub fn next_source_frame(&self) -> Option<u64> {
+        self.expected_position
     }
 
     pub async fn start(&mut self) -> Result<(), AudioRecorderError<S::Error>> {

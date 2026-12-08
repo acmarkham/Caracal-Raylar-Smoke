@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "package": "aardwolf",
+  "source_git": "d4c49457d31416a23d8185faf7ec56566ae24992",
+  "source_dirty": true,
+  "built_utc": "2026-12-03T19:46:14.400557+00:00",
+  "profile": "release",
+  "images": [
+    {
+      "board": "u5",
+      "target": "thumbv8m.main-none-eabihf",
+      "chip": "STM32U595VJ",
+      "board_revision": "RaylarV1p0",
+      "features": [
+        "bench-u5-matrix",
+        "board-u5"
+      ],
+      "local_time": true,
+      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261203T194614188169Z-q6tgql0j\\aardwolf-u5.elf",
+      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261203T194614188169Z-q6tgql0j\\aardwolf-u5.bin",
+      "elf_sha256": "05703675f39b172b0f8af40735a2cf4e03a9f30e842ac25412ceb5b64a13f5a1",
+      "bin_sha256": "132b1102b1c5853c05f9eb0fbe44aea9051571eabd748f8937ec03ad432da867"
+    }
+  ]
+}

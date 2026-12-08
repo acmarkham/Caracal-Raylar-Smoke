@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "package": "aardwolf",
+  "source_git": "bf371e2cc54e78ac3537252132fdae5579a5616c",
+  "source_dirty": true,
+  "built_utc": "2026-12-04T10:01:04.558524+00:00",
+  "profile": "release",
+  "images": [
+    {
+      "board": "l4",
+      "target": "thumbv7em-none-eabihf",
+      "chip": "STM32L476RGTx",
+      "board_revision": "CaracalEvo",
+      "features": [
+        "bench-l4-32k",
+        "bench-l4-minute",
+        "bench-l4-profile",
+        "bench-l4-sd2k",
+        "board-l4"
+      ],
+      "local_time": true,
+      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261204T100104312506Z-94cb00mc\\aardwolf-l4.elf",
+      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261204T100104312506Z-94cb00mc\\aardwolf-l4.bin",
+      "elf_sha256": "a721704b5be2eae279a123715a87fdad6ddca40158674378d822c24eb932e193",
+      "bin_sha256": "3de8adfff8f2c2d45fad93df786236755a53d2d4bc95e3787a464779bdb99861"
+    }
+  ]
+}

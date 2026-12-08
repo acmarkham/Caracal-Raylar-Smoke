@@ -331,8 +331,8 @@ async fn run(spawner: Spawner) -> ! {
     );
     aardwolf::safe_removal::REMOVAL.audio_started();
     let (_, syslog) = Phase(embassy_futures::join::join(
-        recording_session(&mut recorder),
-        logging_session(logging),
+        Phase(recording_session(&mut recorder)),
+        Phase(logging_session(logging)),
     ))
     .await;
     audio::DONE.wait().await;
@@ -564,9 +564,9 @@ async fn recording_session(recorder: &mut Recorder) {
                 streams::log(format_args!("audio disabled by RPC; recording closed"));
                 break;
             }
-            match recorder
-                .record_next_with_source_timeout(Duration::from_secs(3))
-                .await
+            // Keep rollover's filesystem/codec temporaries out of the outer
+            // executor/join poll frame, which remains live during every SD call.
+            match Phase(recorder.record_next_with_source_timeout(Duration::from_secs(3))).await
             {
                 Ok(progress) => {
                     #[cfg(feature = "mono")]
