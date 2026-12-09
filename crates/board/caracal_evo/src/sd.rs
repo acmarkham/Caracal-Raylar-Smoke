@@ -99,10 +99,23 @@ impl StorageBlockDevice<512> for L4Sd<'_, '_> {
         Self::check_buffer(data.as_ptr() as usize, core::mem::size_of_val(data))?;
         let blocks =
             unsafe { core::slice::from_raw_parts(data.as_ptr().cast::<DataBlock>(), data.len()) };
-        self.card
-            .write_blocks(lba, blocks)
-            .await
-            .map_err(Error::Sd)?;
+        // A one-sector write uses CMD24 and waits for the block CRC response.
+        // CMD25 followed by CMD12 can leave some cards stuck in PRG when the
+        // transfer contains only one sector.
+        let result = if let [block] = blocks {
+            self.card.write_block(lba, block).await
+        } else {
+            self.card.write_blocks(lba, blocks).await
+        };
+        if let Err(error) = result {
+            defmt::error!(
+                "L4 SD write failed lba={} blocks={} error={}",
+                lba,
+                blocks.len(),
+                error
+            );
+            return Err(Error::Sd(error));
+        }
         WRITES.fetch_add(1, Ordering::Relaxed);
         WRITE_BLOCKS.fetch_add(data.len() as u32, Ordering::Relaxed);
         MAX_WRITE_BLOCKS.fetch_max(data.len() as u32, Ordering::Relaxed);
