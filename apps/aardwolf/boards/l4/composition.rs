@@ -217,7 +217,7 @@ async fn run(spawner: Spawner) -> ! {
         spawner.spawn(local_time::task().unwrap());
     }
     let mut sd_config = SdConfig::default();
-    sd_config.data_transfer_timeout = 24_000_000;
+    sd_config.data_transfer_timeout = setup::SD_CLOCK_HZ;
     let sdmmc = SDMMC.init(Sdmmc::new_4bit(
         p.SDMMC1,
         p.DMA2_CH5,
@@ -285,7 +285,12 @@ async fn run(spawner: Spawner) -> ! {
     streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),sample_rate,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
     defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", sample_rate, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, hardware.fosr, caracal_evo::pcm::IOSR, hardware.right_shift);
     defmt::info!("L4 SD BUFFER bytes_per_stream={} streams={} total_buffer_bytes={} source_capacity_scalars={}", streams::WRITE_BUFFER_BYTES, STREAM_COUNT, streams::WRITE_BUFFER_BYTES * STREAM_COUNT, AUDIO_CAPACITY);
-    if Phase(logging.drain()).await.is_err() || Phase(logging.flush()).await.is_err() {
+    if let Err(error) = Phase(logging.drain()).await {
+        defmt::error!("L4 startup syslog drain failed: {}", error);
+        fault::park(fault::Fault::Storage).await;
+    }
+    if let Err(error) = Phase(logging.flush()).await {
+        defmt::error!("L4 startup syslog flush failed: {}", error);
         fault::park(fault::Fault::Storage).await;
     }
     #[cfg(feature = "wav")]
@@ -716,11 +721,23 @@ async fn logging_session(
             }
             next_heartbeat += Duration::from_secs(1);
         }
-        if logging.drain().await.is_err() {
+        if let Err(error) = logging.drain().await {
+            defmt::error!(
+                "L4 syslog drain failed heartbeat={} accepted_bytes={} error={}",
+                heartbeat,
+                logging.stats().bytes_written,
+                error
+            );
             fault::park(fault::Fault::Storage).await;
         }
         if now >= next_flush {
-            if logging.checkpoint().await.is_err() {
+            if let Err(error) = logging.checkpoint().await {
+                defmt::error!(
+                    "L4 syslog checkpoint failed heartbeat={} accepted_bytes={} error={}",
+                    heartbeat,
+                    logging.stats().bytes_written,
+                    error
+                );
                 fault::park(fault::Fault::Storage).await;
             }
             crate::incidents::checkpointed();
@@ -728,12 +745,18 @@ async fn logging_session(
         }
         if streams::STOP_LOG.load(Relaxed)
             || (aardwolf::safe_removal::REMOVAL.requested()
-                && aardwolf::safe_removal::REMOVAL.audio_is_closed()) {
+                && aardwolf::safe_removal::REMOVAL.audio_is_closed())
+        {
             break;
         }
         Timer::after_millis(20).await;
     }
-    if logging.drain().await.is_err() || logging.flush().await.is_err() {
+    if let Err(error) = logging.drain().await {
+        defmt::error!("L4 final syslog drain failed: {}", error);
+        fault::park(fault::Fault::Storage).await;
+    }
+    if let Err(error) = logging.flush().await {
+        defmt::error!("L4 final syslog flush failed: {}", error);
         fault::park(fault::Fault::Storage).await;
     }
     let stats = logging.stats();
@@ -752,15 +775,19 @@ async fn logging_session(
             && stats.queue_depth == 0
     );
     let syslog = logging.into_sink();
-    if streams::STORAGE
-        .lock()
-        .await
-        .as_mut()
-        .unwrap()
-        .finish(syslog.stream)
-        .await
-        .is_err()
+    if let Err(error) = sd::observe(
+        "syslog.finish",
+        true,
+        streams::STORAGE
+            .lock()
+            .await
+            .as_mut()
+            .unwrap()
+            .finish(syslog.stream),
+    )
+    .await
     {
+        defmt::error!("L4 syslog finish failed: {}", error);
         fault::park(fault::Fault::Storage).await;
     }
     streams::LOG_OPEN.store(false, Relaxed);

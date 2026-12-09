@@ -189,6 +189,114 @@ before a one-hour rotation, checking final FLAC rates/sample counts and CRCL
 companions. Hardware transition timing and long-duration SD/DMA behavior still
 require board testing.
 
+## L4 SD fault diagnostics
+
+Build an L4 image with filesystem operation summaries, SDMMC/DMA error
+snapshots, and a one-second progress report for pending block transfers:
+
+```powershell
+rtk proxy python scripts/build_aardwolf.py --board l4 --l4-features sd-diagnostics --offline
+```
+
+Use `--l4-features sd-trace` instead to include every block transfer's start/end
+and every syslog append. Both levels use INFO messages, so the repository's
+`DEFMT_LOG=info` setting includes them. Without these features, full error
+chains and rejected buffer/range/write checks are still reported, while
+register sampling, timers, and successful-operation traces are omitted.
+
+Program the exact `aardwolf-l4.elf` in the directory printed by the builder
+(also recorded in `target/aardwolf/firmware/latest.json`):
+
+```powershell
+rtk proxy probe-rs run --chip STM32L476RGTx --probe 0483:3748 --speed 100 --verify --preverify --non-interactive --no-catch-reset --no-catch-hardfault --target-output-file l4-sd-trace-defmt.txt <build-directory>/aardwolf-l4.elf
+```
+
+`L4 FS` identifies initialization, mounting, syslog inspection/open, append,
+flush, checkpoint, and close. Errors retain the complete service/exFAT/device
+chain. Accepted syslog bytes include data still buffered in RAM; they are not
+proof that a checkpoint succeeded. The first periodic checkpoint is ten
+seconds after the logging session starts.
+
+`L4 SDIO` identifies the physical card LBA (including partition offset),
+transfer sequence, primary command (CMD17 single-sector reads, CMD18 multi-sector reads, CMD24 single-sector writes,
+CMD25 multiple-sector writes), buffer address, elapsed time, and IRQ counts.
+`L4 SD REGS` and `L4 SD DATA` report live controller registers and SD/DMA flags
+ORed across that transfer's interrupts before Embassy can clear them.
+`respcmd` identifies the latest response, which can be CMD12 or CMD13 after
+the primary data command. R1 state 4 is Transfer, 7 is Programming;
+`ready=false` with CMD13 and `SoftwareTimeout` points to the card-ready wait.
+CRC/timeouts/underruns with an error chain containing `Filesystem(Io(...Sd(...)))`
+locate the failure below exFAT. A filesystem error such as `InvalidAllocation`
+without an SDIO error points to filesystem bookkeeping or on-card metadata.
+
+Snapshots read registers without clearing flags, reading the data FIFO,
+issuing extra card commands, retrying writes, or changing timeouts. Pending
+reports require the HAL to yield; a synchronous CMD13 polling loop can only
+be reported after it returns. Trace traffic changes timing and RTT can drop
+messages, so use `sd-diagnostics` for a quieter comparison after the first
+capture. Diagnostic output goes to RTT, independent of syslog.
+
+For the controlled CMD24 write test, build with
+`--l4-features sd-trace,sd-single-block-writes`. Each multi-sector write
+is split into sequential single-sector CMD24 transfers; the trace and counters
+report each sector separately. The boot log identifies this test mode.
+Omit sd-single-block-writes to restore multi-sector CMD25 writes.
+
+For explicit post-write CMD13 polling, add `sd-explicit-cmd13` to the
+L4 features, retaining `sd-trace,sd-single-block-writes` for this comparison.
+The HAL already polls CMD13 internally for READY_FOR_DATA; this experiment
+leaves that loop unchanged and adds a separate CMD13 loop after it returns.
+Each added response logs raw R1, state, ready, error bits, and elapsed time
+from the IRQ-observed DATAEND and from HAL return. DATAEND/DBCKEND times are
+captured before IRQ flags are cleared; missing observations print None.
+The HAL_RETURN record captures its final response before RTT formatting.
+These captured records are printed after issuing the first extra CMD13,
+so their output order is distinct from their recorded timestamps.
+Every explicit CMD13 is logged; intermediate internal HAL polls are not.
+The first extra poll has no deliberate delay. Busy responses are followed
+by a 1 ms wait, with a 1 s polling budget and a 10 ms command watchdog.
+Only state 4 with ready=true and no R1 error admits the next I/O operation.
+CRC/command/status errors stop the operation. Read/write clocks, hardware
+data timeout, and data-transfer commands retain the preceding test settings.
+
+For the 12 MHz SD-clock comparison, add `sd-clock-12mhz` while retaining
+the CMD24/CMD13 test features. The selected rate also sets DTIMER to
+12,000,000 cycles, preserving the 1 s hardware data timeout. The boot log
+identifies the requested bus rate; with the 48 MHz L4 SDMMC kernel,
+CLKCR should read 0x902 (four-bit mode, divider 2). Omit this feature
+to restore 24 MHz and the 24,000,000-cycle timeout.
+
+For the 4 MHz comparison, select `sd-clock-4mhz` instead of
+`sd-clock-12mhz`, retaining the CMD24/CMD13 test features. DTIMER is
+4,000,000 cycles for the same 1 s data timeout. The expected four-bit
+CLKCR is 0x90a (48 MHz kernel, divider 10); boot reports bus_hz=4000000.
+The two SD clock test features are mutually exclusive.
+
+During the investigation, `sd-diagnostics` also enables read-timeout
+recovery diagnostics at every SD clock rate. After the HAL receive cleanup,
+a fresh CMD13 response is logged with `phase=after_read_timeout`, raw R1,
+CURRENT_STATE, state name, ready, and error bits. This response is distinct
+from the original CMD17 response. The last command left by HAL cleanup is
+reported too, since the HAL can itself issue CMD12 during error cleanup.
+DATA/RCV states trigger one CMD12, followed by fresh CMD13 polls until
+TRAN/ready. PRG or TRAN/not-ready is polled without an initial CMD12.
+Recovery is bounded to 1 s, with 10 ms command watchdogs. After confirming
+the host receive/DMA paths are disabled, up to 32 stale RX FIFO words are
+drained. Each sector of the original read is retried once with CMD17,
+starting at the original LBA and using the original buffer. A successful
+retry resumes the filesystem operation; recovery/retry failure preserves
+the original timeout for the fault handler. A retry timeout receives its
+own fresh-status/cleanup diagnostic, with no second read retry. No writes
+are replayed, and the existing clock and data timeout settings are retained.
+
+If the first post-timeout CMD13 reports any R1 error bits, issue one more
+CMD13 immediately, logging `phase=after_error_response` and both raw
+responses in an `error_recheck` record. The comparison explicitly reports
+whether generic ERROR (R1 bit 19) cleared. The second response controls
+recovery and the existing single read retry; persistent errors still
+preserve the original timeout. Status rechecks are bounded to one per
+recovery sequence and do not add another read retry.
+
 ## Safe SD removal
 
 On U5, briefly press and release USER after startup. The scheduler stops issuing

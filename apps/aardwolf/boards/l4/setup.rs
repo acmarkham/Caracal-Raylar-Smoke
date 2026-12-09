@@ -18,6 +18,17 @@ pub struct Setup {
     pub schedule: Option<raylar_scheduler_service::ScheduleView<'static>>,
 }
 type Fs = FileSystem<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1>;
+#[cfg(all(feature = "sd-clock-12mhz", feature = "sd-clock-4mhz"))]
+compile_error!("Select only one L4 SD clock test: sd-clock-12mhz or sd-clock-4mhz");
+// The L4's 48 MHz SDMMC kernel divides exactly to each selected bus rate.
+// Also use this rate as the data timeout count to preserve one second.
+pub const SD_CLOCK_HZ: u32 = if cfg!(feature = "sd-clock-4mhz") {
+    4_000_000
+} else if cfg!(feature = "sd-clock-12mhz") {
+    12_000_000
+} else {
+    24_000_000
+};
 pub async fn storage(
     sdmmc: &'static mut Sdmmc<'static>,
     mut journal: raylar_config_service::persistence::Journal<
@@ -25,15 +36,35 @@ pub async fn storage(
     >,
     configuration_bytes: &mut [u8],
 ) -> Setup {
+    #[cfg(feature = "sd-clock-4mhz")]
+    defmt::info!(
+        "L4 SD controlled_test=clock_4mhz bus_hz={} data_timeout_cycles={} data_timeout_ms=1000",
+        SD_CLOCK_HZ,
+        SD_CLOCK_HZ
+    );
+    #[cfg(feature = "sd-clock-12mhz")]
+    defmt::info!(
+        "L4 SD controlled_test=clock_12mhz bus_hz={} data_timeout_cycles={} data_timeout_ms=1000",
+        SD_CLOCK_HZ,
+        SD_CLOCK_HZ
+    );
     let mut command = CmdBlock::new();
-    let card = StorageDevice::new_sd_card(sdmmc, &mut command, Hertz(24_000_000))
-        .await
-        .unwrap();
+    let card = sd::observe(
+        "card.initialize",
+        true,
+        StorageDevice::new_sd_card(sdmmc, &mut command, Hertz(SD_CLOCK_HZ)),
+    )
+    .await
+    .unwrap();
     let serial = card.card().cid.serial();
     let mut raw = sd::L4Sd::new(card);
-    let volume = detect_exfat_volume(&mut raw).await.unwrap();
+    let volume = sd::observe("volume.detect", true, detect_exfat_volume(&mut raw))
+        .await
+        .unwrap();
     let mut fs: FileSystem<_, 512, 1> = FileSystem::new(PartitionedBlockDevice::new(raw, volume));
-    Phase(fs.mount()).await.unwrap();
+    Phase(sd::observe("configuration.mount", true, fs.mount()))
+        .await
+        .unwrap();
     crate::stack_probe::check("configuration_mount");
     // Drop the SD reader's polling frame before synchronous JSON/RPC processing.
     // Combining them nests filesystem scratch beneath the configuration parser
@@ -43,7 +74,9 @@ pub async fn storage(
     let selected = super::configuration::apply(input, &mut journal);
     let schedule = super::configuration::finalize(journal, selected);
     crate::stack_probe::check("configuration_loaded");
-    let (_, free, cluster) = Phase(fs.space_info()).await.unwrap();
+    let (_, free, cluster) = Phase(sd::observe("filesystem.space_info", true, fs.space_info()))
+        .await
+        .unwrap();
     defmt::assert!(
         aardwolf::policy::can_start_audio_bytes(
             free,
@@ -75,8 +108,20 @@ pub async fn storage(
     if needs_separator {
         let mut guard = streams::STORAGE.lock().await;
         let service = guard.as_mut().unwrap();
-        Phase(service.write(log_stream, b"\n")).await.unwrap();
-        Phase(service.flush(log_stream)).await.unwrap();
+        Phase(sd::observe(
+            "syslog.separator.write",
+            true,
+            service.write(log_stream, b"\n"),
+        ))
+        .await
+        .unwrap();
+        Phase(sd::observe(
+            "syslog.separator.flush",
+            true,
+            service.flush(log_stream),
+        ))
+        .await
+        .unwrap();
         old_log_length += 1;
         defmt::info!("AARDWOLF L4 syslog appended separator after interrupted line");
     }
@@ -134,11 +179,17 @@ async fn read_configuration<'a>(
 // File seek/read futures must not enlarge every setup poll, including the
 // unrelated later StorageService::begin_stream call. Keep this frame separate.
 async fn inspect_syslog(fs: &mut Fs) -> (u64, bool) {
-    if Phase(fs.exists("/syslog.txt")).await.unwrap() {
-        let mut file = fs
-            .open("/syslog.txt", OpenOptions::new().read(true))
-            .await
-            .unwrap();
+    if Phase(sd::observe("syslog.exists", true, fs.exists("/syslog.txt")))
+        .await
+        .unwrap()
+    {
+        let mut file = sd::observe(
+            "syslog.inspect.open",
+            true,
+            fs.open("/syslog.txt", OpenOptions::new().read(true)),
+        )
+        .await
+        .unwrap();
         let length = file.metadata().len();
         #[cfg(feature = "inspect-syslog")]
         {
@@ -156,10 +207,19 @@ async fn inspect_syslog(fs: &mut Fs) -> (u64, bool) {
         }
         let mut tail = [b'\n'];
         if length > 0 {
-            file.seek(fs, length - 1).await.unwrap();
-            defmt::assert!(file.read(fs, &mut tail).await.unwrap() == Some(1));
+            sd::observe("syslog.inspect.seek_tail", true, file.seek(fs, length - 1))
+                .await
+                .unwrap();
+            defmt::assert!(
+                sd::observe("syslog.inspect.read_tail", true, file.read(fs, &mut tail))
+                    .await
+                    .unwrap()
+                    == Some(1)
+            );
         }
-        file.close(fs).await.unwrap();
+        sd::observe("syslog.inspect.close", true, file.close(fs))
+            .await
+            .unwrap();
         (length, tail[0] != b'\n')
     } else {
         (0, false)
@@ -174,24 +234,27 @@ fn install_service(device: PartitionedBlockDevice<sd::L4Sd<'static, 'static>>) {
     *streams::STORAGE.try_lock().unwrap() = Some(make_service(device));
 }
 async fn mount_global() {
-    streams::STORAGE
-        .lock()
-        .await
-        .as_mut()
-        .unwrap()
-        .mount()
-        .await
-        .unwrap();
+    sd::observe(
+        "storage.mount",
+        true,
+        streams::STORAGE.lock().await.as_mut().unwrap().mount(),
+    )
+    .await
+    .unwrap();
 }
 async fn open_log() -> StreamHandle {
-    streams::STORAGE
-        .lock()
-        .await
-        .as_mut()
-        .unwrap()
-        .begin_stream(StreamKind::Log, StorageLayout::Flat)
-        .await
-        .unwrap()
+    sd::observe(
+        "syslog.open_append_or_create",
+        true,
+        streams::STORAGE
+            .lock()
+            .await
+            .as_mut()
+            .unwrap()
+            .begin_stream(StreamKind::Log, StorageLayout::Flat),
+    )
+    .await
+    .unwrap()
 }
 pub async fn unmount() -> PartitionedBlockDevice<sd::L4Sd<'static, 'static>> {
     streams::STORAGE

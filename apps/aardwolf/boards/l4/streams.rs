@@ -101,14 +101,18 @@ impl LogSink for Syslog {
         {
             return Err(LogError::Storage(StorageServiceError::OutOfSpace));
         }
-        STORAGE
-            .lock()
-            .await
-            .as_mut()
-            .unwrap()
-            .write(self.stream, bytes)
-            .await
-            .map_err(LogError::Storage)?;
+        sd::observe(
+            "syslog.append",
+            cfg!(feature = "sd-trace"),
+            STORAGE
+                .lock()
+                .await
+                .as_mut()
+                .unwrap()
+                .write(self.stream, bytes),
+        )
+        .await
+        .map_err(LogError::Storage)?;
         self.hash = hash_bytes(self.hash, bytes);
         self.bytes += bytes.len() as u64;
         Ok(())
@@ -117,27 +121,37 @@ impl LogSink for Syslog {
         if crate::fault::storage_failed() {
             return Err(LogError::FaultLatched);
         }
-        STORAGE
-            .lock()
-            .await
-            .as_mut()
-            .unwrap()
-            .flush(self.stream)
-            .await
-            .map_err(LogError::Storage)
+        sd::observe(
+            "syslog.flush",
+            true,
+            STORAGE.lock().await.as_mut().unwrap().flush(self.stream),
+        )
+        .await
+        .map_err(LogError::Storage)
     }
     async fn checkpoint(&mut self) -> Result<(), LogError> {
         if crate::fault::storage_failed() {
             return Err(LogError::FaultLatched);
         }
-        STORAGE
-            .lock()
-            .await
-            .as_mut()
-            .unwrap()
-            .checkpoint(self.stream)
-            .await
-            .map_err(LogError::Storage)?;
+        #[cfg(feature = "sd-diagnostics")]
+        defmt::info!(
+            "L4 FS syslog checkpoint old_length={} accepted_bytes={} logical_length={}",
+            self.old_length,
+            self.bytes,
+            self.old_length.saturating_add(self.bytes)
+        );
+        sd::observe(
+            "syslog.checkpoint",
+            true,
+            STORAGE
+                .lock()
+                .await
+                .as_mut()
+                .unwrap()
+                .checkpoint(self.stream),
+        )
+        .await
+        .map_err(LogError::Storage)?;
         if AUDIO_OPEN.load(Relaxed) {
             LOG_CHECKPOINTS_DURING_AUDIO.fetch_add(1, Relaxed);
         }

@@ -32,7 +32,16 @@ profile-l4 = ["raylar-drivers/ublox-m10", "raylar-drivers/pps-chained-capture"]
 core-smps = []
 radio = []
 radio-diagnostics = ["raylar-radio-service/diagnostics"]
-sd-diagnostics = ["raylar-drivers/storage-diagnostics"]
+sd-diagnostics = ["raylar-drivers/storage-diagnostics", "caracal-evo?/sd-diagnostics"]
+# L4: include every block transfer and syslog append in the RTT capture.
+sd-trace = ["sd-diagnostics", "caracal-evo?/sd-trace"]
+# L4 controlled test: replace each multi-sector write with CMD24 per sector.
+sd-single-block-writes = ["caracal-evo?/sd-single-block-writes"]
+# L4 controlled test: trace and poll CMD13 after the HAL write returns.
+sd-explicit-cmd13 = ["sd-diagnostics", "caracal-evo?/sd-explicit-cmd13"]
+# L4 controlled test: halve the SD clock while preserving a 1 s data timeout.
+sd-clock-12mhz = []
+sd-clock-4mhz = []
 hexaphonic = []
 cheap-crcl = ["hexaphonic"]
 strict-audio = []

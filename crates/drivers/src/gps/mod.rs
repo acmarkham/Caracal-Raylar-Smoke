@@ -975,6 +975,7 @@ where
     let mut observed_search_timeouts = 0;
     let mut last_warning = Instant::now();
     let mut reported_errors = 0;
+    let mut settling_until = None;
 
     loop {
         let stats = resources.stats();
@@ -988,6 +989,25 @@ where
             + u64::from(stats.num_checksum_errors)
             + u64::from(stats.num_buffer_overflows)
             + u64::from(recovery.hardware_errors());
+        if let Some(deadline) = settling_until {
+            // Baud scanning and profile changes intentionally produce UART
+            // errors. Include their trailing bytes/interrupts in the baseline,
+            // rather than treating them as a fresh receiver failure.
+            errors_at_attempt = errors;
+            reported_errors = errors;
+            last_warning = now;
+            last_attempt = now;
+            last_valid = now;
+            standby_since = now;
+            standby_counters = None;
+            if now >= deadline {
+                settling_until = None;
+                parser = NmeaParser::new();
+                framer = NmeaFramer::new();
+                pending_time = None;
+                last_pps = None;
+            }
+        }
         if stats.num_search_timeouts != observed_search_timeouts {
             recovery.report("GNSS warning: search timed out; normal standby/retry, holdover retained");
             observed_search_timeouts = stats.num_search_timeouts;
@@ -1018,11 +1038,25 @@ where
         if !stats.operating_state.is_tracking() {
             last_valid = now;
         }
-        if recovery.enabled() && calibrated && now - last_attempt >= recovery_interval
+        if recovery.enabled() && calibrated && settling_until.is_none() && now - last_attempt >= recovery_interval
             && (retry_recovery || standby_activity || recovery.requested() || errors.saturating_sub(errors_at_attempt) >= 8
                 || now - last_valid >= recovery_interval)
         {
-            recovery.report("GNSS warning: UART/standby unhealthy; GPS_EN recovery; calibrated holdover retained");
+            if retry_recovery {
+                recovery.report("GNSS recovery trigger=previous_attempt_failed");
+            }
+            if standby_activity {
+                recovery.report("GNSS recovery trigger=standby_uart_or_pps_activity");
+            }
+            if recovery.requested() {
+                recovery.report("GNSS recovery trigger=board_request (standby activity or identity change)");
+            }
+            if errors.saturating_sub(errors_at_attempt) >= 8 {
+                recovery.report("GNSS recovery trigger=uart_error_threshold (8 new errors since settling)");
+            }
+            if now - last_valid >= recovery_interval {
+                recovery.report("GNSS recovery trigger=missing_valid_uart (30 seconds while tracking)");
+            }
             // Never correlate a pre-reset sentence with a post-reset PPS.
             parser = NmeaParser::new();
             framer = NmeaFramer::new();
@@ -1036,7 +1070,15 @@ where
             }
             last_attempt = Instant::now();
             last_valid = last_attempt;
-            errors_at_attempt = errors;
+            let recovered_stats = resources.stats();
+            errors_at_attempt = u64::from(recovered_stats.num_uart_errors)
+                + u64::from(recovered_stats.num_checksum_errors)
+                + u64::from(recovered_stats.num_buffer_overflows)
+                + u64::from(recovery.hardware_errors());
+            reported_errors = errors_at_attempt;
+            last_warning = last_attempt;
+            valid_messages = recovery.valid_messages();
+            settling_until = Some(last_attempt + min_duration(Duration::from_secs(3), recovery_interval));
             standby_since = last_attempt;
             standby_counters = None;
         }
@@ -1062,6 +1104,11 @@ where
 
         match with_timeout(poll_interval, uart.read(&mut buf)).await {
             Ok(Ok(n)) => {
+                if settling_until.is_some() {
+                    // Drain transport bytes without admitting boot/profile
+                    // traffic as new navigation or UTC/PPS correlations.
+                    continue;
+                }
                 let timestamp = Instant::now();
                 for byte in &buf[..n] {
                     match framer.push(*byte) {

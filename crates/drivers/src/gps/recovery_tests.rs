@@ -30,6 +30,53 @@ impl GpsRecovery<SilentUart> for FailingRecovery<'_> {
     }
 }
 
+struct NoisySuccessfulRecovery<'a> {
+    attempts: &'a AtomicU32,
+    errors: &'a AtomicU32,
+}
+impl GpsRecovery<SilentUart> for NoisySuccessfulRecovery<'_> {
+    fn requested(&self) -> bool { self.attempts.load(Relaxed) == 0 }
+    fn hardware_errors(&self) -> u32 { self.errors.load(Relaxed) }
+    async fn recover(&mut self, _: &mut SilentUart) -> bool {
+        // Simulate the wrong-baud scan that previously retriggered recovery.
+        self.errors.fetch_add(128, Relaxed);
+        self.attempts.fetch_add(1, Relaxed);
+        true
+    }
+}
+
+#[test]
+fn scan_and_settling_errors_do_not_retrigger_but_new_errors_do() {
+    extern crate std;
+    let resources: &'static GpsResources = std::boxed::Box::leak(std::boxed::Box::new(GpsResources::new()));
+    let attempts = AtomicU32::new(0);
+    let errors = AtomicU32::new(0);
+    resources.stats.sender().send(GpsStats {
+        initial_calibration_complete: true,
+        operating_state: OperatingState::Standby,
+        ..Default::default()
+    });
+    embassy_futures::block_on(async {
+        let mut uart = SilentUart;
+        let serial = serial_rx_task(&mut uart, resources, Duration::from_millis(1),
+            NoisySuccessfulRecovery { attempts: &attempts, errors: &errors }, Duration::from_millis(20));
+        let test = async {
+            with_timeout(Duration::from_secs(1), async {
+                while attempts.load(Relaxed) == 0 { Timer::after_millis(1).await; }
+            }).await.expect("initial requested recovery");
+            // Profile-change error interrupts can arrive after recover returns.
+            errors.fetch_add(64, Relaxed);
+            Timer::after_millis(80).await;
+            assert_eq!(attempts.load(Relaxed), 1, "recovery's own errors must not cause a loop");
+            errors.fetch_add(8, Relaxed);
+            with_timeout(Duration::from_secs(1), async {
+                while attempts.load(Relaxed) < 2 { Timer::after_millis(1).await; }
+            }).await.expect("new errors must still trigger recovery");
+        };
+        embassy_futures::select::select(serial, test).await;
+    });
+}
+
 #[test]
 fn missing_uart_with_continuing_pps_retries_only_after_calibration() {
     extern crate std;

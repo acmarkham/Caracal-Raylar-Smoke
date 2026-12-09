@@ -7,6 +7,10 @@ license.workspace = true
 [features]
 default = []
 bench-32k = []
+sd-diagnostics = []
+sd-trace = ["sd-diagnostics"]
+sd-single-block-writes = []
+sd-explicit-cmd13 = ["sd-diagnostics"]
 firmware = ["dep:embassy-stm32", "dep:embassy-time", "dep:embassy-sync", "dep:critical-section", "dep:cortex-m", "dep:defmt", "dep:aligned", "dep:raylar-drivers"]
 
 [dependencies]
