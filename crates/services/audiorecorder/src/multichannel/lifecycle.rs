@@ -170,7 +170,10 @@ impl<S: RecordingStorage, M: MetadataSource, const C: usize, const R: usize, con
             )
             .map_err(|_| AudioRecorderError::InvalidConfig)?
         };
-        let bound = self.byte_budget(nominal + self.rate as usize)?;
+        let (reference_window, spatial_window) = self.byte_budgets(self.rate as usize * 10);
+        // Include the live reservations beyond the final written prefixes.
+        let bound = self.byte_budget(nominal + self.rate as usize)?
+            .saturating_add(reference_window).saturating_add(spatial_window);
         #[cfg(feature = "defmt")]
         defmt::info!(
             "paired audio admission frames={} worst_bytes={}",
@@ -199,6 +202,10 @@ impl<S: RecordingStorage, M: MetadataSource, const C: usize, const R: usize, con
             .await
             .map_err(AudioRecorderError::Storage)?;
         self.spatial_handle = Some(spatial);
+        self.storage.preallocate_audio(reference, reference_window).await
+            .map_err(AudioRecorderError::Storage)?;
+        self.storage.preallocate_audio(spatial, spatial_window).await
+            .map_err(AudioRecorderError::Storage)?;
         #[cfg(feature = "defmt")]
         defmt::info!("paired audio streams created");
         self.storage
@@ -221,6 +228,10 @@ impl<S: RecordingStorage, M: MetadataSource, const C: usize, const R: usize, con
         Ok(())
     }
     fn byte_budget(&self, frames: usize) -> Result<u64, AudioRecorderError<S::Error>> {
+        let (reference, side) = self.byte_budgets(frames);
+        reference.checked_add(side).ok_or(AudioRecorderError::InvalidConfig)
+    }
+    fn byte_budgets(&self, frames: usize) -> (u64, u64) {
         let block = self.config.spatial.block_frames;
         let full = frames / block;
         let tail = frames % block;
@@ -231,7 +242,7 @@ impl<S: RecordingStorage, M: MetadataSource, const C: usize, const R: usize, con
                 self.config.spatial.record_capacity_for_channels(tail, N) as u64
             }
             + 4096
-            + 548 * self.config.recorder.recording_seconds as u64
+            + 548 * (frames as u64).div_ceil(self.rate as u64)
             + 92;
         let reference = frames as u64 * 4
             + 1024
@@ -240,9 +251,7 @@ impl<S: RecordingStorage, M: MetadataSource, const C: usize, const R: usize, con
                 .as_ref()
                 .map(|f| 32 * (frames as u64).div_ceil(f.config().block_samples as u64))
                 .unwrap_or(0);
-        reference
-            .checked_add(side)
-            .ok_or(AudioRecorderError::InvalidConfig)
+        (reference, side)
     }
     pub(super) async fn finish(
         &mut self,

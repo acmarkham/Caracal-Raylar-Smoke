@@ -164,6 +164,7 @@ impl MetadataSource for FixedMetadata {
 
 #[derive(Default)]
 struct MockStorage {
+    reservations: Vec<u64>,
     writes: Vec<Vec<u8>>,
     files: Vec<Vec<u8>>,
     suffixes: Vec<std::string::String>,
@@ -180,6 +181,12 @@ struct MockStorage {
 impl RecordingStorage for MockStorage {
     type Error = ();
     type Handle = u8;
+
+    async fn preallocate_audio(&mut self, stream: u8, bytes: u64) -> Result<(), ()> {
+        assert!(self.files[stream as usize - 1].is_empty());
+        self.reservations.push(bytes);
+        Ok(())
+    }
 
     async fn begin_audio_stream(
         &mut self,
@@ -364,6 +371,8 @@ fn flac_buffers_packets_and_flushes_the_tail_on_stop() {
     block_on(recorder.record_next()).unwrap();
     block_on(recorder.stop()).unwrap();
     assert_eq!(recorder.storage().suffixes, ["flac"]);
+    assert_eq!(recorder.storage().reservations.len(), 1);
+    assert!(recorder.storage().reservations[0] >= 16000 * 10 * 4);
     assert_eq!(flac_count(&recorder.storage().files[0]), 24);
     assert_eq!(recorder.storage().writes.len(), 2);
     assert_eq!(recorder.storage().finishes, 1);
@@ -651,6 +660,7 @@ fn wav_is_default_and_early_stop_updates_sizes_in_the_recorder() {
     block_on(recorder.stop()).unwrap();
     let file = &recorder.storage().files[0];
     assert_eq!(recorder.storage().suffixes, ["wav"]);
+    assert_eq!(recorder.storage().reservations, [4 * 10 * 4 + 512]);
     assert_eq!(u32::from_le_bytes(file[4..8].try_into().unwrap()), 520);
     assert_eq!(u32::from_le_bytes(file[508..512].try_into().unwrap()), 16);
 }

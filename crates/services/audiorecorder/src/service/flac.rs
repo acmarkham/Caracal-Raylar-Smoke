@@ -198,11 +198,22 @@ where
 
     async fn open_flac_stream(&mut self) -> Result<(), AudioRecorderError<S::Error>> {
         let utc = self.pending_start.ok_or(AudioRecorderError::NotStarted)?;
+        let block = match &self.container { Container::Flac(e) => e.config().block_samples as u64, _ => unreachable!() };
+        let frames = u64::from(self.sample_rate_hz) * 10;
+        let window = frames * 4 + frames.div_ceil(block) * 32 + 4096;
+        let total = self.samples_per_recording as u64 * 4
+            + (self.samples_per_recording as u64).div_ceil(block) * 32 + 4096;
+        self.storage.admit_audio_bytes(total.saturating_add(window)).await
+            .map_err(AudioRecorderError::Storage)?;
         let stream = self
             .storage
             .begin_audio_stream(self.storage_layout, utc, self.container.suffix())
             .await
             .map_err(AudioRecorderError::Storage)?;
+        if let Err(error) = self.storage.preallocate_audio(stream, window).await {
+            let _ = self.storage.finish_audio(stream).await;
+            return Err(AudioRecorderError::Storage(error));
+        }
         if let Err(error) = self
             .storage
             .append_audio(stream, &self.buffers.encoded()[..self.pending_header_len])

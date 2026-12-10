@@ -33,6 +33,7 @@ impl MetadataSource for Metadata {
 }
 #[derive(Default)]
 struct Storage {
+    reservations: Vec<(usize, u64)>,
     files: Vec<Vec<u8>>,
     suffixes: Vec<std::string::String>,
     starts: Vec<UtcTimestamp>,
@@ -55,6 +56,12 @@ impl Storage {
 impl RecordingStorage for Storage {
     type Error = ();
     type Handle = usize;
+    async fn preallocate_audio(&mut self, stream: usize, bytes: u64) -> Result<(), ()> {
+        self.operation()?;
+        assert!(self.files[stream].is_empty());
+        self.reservations.push((stream, bytes));
+        Ok(())
+    }
     async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), ()> {
         self.operation()?;
         self.admitted.push(bytes);
@@ -248,6 +255,8 @@ fn paired_rotation_and_tail_preserve_every_reference_sample() {
                 }
             );
             assert_eq!(recorder.storage().closed, [0, 1, 2, 3]);
+            assert_eq!(recorder.storage().reservations.len(), 4);
+            assert!(recorder.storage().reservations.iter().all(|(_, bytes)| *bytes > 0));
             for (segment, count) in [(0, 16000), (1, 13)] {
                 let storage = recorder.storage();
                 let (total, status, digest) = end(&storage.files[segment * 2 + 1]);
@@ -331,7 +340,7 @@ fn source_loss_finishes_only_the_common_prefix() {
 
 #[test]
 fn failures_close_both_handles_without_replaying_or_emitting_a_successful_end() {
-    for fail in 1..=11 {
+    for fail in 1..=13 {
         let source = AudioSource::<6144, 1>::new(AudioFormat::new(16000, 6, 1000000));
         let (mut pcm, mut spatial, mut ref_pcm, mut ref_out) =
             ([0; 1536], [0; 4096], [0; 1024], [0; 4128]);

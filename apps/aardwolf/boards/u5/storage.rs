@@ -268,6 +268,11 @@ impl RecordingStorage for RecorderStorage {
         <common::BoardStorageBackend as raylar_storage_service::StorageBackend<512>>::Error,
     >;
     type Handle = StreamHandle;
+    async fn preallocate_audio(&mut self, stream: StreamHandle, bytes: u64) -> Result<(), Self::Error> {
+        flag_error(timed_storage!(self.shared, Op::Write, service, {
+            service.preallocate_audio(stream, bytes).await
+        }))
+    }
     async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), Self::Error> {
         timed_storage!(self.shared, Op::Admit, service, {
             let (_, free, cluster) = flag_error(service.space_info().await)?

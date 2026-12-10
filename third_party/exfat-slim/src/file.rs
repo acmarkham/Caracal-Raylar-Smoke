@@ -284,6 +284,7 @@ pub struct File {
     chain: StoredChain,
     touched: FileDirty<DEFAULT_TOUCHED_SECTORS>,
     modified_timestamp: Option<Timestamp>,
+    reservation_bytes: u64,
 }
 
 impl File {
@@ -314,6 +315,7 @@ impl File {
             chain,
             touched: FileDirty::new(),
             modified_timestamp: None,
+            reservation_bytes: 0,
         }
     }
 
@@ -330,6 +332,86 @@ impl File {
         }
     }
 
+    /// Reserve a rolling window. DataLength owns all allocated clusters on disk;
+    /// ValidDataLength remains the actual written prefix. Close removes the tail.
+    #[bisync]
+    pub async fn preallocate<D, const SIZE: usize, const N: usize>(
+        &mut self, fs: &mut FileSystem<D, SIZE, N>, bytes: u64,
+    ) -> ExFatResult<(), D, SIZE> where D: BlockDevice<SIZE> {
+        if !self.open_options.write { return Err(ExFatError::WriteNotEnabled); }
+        if bytes == 0 { return self.finish_preallocation(fs).await; }
+        self.reservation_bytes = bytes;
+        self.flush(fs).await
+    }
+
+    #[bisync]
+    async fn reserve_to<D, const SIZE: usize, const N: usize>(
+        &mut self, fs: &mut FileSystem<D, SIZE, N>, end: u64,
+    ) -> ExFatResult<(), D, SIZE> where D: BlockDevice<SIZE> {
+        let required = u32::try_from(end.div_ceil(fs.fs.cluster_length as u64))
+            .map_err(|_| ExFatError::Unexpected("reservation exceeds u32 clusters"))?;
+        let allocated = match self.chain {
+            StoredChain::Empty => 0,
+            StoredChain::Contiguous { cluster_count, .. } |
+            StoredChain::Fat { cluster_count, .. } => cluster_count,
+        };
+        if required > allocated {
+            self.allocate_clusters(fs, required - allocated).await?;
+        }
+        self.details.data_length = self.details.data_length.max(end);
+        self.touched.is_dir_entry_dirty = true;
+        Ok(())
+    }
+
+    /// Restore the written length and release every unused cluster before close.
+    #[bisync]
+    pub async fn finish_preallocation<D, const SIZE: usize, const N: usize>(
+        &mut self, fs: &mut FileSystem<D, SIZE, N>,
+    ) -> ExFatResult<(), D, SIZE> where D: BlockDevice<SIZE> {
+        self.reservation_bytes = 0;
+        let length = self.details.valid_data_length;
+        let keep = length.div_ceil(fs.fs.cluster_length as u64) as u32;
+        let old = self.chain.clone();
+        let tail = match old {
+            StoredChain::Empty => StoredChain::Empty,
+            StoredChain::Contiguous { first, cluster_count } => {
+                self.chain = if keep == 0 { StoredChain::Empty } else {
+                    StoredChain::Contiguous { first, cluster_count: keep }
+                };
+                if cluster_count > keep { StoredChain::Contiguous {
+                    first: first + keep, cluster_count: cluster_count - keep,
+                }} else { StoredChain::Empty }
+            }
+            StoredChain::Fat { first, last, cluster_count } => {
+                if keep == 0 {
+                    self.chain = StoredChain::Empty;
+                    old
+                } else if keep < cluster_count {
+                    let mut retained_last = first;
+                    for _ in 1..keep {
+                        retained_last = fs.fat.next_cluster_in_fat_chain(retained_last, &mut fs.dev)
+                            .await?.ok_or(ExFatError::EndOfFatChain)?;
+                    }
+                    let tail_first = fs.fat.next_cluster_in_fat_chain(retained_last, &mut fs.dev)
+                        .await?.ok_or(ExFatError::EndOfFatChain)?;
+                    fs.fat.set(&mut fs.dev, &mut self.touched, retained_last, END_OF_CHAIN).await?;
+                    self.chain = StoredChain::Fat { first, last: retained_last, cluster_count: keep };
+                    StoredChain::Fat { first: tail_first, last, cluster_count: cluster_count - keep }
+                } else { StoredChain::Empty }
+            }
+        };
+        self.details.data_length = length;
+        if keep == 0 {
+            self.details.first_cluster = NO_CLUSTER_ID;
+            self.details.flags.set(GeneralSecondaryFlags::NoFatChain, false);
+        }
+        self.touched.is_dir_entry_dirty = true;
+        // Publish the shortened allocation before making its old tail reusable.
+        self.flush(fs).await?;
+        fs.allocator.free(&mut fs.dev, &mut self.touched, &mut fs.fat, &tail).await?;
+        self.touched.flush(fs).await
+    }
+
     #[bisync]
     pub async fn flush<D, const SIZE: usize, const N: usize>(
         &mut self,
@@ -338,6 +420,16 @@ impl File {
     where
         D: BlockDevice<SIZE>,
     {
+        if self.reservation_bytes != 0 {
+            let end = self.details.valid_data_length.checked_add(self.reservation_bytes)
+                .ok_or(ExFatError::Unexpected("reservation length overflow"))?;
+            if end > self.details.data_length { self.reserve_to(fs, end).await?; }
+        }
+        // Commit audio, bitmap and FAT changes before publishing their lengths.
+        // Preserve the directory-dirty flag across the dependency flush.
+        let directory_dirty = self.touched.is_dir_entry_dirty;
+        self.touched.flush(fs).await?;
+        self.touched.is_dir_entry_dirty = directory_dirty;
         // check if we need to update the file directory entry
         if self.touched.is_dir_entry_dirty {
             // read dir entries for this file from disk
@@ -391,7 +483,11 @@ impl File {
     where
         D: BlockDevice<SIZE>,
     {
-        self.flush(fs).await?;
+        if self.reservation_bytes != 0 {
+            self.finish_preallocation(fs).await?;
+        } else {
+            self.flush(fs).await?;
+        }
         Ok(())
     }
 
@@ -534,6 +630,9 @@ impl File {
     where
         D: BlockDevice<SIZE>,
     {
+        if matches!(self.chain, StoredChain::Empty) {
+            self.details.flags.set(GeneralSecondaryFlags::NoFatChain, true);
+        }
         if self.should_convert_to_fat_chain(run) {
             self.convert_file_to_fat_chain_if_required(fs).await?;
         }
@@ -690,8 +789,13 @@ impl File {
         // A header rewrite uses existing allocation. Only bytes beyond the
         // allocated extent require clusters, even when EOF is cluster-aligned.
         if required_clusters > allocated_clusters {
-            self.allocate_clusters(fs, required_clusters - allocated_clusters)
-                .await?;
+            if self.reservation_bytes != 0 {
+                self.reserve_to(fs, end.saturating_add(self.reservation_bytes)).await?;
+                // A large write may cross a window before the timed checkpoint.
+                self.flush(fs).await?;
+            } else {
+                self.allocate_clusters(fs, required_clusters - allocated_clusters).await?;
+            }
         }
         self.update_data_length(buf.len());
 

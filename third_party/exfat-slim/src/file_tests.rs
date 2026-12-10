@@ -11,6 +11,7 @@ const CLUSTERS: usize = 24;
 
 struct MemoryDevice {
     sectors: Vec<[u8; SECTOR]>,
+    bitmap_writes: usize,
 }
 
 impl BlockDevice<SECTOR> for MemoryDevice {
@@ -33,6 +34,9 @@ impl BlockDevice<SECTOR> for MemoryDevice {
         address: u32,
         blocks: &[Aligned<Self::Align, [u8; SECTOR]>],
     ) -> Result<(), Self::Error> {
+        if address as usize <= BITMAP_SECTOR && address as usize + blocks.len() > BITMAP_SECTOR {
+            self.bitmap_writes += 1;
+        }
         for (offset, block) in blocks.iter().enumerate() {
             self.sectors[address as usize + offset].copy_from_slice(block.as_slice());
         }
@@ -48,6 +52,7 @@ type Fs = FileSystem<MemoryDevice, SECTOR, 4>;
 
 fn filesystem(free: &[u32]) -> Fs {
     let mut fs = mounted(MemoryDevice {
+        bitmap_writes: 0,
         sectors: vec![[0; SECTOR]; HEAP_SECTOR + CLUSTERS * CLUSTER / SECTOR],
     });
     // Reserved clusters include neighbouring files; only explicitly freed
@@ -58,6 +63,94 @@ fn filesystem(free: &[u32]) -> Fs {
         fs.dev.sectors[BITMAP_SECTOR][bit / 8] &= !(1 << (bit % 8));
     }
     fs
+}
+
+#[test]
+fn reserved_writes_do_not_rewrite_the_bitmap_and_checkpoint_replenishes() {
+    let mut fs = filesystem(&[5, 6, 7, 8, 9, 10, 11, 12]);
+    let mut f = fs.open("audio.flac", OpenOptions::new().create_new(true).write(true)).unwrap();
+    f.preallocate(&mut fs, (2 * CLUSTER) as u64).unwrap();
+    assert_eq!(f.details.data_length, (2 * CLUSTER) as u64);
+    assert_eq!(f.details.valid_data_length, 0);
+    let writes = fs.dev.bitmap_writes;
+    let free = fs.allocator.free_cluster_count(&mut fs.dev, CLUSTERS as u32).unwrap();
+    for _ in 0..8 { f.write(&mut fs, &[0x31; SECTOR]).unwrap(); }
+    assert_eq!(fs.dev.bitmap_writes, writes);
+    assert_eq!(fs.allocator.free_cluster_count(&mut fs.dev, CLUSTERS as u32).unwrap(), free);
+    f.flush(&mut fs).unwrap();
+    assert_eq!(f.details.valid_data_length, (8 * SECTOR) as u64);
+    assert_eq!(f.details.data_length, (2 * CLUSTER + 8 * SECTOR) as u64);
+    assert!(fs.dev.bitmap_writes > writes);
+    // Discard the open file without close: both lengths/allocation survive remount.
+    let mut fs = mounted(fs.dev);
+    let mut f = fs.open("audio.flac", OpenOptions::new().read(true)).unwrap();
+    assert_eq!(f.metadata().len(), (2 * CLUSTER + 8 * SECTOR) as u64);
+    assert_eq!(read_back(&mut fs, &mut f), vec![0x31; 8 * SECTOR]);
+}
+
+#[test]
+fn close_trims_reservations_and_reclaims_all_unused_clusters() {
+    for fragmented in [false, true] {
+        for length in [0, 37, CLUSTER, CLUSTER + 17] {
+            let free: &[u32] = if fragmented { &[5, 6, 9, 10, 13, 14, 17, 18] }
+                else { &[5, 6, 7, 8, 9, 10, 11, 12] };
+            let mut fs = filesystem(free);
+            let before = fs.allocator.free_cluster_count(&mut fs.dev, CLUSTERS as u32).unwrap();
+            let options = OpenOptions::new().create_new(true).read(true).write(true);
+            let mut f = fs.open("audio.flac", options).unwrap();
+            f.preallocate(&mut fs, (3 * CLUSTER) as u64).unwrap();
+            if fragmented { assert!(matches!(f.chain, StoredChain::Fat { .. })); }
+            f.write(&mut fs, &vec![0x61; length]).unwrap();
+            if length >= 42 {
+                f.seek(&mut fs, 8).unwrap();
+                f.write(&mut fs, &[0x42; 34]).unwrap();
+            }
+            // Includes early USER-button stop, empty preparation and aligned EOF.
+            f.close(&mut fs).unwrap();
+            let mut fs = mounted(fs.dev);
+            assert_eq!(fs.allocator.free_cluster_count(&mut fs.dev, CLUSTERS as u32).unwrap(),
+                before - length.div_ceil(CLUSTER) as u32);
+            let mut f = fs.open("audio.flac", OpenOptions::new().read(true).write(true).append(true)).unwrap();
+            assert_eq!(f.metadata().len(), length as u64);
+            let mut expected = vec![0x61; length];
+            if length >= 42 { expected[8..42].fill(0x42); }
+            assert_eq!(read_back(&mut fs, &mut f), expected);
+            f.seek(&mut fs, length as u64).unwrap();
+            f.write(&mut fs, &[0x72; 13]).unwrap();
+            f.close(&mut fs).unwrap();
+            let mut fs = mounted(fs.dev);
+            expected.extend_from_slice(&[0x72; 13]);
+            assert_eq!(fs.read("audio.flac").unwrap(), expected);
+        }
+    }
+}
+
+#[test]
+fn paired_checkpoint_header_rewrite_and_safe_close_leave_exact_sizes() {
+    let mut fs = filesystem(&[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    let options = OpenOptions::new().create_new(true).write(true);
+    let mut reference = fs.open("audio.flac", options.clone()).unwrap();
+    reference.preallocate(&mut fs, (2 * CLUSTER) as u64).unwrap();
+    let mut companion = fs.open("audio.CRCL", options).unwrap();
+    companion.preallocate(&mut fs, CLUSTER as u64).unwrap();
+    reference.write(&mut fs, &vec![0x11; CLUSTER + 17]).unwrap();
+    companion.write(&mut fs, &[0x22; 53]).unwrap();
+    reference.flush(&mut fs).unwrap();
+    companion.flush(&mut fs).unwrap();
+    reference.seek(&mut fs, 8).unwrap();
+    reference.write(&mut fs, &[0x33; 34]).unwrap();
+    reference.close(&mut fs).unwrap();
+    companion.write(&mut fs, &[0x44; 52]).unwrap();
+    companion.close(&mut fs).unwrap();
+    let mut fs = mounted(fs.dev);
+    let mut expected = vec![0x11; CLUSTER + 17];
+    expected[8..42].fill(0x33);
+    assert_eq!(fs.open("audio.flac", OpenOptions::new().read(true)).unwrap().metadata().len(), expected.len() as u64);
+    assert_eq!(fs.read("audio.flac").unwrap(), expected);
+    assert_eq!(fs.open("audio.CRCL", OpenOptions::new().read(true)).unwrap().metadata().len(), 105);
+    let mut expected = vec![0x22; 53];
+    expected.extend_from_slice(&[0x44; 52]);
+    assert_eq!(fs.read("audio.CRCL").unwrap(), expected);
 }
 
 fn mounted(device: MemoryDevice) -> Fs {

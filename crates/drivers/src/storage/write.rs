@@ -126,6 +126,12 @@ where
         self.flush_at(handle, None).await
     }
 
+    pub async fn preallocate(&mut self, handle: FileHandle, bytes: u64) -> StorageResult<(), D::Error> {
+        let index = self.validate_write_handle(handle)?;
+        let slot = self.write_slots[index].as_mut().ok_or(StorageError::InvalidHandle)?;
+        slot.file.preallocate(&mut self.fs, bytes).await.map_err(StorageError::from)
+    }
+
     pub async fn flush_at(
         &mut self,
         handle: FileHandle,
@@ -171,7 +177,7 @@ where
             }
         }
         raylar_stage_profiling::measure(raylar_stage_profiling::Stage::FilesystemFinalize,
-            slot.file.flush(fs)).await.map_err(StorageError::from)?;
+            slot.file.close(fs)).await.map_err(StorageError::from)?;
         Ok(())
     }
 

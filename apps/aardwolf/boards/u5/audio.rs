@@ -334,7 +334,8 @@ async fn recorder_task(storage: &'static SharedStorage, node: u32, boot: u16, lo
                 common::pending_forever().await;
             }
             // This is reached only after the active session's stop below.
-            // stop is also safe when the recorder has never opened a file.
+            // stop finalizes headers, trims reservations to actual lengths and
+            // awaits SD writes. It is safe before any file has been opened.
             if recorder.stop().await.is_err() {
                 STORAGE_FLAGS.fetch_or(raylar_radio_service::heartbeat_v4::AUDIO_FAULT, Ordering::Relaxed);
                 common::pending_forever().await;

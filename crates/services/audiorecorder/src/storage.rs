@@ -8,6 +8,9 @@ pub trait RecordingStorage {
     type Error;
     type Handle: Copy;
 
+    /// Reserve a conservative ten-second byte budget before emitting audio.
+    async fn preallocate_audio(&mut self, _stream: Self::Handle, _bytes: u64) -> Result<(), Self::Error> { Ok(()) }
+
     /// Check a whole paired recording before creating either file. Implementations
     /// with protected reserves override this; raw StorageService checks free bytes.
     async fn admit_audio_bytes(&mut self, _bytes: u64) -> Result<(), Self::Error> {
@@ -35,6 +38,9 @@ pub trait RecordingStorage {
 impl<S: RecordingStorage + ?Sized> RecordingStorage for &mut S {
     type Error = S::Error;
     type Handle = S::Handle;
+    async fn preallocate_audio(&mut self, stream: Self::Handle, bytes: u64) -> Result<(), Self::Error> {
+        (**self).preallocate_audio(stream, bytes).await
+    }
     async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), Self::Error> {
         (**self).admit_audio_bytes(bytes).await
     }
@@ -74,6 +80,10 @@ where
 {
     type Error = StorageServiceError<B::Error>;
     type Handle = StreamHandle;
+
+    async fn preallocate_audio(&mut self, stream: StreamHandle, bytes: u64) -> Result<(), Self::Error> {
+        StorageService::preallocate_audio(self, stream, bytes).await
+    }
 
     async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), Self::Error> {
         let (_, free, cluster) = self

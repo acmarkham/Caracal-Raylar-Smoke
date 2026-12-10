@@ -11,6 +11,8 @@ pub const DEFAULT_MAX_STREAMS: usize = 4;
 /// 64 KiB is large enough for efficient SDMMC multi-block DMA while keeping
 /// the default four-stream service footprint bounded to 256 KiB.
 pub const DEFAULT_WRITE_BUFFER_BYTES: usize = 64 * 1024;
+/// Publish active audio lengths without forcing a partial-sector write.
+const AUDIO_CHECKPOINT_SECONDS: i64 = 10;
 
 pub trait UtcClock {
     fn current_utc(&self) -> Option<UtcTimestamp>;
@@ -156,6 +158,8 @@ where
         self.stream_sequence = sequence;
         let mut slot = StreamSlot::new(generation);
         slot.file = Some(file);
+        slot.audio = kind == StreamKind::Audio;
+        slot.last_checkpoint_second = self.clock.current_utc().map(|time| time.seconds);
         self.slots[index] = Some(slot);
         Ok(StreamHandle::new(index, generation))
     }
@@ -186,6 +190,19 @@ where
             .flatten()
             .map(|slot| slot.pending_len as u64)
             .sum()
+    }
+
+    /// Reserve a rolling window; periodic checkpoints replenish it and close trims it.
+    pub async fn preallocate_audio(&mut self, stream: StreamHandle, bytes: u64)
+        -> Result<(), StorageServiceError<B::Error>> {
+        let index = self.validate(stream)?;
+        let slot = self.slots[index].as_ref().ok_or(StorageServiceError::InvalidStream)?;
+        if !slot.audio { return Err(StorageServiceError::InvalidStream); }
+        let handle = slot.file.ok_or(StorageServiceError::InvalidStream)?;
+        if !self.backend.preallocate(handle, bytes).await.map_err(StorageServiceError::Backend)? {
+            return Err(StorageServiceError::InvalidConfig);
+        }
+        Ok(())
     }
 
     pub async fn space_info(
@@ -229,7 +246,14 @@ where
         let slot = self.slots[index]
             .as_mut()
             .ok_or(StorageServiceError::InvalidStream)?;
-        append_bytes::<_, BLOCK_SIZE, WRITE_BUFFER_BYTES>(&mut self.backend, slot, data).await
+        append_bytes::<_, BLOCK_SIZE, WRITE_BUFFER_BYTES>(&mut self.backend, slot, data).await?;
+        if slot.audio_checkpoint_due(
+            self.clock.current_utc().map(|time| time.seconds),
+            AUDIO_CHECKPOINT_SECONDS,
+        ) {
+            self.checkpoint(stream).await?;
+        }
+        Ok(())
     }
 
     pub async fn flush(
@@ -286,7 +310,9 @@ where
                 self.clock.current_utc().and_then(to_storage_timestamp),
             )
             .await
-            .map_err(StorageServiceError::Backend)
+            .map_err(StorageServiceError::Backend)?;
+        slot.last_checkpoint_second = self.clock.current_utc().map(|time| time.seconds);
+        Ok(())
     }
 
     pub async fn finish(

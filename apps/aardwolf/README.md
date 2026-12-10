@@ -118,6 +118,22 @@ in the shared modules above, rather than another copy inside both adapters.
 The service crates continue to own codecs, containers, time estimation, GPS
 management, logging and filesystem services.
 
+Audio streams (FLAC, CRCL and WAV) reserve a conservative ten-second byte
+window, including codec overhead. Every ten seconds of available UTC, the next
+stream write checkpoints complete buffered sectors, updates the valid written
+length and replenishes the reservation. Allocation is persisted before it is
+used; writes inside a reservation need no allocation bitmap updates. Storage
+admission includes the extra live windows and retains the syslog reserve.
+
+Active files may display the reserved size. Normal rotation, scheduled stop and
+safe card removal finalize headers, write the buffered tail, restore the exact
+file size and free unused clusters (including fragmented tails). On U5, press
+USER and wait for the safe indication / SD SAFE ready log before removal: the
+recorder must finish these closes successfully before syslog closes, the card
+is unmounted and power is removed. A close failure prevents the ready signal.
+An interrupted recording can retain its last published oversized reservation;
+preallocation does not make exFAT metadata updates atomic against power loss.
+
 Both common firmware variants also load persistent UTC RPC schedules from
 `/config.caracal` on the SD card. L4's `audio.channel_count` selects mono (`1`)
 or quad (`4`) FLAC at 16 or 32 kHz; no compile-time mono feature is required.

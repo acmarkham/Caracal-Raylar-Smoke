@@ -260,6 +260,10 @@ where
 {
     type Error = B::Error;
 
+    async fn preallocate(&mut self, handle: FileHandle, bytes: u64) -> Result<bool, Self::Error> {
+        self.inner.preallocate(handle, bytes).await
+    }
+
     async fn space_info(&mut self) -> Result<Option<(u64, u64, u32)>, Self::Error> {
         self.inner.space_info().await
     }

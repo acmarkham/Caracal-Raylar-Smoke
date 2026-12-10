@@ -220,6 +220,8 @@ where
                 }
 
                 // the last cluster
+                let run = AllocatedRun { first_cluster: cluster_id, cluster_count: 1 };
+                self.mark_allocated(io, touched, &run, false).await?;
                 fat.set(io, touched, cluster_id, NO_CLUSTER_ID).await?;
             }
         }

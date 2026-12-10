@@ -98,6 +98,10 @@ impl Recording {
 impl RecordingStorage for Recording {
     type Error = RecordError;
     type Handle = StreamHandle;
+    async fn preallocate_audio(&mut self, stream: StreamHandle, bytes: u64) -> Result<(), RecordError> {
+        STORAGE.lock().await.as_mut().unwrap().preallocate_audio(stream, bytes)
+            .await.map_err(RecordError::Storage)
+    }
     async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), RecordError> {
         let mut guard = STORAGE.lock().await;
         let storage = guard.as_mut().unwrap();

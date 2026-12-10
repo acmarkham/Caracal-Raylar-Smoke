@@ -12,6 +12,9 @@ use raylar_drivers::storage::{
 pub trait StorageBackend<const BLOCK_SIZE: usize> {
     type Error;
 
+    /// Return false when this backend cannot reserve storage.
+    async fn preallocate(&mut self, _handle: FileHandle, _bytes: u64) -> Result<bool, Self::Error> { Ok(false) }
+
     async fn space_info(&mut self) -> Result<Option<(u64, u64, u32)>, Self::Error> { Ok(None) }
     async fn create_new_at(&mut self, _path: &str, _timestamp: Option<StorageTimestamp>) -> Result<Option<FileHandle>, Self::Error> { Ok(None) }
     async fn rewrite(&mut self, _handle: FileHandle, _offset: u64, _bytes: &[u8]) -> Result<bool, Self::Error> { Ok(false) }
@@ -55,6 +58,10 @@ where
     D: StorageBlockDevice<BLOCK_SIZE>,
 {
     type Error = StorageError<D::Error>;
+
+    async fn preallocate(&mut self, handle: FileHandle, bytes: u64) -> Result<bool, Self::Error> {
+        StorageDriver::preallocate(self, handle, bytes).await.map(|()| true)
+    }
 
     async fn space_info(&mut self) -> Result<Option<(u64, u64, u32)>, Self::Error> { StorageDriver::space_info(self).await.map(Some) }
     async fn create_new_at(&mut self, path: &str, timestamp: Option<StorageTimestamp>) -> Result<Option<FileHandle>, Self::Error> { StorageDriver::create_new_at(self, path, timestamp).await.map(Some) }

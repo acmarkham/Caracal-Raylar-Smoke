@@ -527,11 +527,18 @@ where
                     .header_for_samples(&metadata, samples_per_recording)
                     .map_err(|_| AudioRecorderError::InvalidConfig)?;
                 // WAV tests can use a smaller payload buffer than the header.
+                let window = u64::from(self.sample_rate_hz) * self.frame_samples as u64 * 4 * 10 + 512;
+                self.storage.admit_audio_bytes(samples_per_recording as u64 * 4 + 512 + window)
+                    .await.map_err(AudioRecorderError::Storage)?;
                 let stream = self
                     .storage
                     .begin_audio_stream(self.storage_layout, metadata.started_utc, "wav")
                     .await
                     .map_err(AudioRecorderError::Storage)?;
+                if let Err(error) = self.storage.preallocate_audio(stream, window).await {
+                    let _ = self.storage.finish_audio(stream).await;
+                    return Err(AudioRecorderError::Storage(error));
+                }
                 if let Err(error) = self.storage.append_audio(stream, &header).await {
                     let _ = self.storage.finish_audio(stream).await;
                     return Err(AudioRecorderError::Storage(error));

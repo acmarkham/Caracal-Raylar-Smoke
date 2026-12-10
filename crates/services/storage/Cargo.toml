@@ -19,3 +19,8 @@ heapless = "0.8.0"
 raylar-drivers = { path = "../../drivers" }
 raylar-time-service = { path = "../time", default-features = false }
 
+[dev-dependencies]
+critical-section = { version = "1.2.0", features = ["std"] }
+defmt = { workspace = true, features = ["unstable-test"] }
+embassy-time = { workspace = true, features = ["std", "generic-queue-8"] }
+

@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "package": "aardwolf",
-  "source_git": "f6827e3e82aa8284b8a99bc9807b900ce6f8f20f",
+  "source_git": "f451f1e8d155496fc68791992bb41a6f3c716e37",
   "source_dirty": true,
-  "built_utc": "2026-12-09T15:25:14.489020+00:00",
+  "built_utc": "2026-12-10T13:26:17.925329+00:00",
   "profile": "release",
   "images": [
     {
@@ -15,10 +15,10 @@
         "board-u5"
       ],
       "local_time": false,
-      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261209T152514293207Z-b59oic1a\\aardwolf-u5.elf",
-      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261209T152514293207Z-b59oic1a\\aardwolf-u5.bin",
-      "elf_sha256": "4feb6f6d8013220e4fa0f32f21ee9749c1a0d2f60ce6d06e78f51a0b970233a4",
-      "bin_sha256": "864c845ea9deb722dd249c83d26ac93f38501ac67b27820bc73bd0f91b594a9d"
+      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261210T132617674050Z-22fsza0r\\aardwolf-u5.elf",
+      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261210T132617674050Z-22fsza0r\\aardwolf-u5.bin",
+      "elf_sha256": "15a13221d1a2d0aa269d5136526a0da321f182ea9d247f820890ae624fb0c864",
+      "bin_sha256": "84352ea1b7a6878c989a1eb8d94f5a8238b0e58eee07e87d2dcd0773e96d334e"
     },
     {
       "board": "l4",
@@ -29,10 +29,10 @@
         "board-l4"
       ],
       "local_time": false,
-      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261209T152514293207Z-b59oic1a\\aardwolf-l4.elf",
-      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261209T152514293207Z-b59oic1a\\aardwolf-l4.bin",
-      "elf_sha256": "b89ef84f36f98421467661f249220d7052a0b4733d4b32855517e47dd9dc6537",
-      "bin_sha256": "c18213a7161a651288505805fa5c1a0100e00e34cfe16d40530cc21c9dff9b19"
+      "elf": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261210T132617674050Z-22fsza0r\\aardwolf-l4.elf",
+      "bin": "C:\\CloudProjects\\2026\\Research\\Projects\\CaracalRaylarSmoke\\Caracal-Raylar-Smoke\\target\\aardwolf\\firmware\\20261210T132617674050Z-22fsza0r\\aardwolf-l4.bin",
+      "elf_sha256": "7d8548e0d76a217c03c9f84788aec22f4b1548b490f0d147fc8a619d521c827b",
+      "bin_sha256": "a276b3e631196ede879d88dd317890444d8be2552a860e07848e395898b2e28e"
     }
   ]
 }

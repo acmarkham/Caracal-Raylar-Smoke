@@ -74,6 +74,20 @@ impl Recording {
 impl RecordingStorage for Recording {
     type Error = RecordError;
     type Handle = StreamHandle;
+    async fn preallocate_audio(&mut self, stream: StreamHandle, bytes: u64) -> Result<(), RecordError> {
+        STORAGE.lock().await.as_mut().unwrap().preallocate_audio(stream, bytes)
+            .await.map_err(RecordError::Storage)
+    }
+    async fn admit_audio_bytes(&mut self, bytes: u64) -> Result<(), RecordError> {
+        let mut guard = STORAGE.lock().await;
+        let storage = guard.as_mut().unwrap();
+        let (_, free, cluster) = storage.space_info().await.map_err(RecordError::Storage)?.unwrap();
+        let need = bytes.div_ceil(cluster as u64) * cluster as u64;
+        if free < config::LOG_RESERVE_BYTES.saturating_add(need).saturating_add(storage.pending_bytes()) {
+            return Err(RecordError::Storage(StorageServiceError::OutOfSpace));
+        }
+        Ok(())
+    }
     async fn begin_audio_stream(
         &mut self,
         layout: StorageLayout,
