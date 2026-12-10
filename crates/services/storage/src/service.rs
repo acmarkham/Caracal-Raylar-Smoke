@@ -68,6 +68,32 @@ where
         })
     }
 
+    /// Install directly into an empty owner, avoiding a large Result<Self> temporary.
+    pub fn install(
+        destination: &mut Option<Self>,
+        backend: B,
+        clock: C,
+    ) -> Result<(), StorageServiceError<B::Error>> {
+        if destination.is_some()
+            || BLOCK_SIZE == 0
+            || WRITE_BUFFER_BYTES < BLOCK_SIZE
+            || WRITE_BUFFER_BYTES % BLOCK_SIZE != 0
+            || MAX_STREAMS == 0
+            || MAX_STREAMS > usize::from(u8::MAX) + 1
+        {
+            return Err(StorageServiceError::InvalidConfig);
+        }
+        *destination = Some(Self {
+            backend,
+            clock,
+            slots: [const { None }; MAX_STREAMS],
+            generations: [0; MAX_STREAMS],
+            stream_sequence: 0,
+            last_created_folder: None,
+        });
+        Ok(())
+    }
+
     pub async fn mount(&mut self) -> Result<(), StorageServiceError<B::Error>> {
         self.last_created_folder = None;
         self.backend

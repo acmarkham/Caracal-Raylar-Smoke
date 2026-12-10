@@ -65,7 +65,9 @@ pub async fn storage(
         cluster,
         old_log_length
     );
+    crate::stack_probe::check("storage_install_before");
     install_service(fs.unmount());
+    crate::stack_probe::check("storage_install_after");
     Phase(mount_global()).await;
     crate::stack_probe::check("storage_installed");
     sd::WRITE_ALLOWED.store(true, Relaxed);
@@ -165,13 +167,17 @@ async fn inspect_syslog(fs: &mut Fs) -> (u64, bool) {
         (0, false)
     }
 }
-#[inline(always)]
-fn make_service(device: PartitionedBlockDevice<sd::L4Sd<'static, 'static>>) -> streams::Service {
-    streams::Service::new(StorageDriver::new(device), &TIME).unwrap()
-}
 #[inline(never)]
 fn install_service(device: PartitionedBlockDevice<sd::L4Sd<'static, 'static>>) {
-    *streams::STORAGE.try_lock().unwrap() = Some(make_service(device));
+    // Returning Result<Service> and wrapping it in Some created overlapping
+    // copies of the stream buffers on the 32 KiB SRAM2 stack. Install into the
+    // existing owner instead; keep this polling boundary out of setup's frame.
+    streams::Service::install(
+        &mut *streams::STORAGE.try_lock().unwrap(),
+        StorageDriver::new(device),
+        &TIME,
+    )
+    .unwrap();
 }
 async fn mount_global() {
     streams::STORAGE
