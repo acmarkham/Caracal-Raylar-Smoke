@@ -38,6 +38,10 @@ pub use evo_format::*;
 pub mod audio_recovery;
 #[cfg(feature = "profile-l4")]
 pub mod gnss_profile;
+#[cfg(feature = "profile-l4")]
+pub mod gnss_acquisition;
+#[cfg(feature = "profile-l4")]
+pub mod gnss_time;
 pub mod tone;
 pub mod ui_policy;
 

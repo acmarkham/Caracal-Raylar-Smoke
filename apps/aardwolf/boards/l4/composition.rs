@@ -74,11 +74,14 @@ const STREAM_COUNT: usize = if cfg!(any(feature = "mono", feature = "bench-l4-mi
 static AUDIO: AudioSource<AUDIO_CAPACITY, 1> =
     AudioSource::new(AudioFormat::new(SAMPLE_RATE, CHANNELS as u8, 1_000_000));
 static TIME: TimeResources<2, 2> = TimeResources::new();
-static GPS: GpsResources<128, 4, 8, 2> = GpsResources::new();
+// L4 uses one time watcher and one position watcher on separate watches.
+// Unused raw event streams keep one history entry and two subscriber slots.
+static GPS: GpsResources<128, 2, 8, 1> = GpsResources::new();
 static LOCATION: LocationResources<2> = LocationResources::new();
 static LOGGING: LoggingResources<192, 8> = LoggingResources::new();
 static SDMMC: StaticCell<Sdmmc<'static>> = StaticCell::new();
 #[cfg(not(feature = "local-time"))]
+// Preserve the original UART retention while decoding full M10 NAV-SIG frames.
 static UART_RX: ConstStaticCell<[u8; 2048]> = ConstStaticCell::new([0; 2048]);
 #[cfg(not(feature = "local-time"))]
 static UART_TX: ConstStaticCell<[u8; 128]> = ConstStaticCell::new([0; 128]);
@@ -190,6 +193,8 @@ async fn run(spawner: Spawner) -> ! {
         defmt::info!("AARDWOLF L4 PPS uncertainty_us={}", chain.uncertainty_us);
         let mut uart_config = usart::Config::default();
         uart_config.baudrate = 38400;
+        // Keep MCU RX defined when the receiver output is high impedance.
+        uart_config.rx_pull = Pull::Down;
         uart_config.eager_reads = Some(1);
         let uart = BufferedUart::new(
             p.USART2,

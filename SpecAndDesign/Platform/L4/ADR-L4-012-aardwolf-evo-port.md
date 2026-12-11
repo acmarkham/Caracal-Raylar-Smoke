@@ -71,10 +71,14 @@ bytes even when behavior is unchanged.
 | UI | Blue while an audio stream is open. Green uses upstream search/accepted-anchor policy, sampled every 50 ms. Buzzer and full fault annunciation remain unverified. |
 
 Mount storage and persist startup diagnostics before waiting for navigation.
-No artificial UTC or fix is injected. Only a fresh, qualified UBX NAV-PVT fix
-allows NMEA through to the shared GPS parser. Only NMEA correlated with captured
-PPS reaches the Time Service. Recording waits for real UTC and the next whole
-minute, allowing microphone warm-up before that boundary. Subsequent segments
+For M8/M10, the 2026-12-11 [GPS-time policy](../../../docs/gnss-gps-time-20261211.md)
+supersedes the original position/native-UTC admission: valid GPS week/ToW and
+captured GPS-grid PPS supply time independently of location. The application
+deliberately applies GPS minus 18 seconds, sends MGA-GPS-UTC assistance once GPS
+time is valid, and logs raw GPS epochs and the applied offset for later alignment
+checks. No artificial position is published. M7 retains the original qualified
+NAV-PVT/NMEA path. Recording waits for the next derived calendar minute,
+allowing microphone warm-up before that boundary. Subsequent segments
 close at exact sample counts. Metadata uses the shared UTC/holdover mapping,
 calibration quality, last accepted PPS and filtered location.
 
@@ -94,7 +98,19 @@ Do not claim phase accuracy beyond the shared conservative 100 microsecond
 anchor bound and measured capture alignment. A gap is a failed recording,
 never a successful continuous-audio result.
 
-### M10 software standby and wake
+### Receiver hardware power and cold wake (11 December 2026)
+
+The current L4 port uses GPS_EN low/high for scheduled shutdown/wake on all
+supported receivers. It sends no shutdown message and makes no assumption
+about retained RTC, RAM, aiding or baud rate. Each wake repeats first-start
+baud discovery, receiver identification, transport/timing configuration and
+readback, bounded acquisition diagnostics and fresh fixed leap-second aiding.
+Wake acquisition allows 300 seconds; initial acquisition remains 900 seconds.
+The host estimator retains calibration and continues holdover during off time.
+Automatic receiver recovery is disabled while GPS_EN is low.
+See [GPS timing policy](../../../../docs/gnss-gps-time-20261211.md) for details.
+
+### Historical M10 software standby and wake (superseded)
 
 Use the M10 protocol, not the U5 receiver's PMTK commands or a CFG-RST restart.
 Poll MON-VER, then save the six UART transport keys with CFG-VALSET to RAM and
@@ -129,8 +145,8 @@ on time, 120 seconds of clean admitted PPS, five consecutive accepted anchors,
 250 microsecond residual and 500 microsecond uncertainty limits. Forward
 rejections as well as acceptances; coalesced ambiguous observations cannot
 extend a good streak. The shared PPS reacquisition gate and holdover model
-remain in charge after missing edges. Never escalate automatically to cold
-start on an acquisition timeout.
+remain in charge after missing edges. An acquisition timeout powers off and
+waits for the next scheduled retry, which uses the same cold startup path.
 
 ### Bounded resources and acceptance
 

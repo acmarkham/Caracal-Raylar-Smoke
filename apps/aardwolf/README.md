@@ -64,7 +64,7 @@ DFSDM hardware decimation with no software audio filters.
 | Known forward audio loss | Aligned silence in all channels; gap ranges logged | Same |
 | Hard write/capture failures | Existing error/supervision path | Existing latched red LED/error buzzer |
 | Radio, inertial sensors, battery management | Existing U5 composition | Compiled out of the composition |
-| GPS | Existing U5 transport/PPS/power wiring | Existing u-blox autodetection, chained capture and software standby |
+| GPS | Existing U5 transport/PPS/power wiring | Existing u-blox autodetection, chained capture and GPS_EN power cycling |
 | Clock default | Real GPS/PPS and shared calibration | Same |
 
 Silence recovery is enabled by default on both. `strict-audio` exists for explicit
@@ -236,6 +236,75 @@ Host tests cover shutdown acknowledgement, timeout boundaries, debounce and
 waiting indefinitely while absent; physical button/socket and recorded-file
 validation still require the board.
 
+## L4 M8 and M10 GPS time policy
+
+L4 M8/M10 now starts from valid GPS week/ToW and captured GPS-grid PPS without
+requiring a location fix or native UTC resolution. It applies a documented fixed
+18-second GPS-to-UTC offset, supplies UBX-MGA-GPS-UTC assistance, and logs raw
+GPS epochs with the applied offset every 30 seconds while awake. The volatile
+pulse/output profile is verified and restored after wake; the original 2048-byte
+UART RX ring is retained. M7 keeps its existing time admission; U5 is unchanged.
+
+See [the policy and rationale](../../docs/gnss-gps-time-20261211.md) for the
+adopted CGPM decision, precise admission checks, aiding fields, post-hoc alignment
+records and hardware validation procedure.
+
+## L4 M10 acquisition diagnostics
+
+The normal L4 image writes `GNSS DIAG` records to `/syslog.txt` and defmt/RTT
+until the first accepted UTC/PPS anchor. Each hardware wake starts a fresh
+acquisition window, including while recording continues in holdover. Recovery
+also restarts acquisition diagnostics. Power-off sends no diagnostic polls.
+U5 does not enable these diagnostics.
+
+- MON-SPAN and MON-RF are polled about every four seconds, one second apart.
+  SPAN records center/span/resolution, PGA gain and the exact strongest bin.
+  `SPAN32 max8_qdb_hex` contains 32 two-digit hex values: the maximum of each
+  consecutive group of eight original bins, in quarter-dB units. This is a
+  reduced spectrum that preserves narrow peaks, rather than a raw dump.
+- NAV-SAT and NAV-SIG run every 16 seconds. Replies produce an aggregate and
+  at most two detail records, rotating through all entries. NAV-STATUS and
+  NAV-PVT add TTFF, fix/UTC validity and accuracy information.
+- RXM-SFRBX is event driven, enabled in RAM for eight seconds in every 32.
+  The window avoids the large SAT/SIG polls. Summaries count decoded subframes
+  by constellation and report GPS LNAV subframe IDs as a bit mask. Zero counts
+  mean no subframes were observed in that sampling window. No navigation-word
+  dumps are emitted. On accepted PPS the stream is disabled and RAM readback
+  verifies this, with at most three OFF/readback attempts.
+- CFG-HW-RF_LNA_MODE is read from RAM once per acquisition, retried every
+  16 seconds until received. NORMAL/LOWGAIN/BYPASS are reported. Diagnostics
+  leave antenna/LNA/bias/navigation settings unchanged; only the volatile
+  SFRBX UART output is temporarily enabled. No BBR/flash settings are written.
+
+There is at most one extra acquisition request per second, no catch-up burst
+after stalls, and at most four decoded data records per second. Small
+window/lifecycle/ACK summaries are additional. Records fit the existing
+192-byte limit; the eight-entry queue and logging loss counters remain.
+`unanswered_mask` bits 0..6 mean SPAN, RF, SAT, SIG, STATUS, LNA and PVT:
+nonzero bits identify requests awaiting a usable reply. Malformed/suppressed
+counters expose parser failures and log rate limiting. NAK reports unsupported
+requests.
+
+The L4 framer is 1200 bytes in the static Embassy task state, sufficient for
+72-channel NAV-SIG. The UART RX ring is 2048 bytes. Replies are decoded in
+place without heap allocation or per-satellite stack arrays. The existing
+96 KiB SRAM1 linker limit and 32 KiB SRAM2 stack are retained.
+
+MON-RF antenna/jamming codes can be unknown or unavailable; a zero jamming
+code does not prove a clean RF environment. SPAN/PGA values are comparative.
+Field definitions and keys follow the
+[u-blox M10 SPG 5.10 interface manual](https://content.u-blox.com/sites/default/files/u-blox-M10-SPG-5.10_InterfaceDescription_UBX-21035062.pdf).
+
+From the repository root, build both images, program L4 and monitor until Ctrl+C:
+
+```powershell
+rtk proxy powershell -ExecutionPolicy Bypass -File scripts/firmware.ps1 aardwolf -Board l4 -Offline -MonitorSeconds 0
+```
+
+Host output is captured under `.probe-rs-logs/`. On-card diagnostics are in
+`/syslog.txt`. No extra feature flag or `config.caracal` setting is required.
+Host tests/build checks do not validate RF behavior or physical standby/wake.
+
 ## GNSS recovery after first calibration
 
 Both boards retain calibrated holdover and continue recording through GNSS errors.
@@ -245,7 +314,8 @@ between attempts. Recovery drives GPS_EN low for 500 ms, drains UART, enables
 the receiver and retries. L4 uses PB4 and reruns baud/profile detection; U5
 retains its fixed 9600-baud profile. Pending parser and UTC/PPS pairing state
 is discarded. PPS alone never supplies UTC. Failed recovery retries non-fatally.
-Normal duty cycling retains the rail and uses software standby.
+L4 scheduled off periods hold GPS_EN low and disable recovery until wake.
+U5 retains its existing software standby behavior.
 
 Warnings and non-storage fault latches attempt syslog logging. L4 attempts a
 final drain for asynchronous non-storage latches. Panics retain a checksummed
@@ -254,3 +324,13 @@ is best effort: SD faults prevent writes and power loss loses retained RAM.
 Initial calibration/profile admission is still required. Validate on hardware
 with bad/missing UART after calibration, continuing PPS, GPS_EN timing,
 reacquisition, uninterrupted recording and panic replay after reset.
+
+## L4 GPS hardware power cycling
+
+L4 drives GPS_EN low for receiver shutdown and high for wake; it sends no UART
+shutdown command. Wake acquisition allows 300 seconds (initial acquisition
+remains 900 seconds). Every wake repeats the full initial baud scan, receiver
+identification, transport/PPS setup and readback, bounded diagnostics, and fixed
+18-second leap aiding after fresh valid GPS time.
+No receiver RTC or RAM retention is assumed. Host calibration and recording
+continue in holdover. See [GPS timing policy](../../docs/gnss-gps-time-20261211.md).

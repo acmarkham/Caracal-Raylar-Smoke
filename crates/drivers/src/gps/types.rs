@@ -237,6 +237,8 @@ pub struct PpsInfo {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub struct TimeCorrelation {
+    /// Binary receiver GPS epoch uncertainty; None preserves NMEA behavior.
+    pub gps_accuracy_ns: Option<u32>,
     pub utc_time: UtcDateTime,
     pub local_timestamp: Instant,
     pub pps_timestamp: Option<Instant>,

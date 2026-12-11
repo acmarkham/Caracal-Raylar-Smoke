@@ -9,17 +9,20 @@ pub enum Frame<'a> {
     },
 }
 
-pub struct Framer {
-    buffer: [u8; 768],
+pub type Framer = BoundedFramer<768>;
+
+/// Larger storage is opt-in for boards receiving NAV-SIG for many channels.
+pub struct BoundedFramer<const N: usize> {
+    buffer: [u8; N],
     len: usize,
     state: u8,
     pub rejected: u32,
 }
 
-impl Default for Framer {
+impl<const N: usize> Default for BoundedFramer<N> {
     fn default() -> Self {
         Self {
-            buffer: [0; 768],
+            buffer: [0; N],
             len: 0,
             state: 0,
             rejected: 0,
@@ -27,7 +30,7 @@ impl Default for Framer {
     }
 }
 
-impl Framer {
+impl<const N: usize> BoundedFramer<N> {
     pub fn reset(&mut self) {
         self.len = 0;
         self.state = 0;

@@ -91,9 +91,9 @@ mod tests {
     use super::*;
     use crate::{config, gnss_profile, policy};
     #[test]
-    fn gps_uses_full_calibration_phase_qualification_and_retained_software_wake() {
+    fn gps_uses_full_calibration_phase_qualification_and_hardware_power() {
         use embassy_time::Duration;
-        use raylar_drivers::gps::{ublox, StartMode};
+        use raylar_drivers::gps::StartMode;
         let gps = config::gps(gnss_profile::Receiver::M10);
         assert!(gps.wait_for_frequency_calibration_lock);
         assert_eq!(gps.initial_start_mode, StartMode::Hot);
@@ -117,8 +117,8 @@ mod tests {
             ),
             (250, 500, 5)
         );
-        assert_eq!(gps.module_commands.standby, Some(ublox::STANDBY.as_slice()));
-        assert_eq!(gps.module_commands.wake, Some(ublox::WAKE.as_slice()));
+        assert!(gps.module_commands.standby.is_none());
+        assert!(gps.module_commands.wake.is_none());
         assert!(
             gps.module_commands.hot_start.is_none()
                 && gps.module_commands.warm_start.is_none()
@@ -126,7 +126,7 @@ mod tests {
         );
         for receiver in [gnss_profile::Receiver::M7, gnss_profile::Receiver::M8] {
             let legacy = config::gps(receiver);
-            assert_eq!(legacy.module_commands.standby, Some(receiver.standby()));
+            assert!(legacy.module_commands.standby.is_none());
             assert_eq!(legacy.module_commands.wake, gps.module_commands.wake);
             assert_eq!(legacy.gps_off_time, gps.gps_off_time);
             assert!(legacy.module_commands.hot_start.is_none());

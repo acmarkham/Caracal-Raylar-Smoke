@@ -1,10 +1,86 @@
 use super::*;
+use core::sync::atomic::AtomicBool;
 use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use embedded_io_async::ErrorType;
 
 struct SilentUart;
 impl ErrorType for SilentUart {
     type Error = core::convert::Infallible;
+}
+
+struct ColdStart<'a> {
+    powered: &'a AtomicBool,
+    pending: &'a AtomicBool,
+    completed: &'a AtomicU32,
+}
+impl GpsRecovery<SilentUart> for ColdStart<'_> {
+    fn enabled(&self) -> bool {
+        self.powered.load(Relaxed)
+    }
+    fn initialization_pending(&self) -> bool {
+        self.enabled() && self.pending.load(Relaxed)
+    }
+    async fn initialize_transport(&mut self, _: &mut SilentUart) -> bool {
+        // Longer than the cancellable UART read deadline: configuration must
+        // complete outside that deadline, even before oscillator calibration.
+        Timer::after_millis(20).await;
+        self.completed.fetch_add(1, Relaxed);
+        self.pending.store(false, Relaxed);
+        true
+    }
+    async fn recover(&mut self, _: &mut SilentUart) -> bool {
+        panic!("cold wake must not depend on fault recovery or calibration");
+    }
+}
+
+#[test]
+fn cold_initialization_runs_once_per_power_on_outside_read_timeout() {
+    extern crate std;
+    let resources: &'static GpsResources =
+        std::boxed::Box::leak(std::boxed::Box::new(GpsResources::new()));
+    let powered = AtomicBool::new(false);
+    let pending = AtomicBool::new(true);
+    let completed = AtomicU32::new(0);
+    embassy_futures::block_on(async {
+        let mut uart = SilentUart;
+        let serial = serial_rx_task(
+            &mut uart,
+            resources,
+            Duration::from_millis(1),
+            ColdStart {
+                powered: &powered,
+                pending: &pending,
+                completed: &completed,
+            },
+            Duration::from_millis(5),
+        );
+        let test = async {
+            Timer::after_millis(25).await;
+            assert_eq!(completed.load(Relaxed), 0, "no initialization while off");
+            for cycle in 1..=2 {
+                pending.store(true, Relaxed);
+                powered.store(true, Relaxed);
+                for _ in 0..100 {
+                    Timer::after_millis(1).await;
+                    if completed.load(Relaxed) == cycle {
+                        break;
+                    }
+                }
+                assert_eq!(completed.load(Relaxed), cycle);
+                Timer::after_millis(25).await;
+                assert_eq!(
+                    completed.load(Relaxed),
+                    cycle,
+                    "initialize only once per wake"
+                );
+                powered.store(false, Relaxed);
+                Timer::after_millis(5).await;
+            }
+            assert!(!resources.stats().initial_calibration_complete);
+            assert!(resources.latest_time_correlation().is_none());
+        };
+        embassy_futures::select::select(serial, test).await;
+    });
 }
 impl Read for SilentUart {
     async fn read(&mut self, _: &mut [u8]) -> Result<usize, Self::Error> {

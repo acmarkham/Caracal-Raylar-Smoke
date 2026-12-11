@@ -36,3 +36,5 @@ integrationtests/integration003_radiorange/radio_test_config.rs
 /.tmp
 l4-rollover-defmt.txt
 l4-rollover-defmt.txt
+/docs/gnss-acquisition-20261210
+/docs/gnss-analysis-20261211

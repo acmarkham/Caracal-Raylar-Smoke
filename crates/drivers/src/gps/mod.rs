@@ -122,6 +122,26 @@ impl<
         self.pps.try_get()
     }
 
+    /// Board binary-protocol adapter: a validated GPS epoch paired to a real
+    /// captured edge can acquire timing without inventing a position fix.
+    #[cfg(feature = "ublox-m10")]
+    pub fn publish_binary_time(&self, utc: UtcDateTime, received: Instant, pps: PpsInfo, gps_accuracy_ns: u32) {
+        publish_time_correlation_with_accuracy(&self.time.sender(), &self.time_events.immediate_publisher(), utc, received, Some(pps), Some(gps_accuracy_ns));
+        modify_stats(&self.stats.sender(), |s| {
+            // Historical field name: manager acquisition can be time-only.
+            s.got_first_fix = true;
+            s.last_successful_fix_time = Some(received);
+        });
+        let _ = self.manager_events.try_send(ManagerEvent::FixAcquired);
+    }
+
+    /// Publish actual position independently of timing readiness.
+    #[cfg(feature = "ublox-m10")]
+    pub fn publish_binary_position(&self, fix: GpsFix) {
+        self.fixes.sender().send(fix);
+        modify_stats(&self.stats.sender(), |s| s.num_fixes = s.num_fixes.saturating_add(1));
+    }
+
     /// Returns the latest NMEA time correlation emitted by the GPS driver.
     /// `pps_timestamp == None` means that NMEA time was published without a
     /// matching PPS edge inside the configured correlation window.
@@ -189,6 +209,10 @@ pub trait GpsRecovery<UART> {
     fn hardware_errors(&self) -> u32 { 0 }
     fn valid_messages(&self) -> u32 { 0 }
     fn requested(&self) -> bool { false }
+    /// A board power-on may require complete transport discovery/configuration.
+    /// Run outside cancellable Read calls, including before first calibration.
+    fn initialization_pending(&self) -> bool { false }
+    async fn initialize_transport(&mut self, _uart: &mut UART) -> bool { true }
     fn report(&mut self, _message: &'static str) {}
     fn recover(&mut self, uart: &mut UART) -> impl Future<Output = bool>;
 }
@@ -979,6 +1003,30 @@ where
     loop {
         let stats = resources.stats();
         let now = Instant::now();
+        if recovery.initialization_pending() {
+            parser = NmeaParser::new();
+            framer = NmeaFramer::new();
+            last_pps = None;
+            pending_time = None;
+            let initialized = with_timeout(
+                Duration::from_secs(60), recovery.initialize_transport(uart),
+            ).await.unwrap_or(false);
+            last_attempt = Instant::now();
+            last_valid = last_attempt;
+            errors_at_attempt = u64::from(resources.stats().num_uart_errors)
+                + u64::from(resources.stats().num_checksum_errors)
+                + u64::from(resources.stats().num_buffer_overflows)
+                + u64::from(recovery.hardware_errors());
+            valid_messages = recovery.valid_messages();
+            retry_recovery = false;
+            standby_since = last_attempt;
+            standby_counters = None;
+            if !initialized {
+                recovery.report("GNSS power-on initialization failed; retry while powered");
+                Timer::after_secs(1).await;
+            }
+            continue;
+        }
         let current_valid = recovery.valid_messages();
         if current_valid != valid_messages {
             last_valid = now;
@@ -1283,7 +1331,16 @@ fn publish_time_correlation<const WATCHERS: usize, const DEPTH: usize>(
     local_timestamp: Instant,
     pps: Option<PpsInfo>,
 ) {
+    publish_time_correlation_with_accuracy(time_pub,time_event_pub,utc_time,local_timestamp,pps,None);
+}
+
+fn publish_time_correlation_with_accuracy<const WATCHERS: usize, const DEPTH: usize>(
+    time_pub: &embassy_sync::watch::Sender<'_, GpsMutex, TimeCorrelation, WATCHERS>,
+    time_event_pub: &CorrelationEventPublisher<'_, DEPTH, WATCHERS>,
+    utc_time: UtcDateTime, local_timestamp: Instant, pps: Option<PpsInfo>, gps_accuracy_ns: Option<u32>,
+) {
     let correlation = TimeCorrelation {
+        gps_accuracy_ns,
         utc_time,
         local_timestamp,
         pps_timestamp: pps.map(|p| p.timestamp),

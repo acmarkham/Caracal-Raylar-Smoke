@@ -31,11 +31,12 @@ pub fn correlation_to_anchor(correlation: TimeCorrelation) -> Option<Anchor> {
         system_time: pps_timestamp,
         utc,
         quality: AnchorQuality::new(
-            if correlation.pps_timing_source == Some(PpsTimingSource::Tim4Capture) {
+            (if correlation.pps_timing_source == Some(PpsTimingSource::Tim4Capture) {
                 GPS_CAPTURE_PPS_UNCERTAINTY.as_micros()
             } else {
                 GPS_PPS_UNCERTAINTY.as_micros()
-            },
+            })
+            .saturating_add(u64::from(correlation.gps_accuracy_ns.unwrap_or(0)).div_ceil(1000)),
         ),
         source: TimeSource::GpsPps,
         capture_ticks: correlation.pps_capture_ticks,
@@ -91,6 +92,7 @@ mod tests {
 
     fn correlation(pps_timestamp: Option<Instant>) -> TimeCorrelation {
         TimeCorrelation {
+            gps_accuracy_ns: None,
             utc_time: UtcDateTime {
                 date: Some(UtcDate {
                     year: 2024,

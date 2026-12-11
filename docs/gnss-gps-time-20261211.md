@@ -1,0 +1,211 @@
+# L4 M8 and M10 recording from GPS time
+
+L4 M8/M10 recording now acquires timing from GPS week and time of week plus
+hardware PPS. Position and the receiver's native UTC validity are independent
+of recording admission. File names and the existing scheduler still use the
+UTC-shaped calendar derived from GPS with the explicit policy
+**UTC = GPS minus 18 seconds**. No position is invented. M7 and U5 keep their
+existing timing paths.
+
+## Rationale for the fixed offset
+
+The observed failure was a valid position with unresolved UTC and no useful
+UTC-based PPS. A receiver can know GPS time before it has decoded the broadcast
+UTC conversion information. Waiting for that information delayed recording by
+minutes. The recorder needs GPS second alignment, not a position or a native
+UTC solution, to start audio.
+
+This application deliberately adopts a fixed GPS-minus-UTC offset of 18 s.
+On 15 October 2026 the 28th CGPM adopted Resolution 5, making continuous UTC
+effective on 20 May 2027 and increasing the permitted UT1-minus-UTC magnitude
+to 3600 s. This supports treating the existing integer offset as a long-term
+engineering policy. The resolution establishes continuity, rather than itself
+specifying a GPS offset of 18 s. That numeric value remains explicit firmware
+policy and must be reviewed if authoritative time-scale information disagrees.
+See the [adopted BIPM resolution](https://www.bipm.org/en/cgpm-2026/resolution-5).
+
+The policy applies immediately to this firmware, including operation before
+20 May 2027. It is not a historical leap-second conversion table. Receiver
+reports never silently change the applied offset. Both the raw reported offset
+and the assumed offset are retained in logs; a valid reported disagreement
+produces `WARN gps_utc_offset_mismatch`.
+
+## Receiver configuration and aiding
+
+At initialization and every hardware wake, the volatile configuration selects:
+
+- TIMEPULSE0 on the GPS time grid, rising edge at the integer GPS second;
+- one-second period, synchronized to GNSS, with GPS time-grid alignment;
+- 100000 microsecond pulse length in both normal and locked parameter sets;
+- locked-parameter switching disabled so internal lock state cannot suppress PPS;
+- NAV-TIMEGPS output on UART1 at each navigation epoch.
+
+M8 uses CFG-TP5 and CFG-MSG; its existing antenna/RF-group and user pulse delays
+are read and preserved. M10 uses CFG-VALSET to RAM and CFG-VALGET RAM readback;
+its existing delay keys are untouched. Readback must verify the pulse profile
+and TIMEGPS output before time anchors can be admitted. Timing configuration is
+not written to BBR or receiver flash. The existing UART transport's RAM/BBR
+profile remains separate. M10 also enables assistance acknowledgements in RAM.
+
+As soon as NAV-TIMEGPS has valid ToW and GPS week, the host supplies
+UBX-MGA-GPS-UTC with current and future leap offsets both 18, UTC polynomial
+A0/A1 both zero, and reference week/ToW from that GPS observation. The reference
+week is encoded modulo 256 and ToW in the protocol's 4096-second units.
+Equal current/future offsets introduce no scheduled leap step.
+
+This is an integer-offset approximation, not externally measured subsecond
+GPS-to-UTC correction data. No UTC clock, build date or artificial position is
+sent as time assistance. A valid week is needed along with ToW to construct an
+absolute timestamp and current assistance reference. A ToW-only observation
+does not supply that missing date.
+
+Sending is retried at most three times, at least two seconds apart. MGA ACK
+acceptance/rejection is logged when supplied by the receiver. M8 configurations
+that do not enable assistance ACK can leave acceptance unconfirmed; a successful
+UART send is not reported as receiver acceptance. Timing admission uses GPS
+directly and therefore does not wait for aiding acceptance or native UTC flags.
+
+Packet definitions follow the
+[M8 protocol specification](https://content.u-blox.com/sites/default/files/products/documents/u-blox8-M8_ReceiverDescrProtSpec_UBX-13003221.pdf)
+and [M10 SPG 5.10 interface description](https://content.u-blox.com/sites/default/files/u-blox-M10-SPG-5.10_InterfaceDescription_UBX-21035062.pdf).
+
+## GPS and PPS admission
+
+The L4 binary adapter decodes checksum-validated, streamed NAV-TIMEGPS epochs.
+It does not poll TIMEGPS for admission: a poll near a pulse can return the
+preceding navigation epoch. Native NMEA UTC is excluded from this M8/M10 path
+so that it cannot overwrite or duplicate the chosen time policy.
+
+To admit a time label, the adapter requires valid GPS week and ToW, a valid
+payload/range, reported GPS time accuracy better than half a second, and
+an epoch within 2 ms of an integer GPS second. Signed fTOW and week-boundary
+carry are handled before calendar conversion. The label is paired only to a
+real captured PPS at or before receive time, no more than 750 ms old. The
+initial candidate needs a subsequent observation with consistent GPS-second
+and captured-PPS-count advances. Duplicate epochs, stale edges and inconsistent
+advances are rejected; pairing can resume after a consistent subsequent pair.
+
+Pulses can exist before GPS synchronization; a blinking LED alone is not time
+readiness. GPS validity and actual captured-edge/epoch checks remain required.
+Serial pairing cannot independently prove fine phase lock of a free-running
+output. Receiver GPS uncertainty is rounded up to microseconds and added to the
+existing capture bound in each anchor, so a 20 ms solution is not represented
+as a 100 microsecond solution. Verify initial phase against a reference PPS.
+
+This retains the serial-latency association contract of the existing NMEA/PPS
+path. It requires epoch output to arrive within that window; prolonged UART
+backlog remains a transport problem to diagnose, not proof of current time.
+The chained timer's capture timestamp and counter pass through to the existing
+Time Service estimator. There is no software PPS generated from UART arrival.
+
+Time-only acquisition notifies the existing GPS duty-cycle manager without
+publishing a fake location. Actual valid NAV-PVT positions update the Location
+Service separately. `num_fixes` continues to count positions; the manager's
+historically named `got_first_fix` also means successful time acquisition for
+this adapter. Thus `Calibrating` with no position fixes can be expected.
+
+Recording starts at its normal next calendar-minute boundary using GPS-derived
+time. Oscillator calibration, holdover and phase qualification remain in the
+shared services. Acquisition diagnostics still stop after an accepted anchor
+and restart on wake. Standby generates no periodic host UART traffic.
+
+## Persistent records for later alignment correction
+
+The first GPS observation, the first successfully joined GPS/PPS observation,
+and then observations at approximately 30-second intervals while awake are
+written to `/syslog.txt` and RTT:
+
+- `gps_time`: full GPS week, integer ToW milliseconds, signed fTOW nanoseconds,
+  validity flags, reported time accuracy, raw receiver leap offset, applied
+  offset and `source=fixed`. The raw offset is meaningful only when validity
+  bit 2 is set; it may itself reflect the assistance supplied by this firmware.
+- `gps_time_join`: GPS seconds since 1980-01-06, corresponding derived Unix UTC
+  seconds, captured PPS sequence/counter and receive monotonic ticks; otherwise
+  an explicit unmatched indication.
+- Assistance attempt/ACK records and any fixed-versus-receiver disagreement.
+
+GPS seconds and the applied offset preserve enough information to change the
+integer alignment later, rather than trusting filenames alone. Files retain
+the existing boot/firmware/time metadata. While GPS_EN is low the log marks
+GPS unavailable and the Time Service continues calibrated holdover; it does
+not claim newly measured GPS time while powered off.
+
+## L4 receiver power and cold wake
+
+L4 duty cycling drives GPS_EN low to shut down the receiver and high to start
+it again. It sends no UART standby/shutdown command. Receiver RTC, RAM, aiding
+and UART baud retention are not assumed: the observed wake failures justify
+treating each power-on as a fresh receiver start.
+
+Each wake repeats the first-start baud scan, MON-VER receiver identification,
+38400-baud transport configuration/readback, GPS-grid PPS and NAV-TIMEGPS
+configuration/readback. It resets partial frames, old time/PPS pairing,
+configuration acknowledgements and leap-aiding state. Fixed 18-second
+MGA-GPS-UTC aiding is therefore sent again when fresh valid GPS time arrives.
+Acquisition diagnostics are enabled again with the same bounded rates and
+disabled after a new accepted PPS anchor. Long initialization runs outside
+the shared driver's short cancellable UART-read deadline.
+
+The wake acquisition budget is 300 seconds (previously 90); initial acquisition
+retains its existing 900-second budget. A timeout powers the receiver off and
+uses the normal retry schedule. UART polls and automatic hardware recovery
+cannot re-enable a receiver during its scheduled off interval. Calibration,
+recording and the host Time Service continue through receiver power cycles;
+phase qualification still controls shutdown after reacquisition.
+
+Logs include `GNSS power=off GPS_EN=low`, `GNSS power=on GPS_EN=high
+cold_start=true acquisition_s=300`, repeated detection/profile/aiding records,
+and `gps_power_off_verified` when UART and PPS counters remain quiet. These
+are functional checks; GPS_EN electrical behavior and cold acquisition still
+need verification on the attached board.
+
+Records remain below the existing 192-byte message limit. GPS telemetry adds
+normally two records per 30 seconds; it remains active after RF acquisition
+diagnostics stop. The 2048-byte UART RX ring is restored. L4 has two subscriber
+slots per GPS stream and one retained event per raw diagnostic stream, matching
+its actual watcher usage and fitting the additional timing state in SRAM1.
+
+## Build and program
+
+From the repository root, build both release images and program/monitor L4:
+
+```powershell
+rtk proxy powershell -ExecutionPolicy Bypass -File scripts/firmware.ps1 aardwolf -Board l4 -Offline -MonitorSeconds 0
+```
+
+If the current images are already built, program and monitor them with:
+
+```powershell
+rtk proxy powershell -ExecutionPolicy Bypass -File scripts/firmware.ps1 aardwolf -Board l4 -NoBuild -MonitorSeconds 0
+```
+
+Ctrl+C ends monitoring. Host output is captured under `.probe-rs-logs/`.
+No `config.caracal` change or additional feature flag is required.
+
+## Verification
+
+Host regressions cover GPS-valid/UTC-unresolved input without any position,
+negative fractions and week/midnight carry, assistance fields, strict M8/M10
+configuration readback, delayed/duplicate PPS matching and recovery from a
+count mismatch. A time-only publication is passed through the real Time Service
+anchor converter, checking both its UTC label and captured edge timestamp while
+the location remains absent. Release builds check both board compositions and
+the L4 linker memory/stack limits.
+
+Physical M8/M10 testing must confirm PPS begins with GPS validity before native
+UTC resolution, MGA acceptance on the attached firmware, time-only audio start,
+and repeated hardware power-off/cold wake with uninterrupted recording and GPS log joins.
+
+Host validation on 11 December: 63 L4-profile application tests, 40 shared
+application tests and 20 GPS driver tests pass; U5/L4 release builds pass. Cold
+wake initialization is tested before calibration with configuration taking
+longer than the cancellable UART-read deadline, once per power-on and never
+while powered off. The
+broader Time Service suite has four failures in existing estimator tests
+(`estimates_frequency_error_with_long_baseline_regression`,
+`frequency_regression_rejects_one_in_window_outlier`,
+`hardware_scale_sample_handles_small_capture_quantization`, and
+`holdover_warning_is_one_way_until_an_anchor_is_accepted`). The same four fail
+with the L4 profile disabled; the estimator source is unchanged. The new
+GPS-only test separately checks conversion and ingestion of a real PPS anchor
+into that estimator. The broader suite is therefore not claimed to pass.
