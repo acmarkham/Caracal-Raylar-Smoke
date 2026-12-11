@@ -103,7 +103,7 @@ mod tests {
             Duration::from_secs(if cfg!(feature = "bench-gps-cycle") {
                 30
             } else {
-                1800
+                300
             })
         );
         let phase = gps.phase_qualified_shutdown.unwrap();

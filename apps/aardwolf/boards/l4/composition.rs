@@ -166,6 +166,7 @@ async fn run(spawner: Spawner) -> ! {
     let green = Output::new(p.PC3, Level::High, Speed::Low);
     let blue = Output::new(p.PC1, Level::High, Speed::Low);
     let detect = Input::new(p.PC6, Pull::Up);
+    gnss::uart_pins_connected(false);
     let enable = embassy_stm32::gpio::Output::new(p.PB4, embassy_stm32::gpio::Level::High, embassy_stm32::gpio::Speed::Low);
     let buzzer = caracal_evo::buzzer::Buzzer::new(p.TIM8, p.PB14);
     spawner.spawn(ui::task(red, blue, green, detect, buzzer).unwrap());
@@ -189,6 +190,7 @@ async fn run(spawner: Spawner) -> ! {
     streams::BOOT_ID.store(quad::boot_id(p.RNG), Relaxed);
     #[cfg(not(feature = "local-time"))]
     {
+        Timer::after_millis(50).await;
         let chain = capture::start(p.TIM3, p.TIM2, p.PB5);
         defmt::info!("AARDWOLF L4 PPS uncertainty_us={}", chain.uncertainty_us);
         let mut uart_config = usart::Config::default();

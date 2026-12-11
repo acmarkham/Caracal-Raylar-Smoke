@@ -51,6 +51,35 @@ bind_interrupts!(pub struct Irqs {
 });
 
 /// The manager and serial recovery coroutine share the pin within one task.
+/// The UART retains ownership of PA2/PA3. Only its GPIO mux is disconnected
+/// during power transitions; no second HAL pin owner is created.
+pub fn uart_pins_connected(connected: bool) {
+    use embassy_stm32::pac::{self, gpio::vals};
+    cortex_m::interrupt::free(|_| {
+        pac::RCC.ahb2enr().modify(|w| w.set_gpioaen(true));
+        let gpio = pac::GPIOA;
+        for pin in [2, 3] {
+            // Remove the awake RX pull-down as well as the TX output driver.
+            gpio.moder()
+                .modify(|w| w.set_moder(pin, vals::Moder::ANALOG));
+            gpio.pupdr()
+                .modify(|w| w.set_pupdr(pin, vals::Pupdr::FLOATING));
+            if connected {
+                gpio.afr(0).modify(|w| w.set_afr(pin, 7)); // USART2
+                gpio.otyper().modify(|w| w.set_ot(pin, vals::Ot::PUSH_PULL));
+                gpio.ospeedr()
+                    .modify(|w| w.set_ospeedr(pin, vals::Ospeedr::MEDIUM_SPEED));
+                if pin == 3 {
+                    gpio.pupdr()
+                        .modify(|w| w.set_pupdr(pin, vals::Pupdr::PULL_DOWN));
+                }
+                gpio.moder()
+                    .modify(|w| w.set_moder(pin, vals::Moder::ALTERNATE));
+            }
+        }
+    });
+}
+
 struct Power<'a>(&'a RefCell<embassy_stm32::gpio::Output<'static>>);
 impl gps::GpsPowerControl for Power<'_> {
     type Error = Infallible;
@@ -65,12 +94,13 @@ impl gps::GpsPowerControl for Power<'_> {
                 ));
             }
         } else if !ASLEEP.swap(true, Relaxed) {
+            uart_pins_connected(false);
             self.0.borrow_mut().set_low();
             PROFILE_VALID.store(false, Relaxed);
             INITIALIZE_PENDING.store(false, Relaxed);
             SLEEPS.fetch_add(1, Relaxed);
             diagnostic_log(format_args!(
-                "GNSS power=off GPS_EN=low; gps_time unavailable reason=power_off applied_leap_s=18"
+                "GNSS power=off GPS_EN=low uart_pins=high_z pulls=none; gps_time unavailable reason=power_off applied_leap_s=18"
             ));
         }
         Ok(())
@@ -119,8 +149,6 @@ pub struct Serial {
     nmea_pos: usize,
     nmea_len: usize,
     next_poll: Instant,
-    next_identity_poll: Instant,
-    wake_versions: u32,
     fresh_fix: Option<Instant>,
     ack: bool,
     nak: bool,
@@ -132,6 +160,17 @@ pub struct Serial {
     config_poll: usize,
 }
 impl Serial {
+    fn restore_uart(&mut self) -> Result<(), usart::Error> {
+        let mut config = usart::Config::default();
+        config.baudrate = 38400;
+        config.eager_reads = Some(1);
+        config.rx_pull = embassy_stm32::gpio::Pull::Down;
+        self.uart
+            .set_config(&config)
+            .map_err(|_| usart::Error::Framing)?;
+        uart_pins_connected(true);
+        Ok(())
+    }
     pub fn new(uart: BufferedUart<'static>) -> Self {
         Self {
             uart,
@@ -148,8 +187,6 @@ impl Serial {
             nmea_pos: 0,
             nmea_len: 0,
             next_poll: Instant::now(),
-            next_identity_poll: Instant::now(),
-            wake_versions: 0,
             fresh_fix: None,
             ack: false,
             nak: false,
@@ -173,7 +210,7 @@ impl Serial {
         .unwrap_or(Err(usart::Error::Framing))
     }
     /// Run after every power-on; no receiver RAM, RTC or baud retention assumed.
-    pub async fn initialize(&mut self) -> Result<Receiver, usart::Error> {
+    pub async fn initialize(&mut self, restart_navigation: bool) -> Result<Receiver, usart::Error> {
         self.reset_rx();
         self.receiver = None;
         self.timing = Timing::new();
@@ -182,7 +219,6 @@ impl Serial {
         self.ram = false;
         self.bbr = false;
         PROFILE_VALID.store(false, Relaxed);
-        self.wake_versions = VERSIONS.load(Relaxed);
         self.config_poll = 0;
         self.next_poll = Instant::now();
         self.next_diagnostics = Instant::now();
@@ -204,12 +240,12 @@ impl Serial {
                 self.reset_rx();
                 self.send(&ublox::WAKE).await?;
                 Timer::after_millis(500).await;
-                self.next_identity_poll = Instant::now();
+                self.next_poll = Instant::now();
                 let deadline = Instant::now() + Duration::from_secs(2);
                 while VERSIONS.load(Relaxed) == baseline && Instant::now() < deadline {
-                    if Instant::now() >= self.next_identity_poll {
+                    if Instant::now() >= self.next_poll {
                         self.send(&ublox::MON_VER).await?;
-                        self.next_identity_poll = Instant::now() + Duration::from_millis(500);
+                        self.next_poll = Instant::now() + Duration::from_millis(500);
                     }
                     let _ = with_timeout(Duration::from_millis(100), self.pump()).await;
                 }
@@ -264,6 +300,14 @@ impl Serial {
             );
         }
         PROFILE_VALID.store(true, Relaxed);
+        if restart_navigation {
+            self.send(&gnss_time::GNSS_RESET).await?;
+            diagnostic_log(format_args!(
+                "GNSS CFG-RST sent mode=02 navBbrMask=0000 navigation_data=preserved"
+            ));
+            Timer::after_millis(1000).await;
+            self.reset_rx();
+        }
         self.configure_timing().await?;
         if receiver == Receiver::M10 {
             // Clear a previous session's volatile event stream before polling.
@@ -301,10 +345,14 @@ impl Serial {
                 }
                 let _ = with_timeout(Duration::from_millis(500), self.pump()).await;
             }
-            self.send(&gnss_time::m8_pulse_set(self.timing.delays))
-                .await?;
+            self.send(&gnss_time::m8_pulse_set(
+                self.timing.delays,
+                self.timing.pulse_enabled,
+            ))
+            .await?;
         } else {
-            self.send(&gnss_time::m10_pulse_set()).await?;
+            self.send(&gnss_time::m10_pulse_set(self.timing.pulse_enabled))
+                .await?;
         }
         self.timing.pulse_verified = false;
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -328,7 +376,7 @@ impl Serial {
             let _ = with_timeout(Duration::from_millis(500), self.pump()).await;
         }
         diagnostic_log(format_args!(
-            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 use_locked=false applied_leap_s=18 position_required=false"
+            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 gate=GPS_valid_03 applied_leap_s=18 position_required=false"
         ));
         Ok(())
     }
@@ -549,7 +597,8 @@ impl Serial {
                         self.timing.delays[4..].copy_from_slice(&payload[24..28]);
                         self.timing.tp_read = true;
                         if self.receiver == Some(Receiver::M8) {
-                            self.timing.pulse_verified = gnss_time::m8_pulse_matches(payload);
+                            self.timing.pulse_verified =
+                                gnss_time::m8_pulse_matches(payload, self.timing.pulse_enabled);
                         }
                     }
                     Frame::Ubx {
@@ -631,7 +680,7 @@ impl Serial {
                         payload,
                     } => {
                         if self.receiver == Some(Receiver::M10)
-                            && gnss_time::m10_pulse_matches(payload)
+                            && gnss_time::m10_pulse_matches(payload, self.timing.pulse_enabled)
                         {
                             self.timing.pulse_verified = true;
                             self.timing.time_output_verified = true;
@@ -695,6 +744,24 @@ impl Read for Serial {
                 Timer::after_millis(100).await;
                 continue;
             }
+            if self.gps_time_mode() {
+                let enabled = self.timing.latest.is_some_and(GpsTime::valid_gps);
+                if enabled != self.timing.pulse_enabled {
+                    // Explicit output gate: do not depend on receiver UTC/lock state.
+                    if self.receiver == Some(Receiver::M10) {
+                        self.send(&gnss_time::m10_pulse_set(enabled)).await?;
+                    } else {
+                        self.send(&gnss_time::m8_pulse_set(self.timing.delays, enabled))
+                            .await?;
+                    }
+                    self.timing.pulse_enabled = enabled;
+                    self.timing.pulse_verified = false;
+                    diagnostic_log(format_args!(
+                        "GNSS PPS enabled={} GPS_valid_03={}",
+                        enabled, enabled
+                    ));
+                }
+            }
             self.acquisition_tick().await?;
             if self.gps_time_mode()
                 && !ASLEEP.load(Relaxed)
@@ -703,8 +770,19 @@ impl Read for Serial {
             {
                 self.timing.next_aid = Instant::now() + Duration::from_millis(500);
                 if self.receiver == Some(Receiver::M10) {
+                    if !self.timing.pulse_verified {
+                        self.send(&gnss_time::m10_pulse_set(self.timing.pulse_enabled))
+                            .await?;
+                    }
                     self.send(&gnss_time::m10_pulse_poll()).await?;
                 } else {
+                    if !self.timing.pulse_verified {
+                        self.send(&gnss_time::m8_pulse_set(
+                            self.timing.delays,
+                            self.timing.pulse_enabled,
+                        ))
+                        .await?;
+                    }
                     self.send(&gnss_time::TP5_POLL).await?;
                     self.send(&gnss_time::M8_TIME_POLL).await?;
                 }
@@ -766,13 +844,6 @@ impl Read for Serial {
                 }
                 self.next_poll = Instant::now() + Duration::from_secs(1);
             }
-            if !ASLEEP.load(Relaxed)
-                && VERSIONS.load(Relaxed) <= self.wake_versions
-                && Instant::now() >= self.next_identity_poll
-            {
-                self.send(&ublox::MON_VER).await?;
-                self.next_identity_poll = Instant::now() + Duration::from_secs(1);
-            }
             // Periodically service the scheduler even if a receiver is silent.
             // Framing/partial reads live in self and survive cancellation.
             if let Ok(result) = with_timeout(Duration::from_millis(200), self.pump()).await {
@@ -824,7 +895,10 @@ pub async fn driver_task(
     // Construct the large protocol state inside the task, then lend it to the
     // shared driver. Task arguments and nested futures retain only handles.
     let mut serial = Serial::new(uart);
-    let receiver = serial.initialize().await.expect("initial GNSS profile");
+    let receiver = serial
+        .initialize(false)
+        .await
+        .expect("initial GNSS profile");
     let config = aardwolf::config::gps(receiver);
     let enable = RefCell::new(enable);
     gps::GpsDriver::new(&mut serial, pps, Power(&enable), &GPS, config)
@@ -836,6 +910,9 @@ struct Recovery<'a> {
     enable: &'a RefCell<embassy_stm32::gpio::Output<'static>>,
 }
 impl gps::GpsRecovery<&mut Serial> for Recovery<'_> {
+    fn recover_on_errors(&self) -> bool {
+        false
+    }
     fn enabled(&self) -> bool {
         !ASLEEP.load(Relaxed)
     }
@@ -844,8 +921,17 @@ impl gps::GpsRecovery<&mut Serial> for Recovery<'_> {
     }
     async fn initialize_transport(&mut self, serial: &mut &mut Serial) -> bool {
         crate::gnss_recovery::clear(&mut serial.uart).await;
-        Timer::after_millis(500).await;
-        let success = serial.initialize().await.is_ok();
+        Timer::after_millis(3000).await;
+        if ASLEEP.load(Relaxed) {
+            return false;
+        }
+        if serial.restore_uart().is_err() {
+            return false;
+        }
+        diagnostic_log(format_args!(
+            "GNSS UART restored after power-on delay tx=PA2 rx=PA3 baud=38400"
+        ));
+        let success = serial.initialize(true).await.is_ok();
         if success {
             INITIALIZE_PENDING.store(false, Relaxed);
             RECOVER.store(false, Relaxed);
@@ -878,6 +964,7 @@ impl gps::GpsRecovery<&mut Serial> for Recovery<'_> {
         let _guard = RecoveryGuard;
         RECOVER.store(false, Relaxed);
         PROFILE_VALID.store(false, Relaxed);
+        uart_pins_connected(false);
         self.enable.borrow_mut().set_low();
         Timer::after_millis(500).await;
         // A manager timeout can power off while recovery is awaiting the UART.

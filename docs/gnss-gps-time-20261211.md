@@ -40,6 +40,14 @@ At initialization and every hardware wake, the volatile configuration selects:
 - locked-parameter switching disabled so internal lock state cannot suppress PPS;
 - NAV-TIMEGPS output on UART1 at each navigation epoch.
 
+PPS is explicitly disabled at configuration time. The host enables it only
+after NAV-TIMEGPS reports both ToW and week valid (`valid & 0x03 == 0x03`, so
+both `03` and `07` qualify), and disables it again if those validity bits clear.
+The stream must remain available while PPS is disabled, allowing acquisition
+and leap aiding to proceed without a PPS dependency. Enable changes are
+verified by profile readback. UART/configuration latency applies to this host
+gate; it cannot suppress receiver-default pulses before initial configuration.
+
 M8 uses CFG-TP5 and CFG-MSG; its existing antenna/RF-group and user pulse delays
 are read and preserved. M10 uses CFG-VALSET to RAM and CFG-VALGET RAM readback;
 its existing delay keys are untouched. Readback must verify the pulse profile
@@ -137,6 +145,17 @@ it again. It sends no UART standby/shutdown command. Receiver RTC, RAM, aiding
 and UART baud retention are not assumed: the observed wake failures justify
 treating each power-on as a fresh receiver start.
 
+Before lowering GPS_EN, PA2/TX and PA3/RX are disconnected from USART2 and
+placed in analog mode with no pull resistors. The awake RX pull-down is
+therefore removed during sleep. The UART object retains exclusive pin ownership;
+the board changes only the GPIO mux, in an interrupt-masked critical section.
+After GPS_EN rises, pins remain high impedance through the wake delay and
+stale-buffer drain. The UART is reconfigured at 38400 baud and PA2/PA3 AF7 is
+restored before discovery. Initial boot also holds both pins high impedance,
+raises GPS_EN, and waits at least 50 ms before constructing the UART. Recovery
+power cycles use the same pin sequencing. This addresses UART-pin leakage;
+it does not isolate other receiver connections or guarantee zero supply current.
+
 Each wake repeats the first-start baud scan, MON-VER receiver identification,
 38400-baud transport configuration/readback, GPS-grid PPS and NAV-TIMEGPS
 configuration/readback. It resets partial frames, old time/PPS pairing,
@@ -152,6 +171,20 @@ uses the normal retry schedule. UART polls and automatic hardware recovery
 cannot re-enable a receiver during its scheduled off interval. Calibration,
 recording and the host Time Service continue through receiver power cycles;
 phase qualification still controls shutdown after reacquisition.
+
+For the shorter L4 test cycle, normal off time is now 300 seconds (U5 remains
+1800 seconds; the explicit `bench-gps-cycle` feature remains 30 seconds).
+UART hardware/checksum/overflow errors remain logged but no longer trigger L4
+power-cycle recovery. Silent transport or an explicit recovery request can
+still trigger recovery; normal acquisition timeouts use the off/retry schedule.
+
+After GPS_EN rises, wake initialization drains stale UART bytes and waits
+three seconds before baud discovery/configuration. Once the transport is
+verified it sends UBX-CFG-RST with `navBbrMask=0x0000`, `resetMode=0x02`, and
+reserved byte zero: a controlled GNSS-only software reset clearing no BBR
+navigation-data sections. It waits one second, clears partial frames, and
+restores/verifies the timing profile. This requests preservation of any data
+that survived hardware power-off; it cannot restore data already lost.
 
 Logs include `GNSS power=off GPS_EN=low`, `GNSS power=on GPS_EN=high
 cold_start=true acquisition_s=300`, repeated detection/profile/aiding records,
@@ -196,8 +229,8 @@ Physical M8/M10 testing must confirm PPS begins with GPS validity before native
 UTC resolution, MGA acceptance on the attached firmware, time-only audio start,
 and repeated hardware power-off/cold wake with uninterrupted recording and GPS log joins.
 
-Host validation on 11 December: 63 L4-profile application tests, 40 shared
-application tests and 20 GPS driver tests pass; U5/L4 release builds pass. Cold
+Host validation on 11 December: 64 L4-profile application tests, 40 shared
+application tests and 21 GPS driver tests pass; U5/L4 release builds pass. Cold
 wake initialization is tested before calibration with configuration taking
 longer than the cancellable UART-read deadline, once per power-on and never
 while powered off. The

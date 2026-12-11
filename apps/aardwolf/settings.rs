@@ -43,7 +43,7 @@ pub const GPS_ON_SECONDS: u64 = 60;
 pub const GPS_OFF_SECONDS: u64 = if cfg!(feature = "bench-gps-cycle") {
     30
 } else {
-    1800
+    if cfg!(feature = "profile-l4") { 300 } else { 1800 }
 };
 pub fn gps_phase_config() -> raylar_drivers::gps::PhaseQualifiedShutdownConfig {
     raylar_drivers::gps::PhaseQualifiedShutdownConfig {

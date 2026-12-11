@@ -106,6 +106,57 @@ impl GpsRecovery<SilentUart> for FailingRecovery<'_> {
     }
 }
 
+struct NoErrorRecovery<'a>(&'a AtomicU32);
+impl GpsRecovery<SilentUart> for NoErrorRecovery<'_> {
+    fn valid_messages(&self) -> u32 {
+        // Model continuing valid UBX traffic alongside UART error bursts.
+        Instant::now().as_millis() as u32
+    }
+    fn recover_on_errors(&self) -> bool {
+        false
+    }
+    fn hardware_errors(&self) -> u32 {
+        1000
+    }
+    async fn recover(&mut self, _: &mut SilentUart) -> bool {
+        self.0.fetch_add(1, Relaxed);
+        true
+    }
+}
+
+#[test]
+fn uart_errors_do_not_restart_acquisition_when_board_opts_out() {
+    extern crate std;
+    let resources: &'static GpsResources =
+        std::boxed::Box::leak(std::boxed::Box::new(GpsResources::new()));
+    resources.stats.sender().send(GpsStats {
+        operating_state: OperatingState::Reacquiring,
+        initial_calibration_complete: true,
+        ..Default::default()
+    });
+    let attempts = AtomicU32::new(0);
+    embassy_futures::block_on(async {
+        let mut uart = SilentUart;
+        let serial = serial_rx_task(
+            &mut uart,
+            resources,
+            Duration::from_millis(1),
+            NoErrorRecovery(&attempts),
+            Duration::from_millis(5),
+        );
+        let test = async {
+            // Introduce errors after calibration establishes its baseline.
+            Timer::after_millis(10).await;
+            resources.stats.sender().send_modify(|slot| {
+                slot.as_mut().unwrap().num_uart_errors += 100;
+            });
+            Timer::after_millis(30).await;
+            assert_eq!(attempts.load(Relaxed), 0);
+        };
+        embassy_futures::select::select(serial, test).await;
+    });
+}
+
 #[test]
 fn missing_uart_with_continuing_pps_retries_only_after_calibration() {
     extern crate std;

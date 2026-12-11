@@ -205,6 +205,7 @@ pub trait GpsPowerControl {
 /// Board-owned recovery runs in the serial coroutine, so it cannot race a
 /// UART read/write. It must be bounded and must not reset the time service.
 pub trait GpsRecovery<UART> {
+    fn recover_on_errors(&self) -> bool { true }
     fn enabled(&self) -> bool { true }
     fn hardware_errors(&self) -> u32 { 0 }
     fn valid_messages(&self) -> u32 { 0 }
@@ -1067,7 +1068,7 @@ where
             last_valid = now;
         }
         if recovery.enabled() && calibrated && now - last_attempt >= recovery_interval
-            && (retry_recovery || standby_activity || recovery.requested() || errors.saturating_sub(errors_at_attempt) >= 8
+            && (retry_recovery || standby_activity || recovery.requested() || (recovery.recover_on_errors() && errors.saturating_sub(errors_at_attempt) >= 8)
                 || now - last_valid >= recovery_interval)
         {
             recovery.report("GNSS warning: UART/standby unhealthy; GPS_EN recovery; calibrated holdover retained");

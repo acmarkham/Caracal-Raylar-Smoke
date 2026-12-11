@@ -4,12 +4,15 @@ use embassy_time::{Duration, Instant};
 use raylar_drivers::gps::{PpsInfo, UtcDate, UtcDateTime, UtcTime, ublox};
 
 pub const LEAP_SECONDS: i8 = 18;
+// GNSS-only controlled reset, navBbrMask=0: clear no navigation data.
+pub const GNSS_RESET: [u8; 12] = ublox::packet(6, 4, &[0, 0, 2, 0]);
 pub const M8_TIME_OUTPUT: [u8; 16] = ublox::packet(6, 1, &[1, 0x20, 0, 1, 0, 0, 0, 0]);
 pub const M8_TIME_POLL: [u8; 10] = ublox::packet(6, 1, &[1, 0x20]);
 pub const TP5_POLL: [u8; 9] = ublox::packet(6, 0x31, &[0]);
 
 // RAM only. Period in microseconds, pulse length in microseconds, GPS grid.
-// Keep pulses enabled before the receiver's internal locked-mode transition.
+// Host gates pulse enable on NAV-TIMEGPS week/ToW validity, independently of
+// the receiver's internal UTC/locked-mode transition.
 const TP_KEYS: [(u32, u32); 14] = [
     (0x20050023, 0),
     (0x20050030, 1),
@@ -26,7 +29,7 @@ const TP_KEYS: [(u32, u32); 14] = [
     (0x10110025, 1), // ACKAIDING, so MGA acceptance is observable.
     (0x20910048, 1), // NAV-TIMEGPS UART1 each epoch, never a stale polled epoch.
 ];
-pub fn m10_pulse_set() -> [u8; 94] {
+pub fn m10_pulse_set(enabled: bool) -> [u8; 94] {
     let mut p = [0; 86];
     p[1] = 1;
     let mut at = 4;
@@ -34,6 +37,11 @@ pub fn m10_pulse_set() -> [u8; 94] {
         p[at..at + 4].copy_from_slice(&key.to_le_bytes());
         at += 4;
         let n = if key >> 28 == 4 { 4 } else { 1 };
+        let value = if key == 0x10050007 {
+            u32::from(enabled)
+        } else {
+            value
+        };
         p[at..at + n].copy_from_slice(&value.to_le_bytes()[..n]);
         at += n;
     }
@@ -47,7 +55,7 @@ pub fn m10_pulse_poll() -> [u8; 68] {
     }
     ublox::packet(6, 0x8b, &p)
 }
-pub fn m10_pulse_matches(p: &[u8]) -> bool {
+pub fn m10_pulse_matches(p: &[u8], enabled: bool) -> bool {
     if p.len() != 86 || p[..4] != [1, 0, 0, 0] {
         return false;
     }
@@ -59,7 +67,17 @@ pub fn m10_pulse_matches(p: &[u8]) -> bool {
             return false;
         };
         let n = if key >> 28 == 4 { 4 } else { 1 };
-        if seen & (1 << i) != 0 || p.get(at..at + n) != Some(&TP_KEYS[i].1.to_le_bytes()[..n]) {
+        if seen & (1 << i) != 0
+            || p.get(at..at + n)
+                != Some(
+                    &(if key == 0x10050007 {
+                        u32::from(enabled)
+                    } else {
+                        TP_KEYS[i].1
+                    })
+                    .to_le_bytes()[..n],
+                )
+        {
             return false;
         }
         seen |= 1 << i;
@@ -67,7 +85,7 @@ pub fn m10_pulse_matches(p: &[u8]) -> bool {
     }
     at == p.len() && seen == 0x3fff
 }
-pub fn m8_pulse_set(delays: [u8; 8]) -> [u8; 40] {
+pub fn m8_pulse_set(delays: [u8; 8], enabled: bool) -> [u8; 40] {
     let mut p = [0; 32];
     p[1] = 1;
     p[4..8].copy_from_slice(&delays[..4]);
@@ -76,17 +94,17 @@ pub fn m8_pulse_set(delays: [u8; 8]) -> [u8; 40] {
     p[16..20].copy_from_slice(&100_000u32.to_le_bytes());
     p[20..24].copy_from_slice(&100_000u32.to_le_bytes());
     p[24..28].copy_from_slice(&delays[4..]);
-    p[28..32].copy_from_slice(&0xf3u32.to_le_bytes());
+    p[28..32].copy_from_slice(&(0xf2u32 | u32::from(enabled)).to_le_bytes());
     ublox::packet(6, 0x31, &p)
 }
-pub fn m8_pulse_matches(p: &[u8]) -> bool {
+pub fn m8_pulse_matches(p: &[u8], enabled: bool) -> bool {
     p.len() == 32
         && p[0] == 0
         && u32_at(p, 8) == 1_000_000
         && u32_at(p, 12) == 1_000_000
         && u32_at(p, 16) == 100_000
         && u32_at(p, 20) == 100_000
-        && u32_at(p, 28) & 0x7ff == 0xf3
+        && u32_at(p, 28) & 0x7ff == (0xf2 | u32::from(enabled))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -185,6 +203,7 @@ pub fn utc_for_gps_second(gps: i64) -> UtcDateTime {
 
 pub struct Timing {
     pub pulse_verified: bool,
+    pub pulse_enabled: bool,
     pub time_output_verified: bool,
     pub tp_read: bool,
     pub delays: [u8; 8],
@@ -201,6 +220,7 @@ impl Timing {
     pub fn new() -> Self {
         Self {
             pulse_verified: false,
+            pulse_enabled: false,
             time_output_verified: false,
             tp_read: false,
             delays: [0; 8],
@@ -220,7 +240,7 @@ impl Timing {
         pps: Option<PpsInfo>,
         received: Instant,
     ) -> Option<(i64, PpsInfo)> {
-        if !self.pulse_verified || !self.time_output_verified {
+        if !self.pulse_enabled || !self.pulse_verified || !self.time_output_verified {
             return None;
         }
         let second = time.edge_seconds()?;
@@ -272,6 +292,7 @@ mod tests {
     fn ready() -> Timing {
         let mut s = Timing::new();
         s.pulse_verified = true;
+        s.pulse_enabled = true;
         s.time_output_verified = true;
         s
     }
@@ -338,10 +359,34 @@ mod tests {
     }
 
     #[test]
+    fn pulse_gate_and_navigation_preserving_reset_packets() {
+        checksum(&GNSS_RESET);
+        assert_eq!(&GNSS_RESET[6..10], &[0, 0, 2, 0]);
+        for enabled in [false, true] {
+            let m10 = m10_pulse_set(enabled);
+            checksum(&m10);
+            let mut response = m10[6..m10.len() - 2].to_vec();
+            response[..2].copy_from_slice(&[1, 0]);
+            assert!(m10_pulse_matches(&response, enabled));
+            assert!(!m10_pulse_matches(&response, !enabled));
+            let m8 = m8_pulse_set([0; 8], enabled);
+            checksum(&m8);
+            assert!(m8_pulse_matches(&m8[6..38], enabled));
+            assert!(!m8_pulse_matches(&m8[6..38], !enabled));
+            assert_eq!(u32_at(&m8[6..38], 28) & 1 != 0, enabled);
+        }
+        let mut t = time();
+        for valid in 0..8 {
+            t.valid = valid;
+            assert_eq!(t.valid_gps(), valid == 3 || valid == 7);
+        }
+    }
+
+    #[test]
     fn m10_profile_is_volatile_complete_and_requires_readback() {
         assert!(TP_KEYS.contains(&(0x40050004, 100_000))); // normal length, must never be zero
         assert!(TP_KEYS.contains(&(0x10050009, 0))); // no internal lock-state pulse gate
-        let set = m10_pulse_set();
+        let set = m10_pulse_set(true);
         checksum(&set);
         assert_eq!(&set[6..10], &[0, 1, 0, 0]);
         let poll = m10_pulse_poll();
@@ -350,33 +395,33 @@ mod tests {
         let mut response = set[6..set.len() - 2].to_vec();
         response[0] = 1;
         response[1] = 0; // VALGET layer=RAM, distinct from VALSET RAM bitmask.
-        assert!(m10_pulse_matches(&response));
+        assert!(m10_pulse_matches(&response, true));
         for i in 4..response.len() {
             let mut bad = response.clone();
             bad[i] ^= 1;
-            assert!(!m10_pulse_matches(&bad));
+            assert!(!m10_pulse_matches(&bad, true));
         }
         for n in 0..response.len() {
-            assert!(!m10_pulse_matches(&response[..n]));
+            assert!(!m10_pulse_matches(&response[..n], true));
         }
     }
 
     #[test]
     fn m8_profile_preserves_delay_calibration_and_uses_gps_locked_pulses() {
         let delays = [1, 2, 3, 4, 5, 6, 7, 8];
-        let p = m8_pulse_set(delays);
+        let p = m8_pulse_set(delays, true);
         checksum(&p);
         assert_eq!(u32_at(&p[6..38], 16), 100_000);
         assert_eq!(u32_at(&p[6..38], 28), 0xf3);
         assert_eq!(&p[10..14], &delays[..4]);
         assert_eq!(&p[30..34], &delays[4..]);
-        assert!(m8_pulse_matches(&p[6..38]));
+        assert!(m8_pulse_matches(&p[6..38], true));
         let mut wrong = p[6..38].to_vec();
         wrong[28] ^= 0x80;
-        assert!(!m8_pulse_matches(&wrong));
+        assert!(!m8_pulse_matches(&wrong, true));
         wrong = p[6..38].to_vec();
         wrong[16..20].fill(0);
-        assert!(!m8_pulse_matches(&wrong));
+        assert!(!m8_pulse_matches(&wrong, true));
         checksum(&M8_TIME_OUTPUT);
         checksum(&M8_TIME_POLL);
         assert_eq!(&M8_TIME_OUTPUT[6..14], &[1, 0x20, 0, 1, 0, 0, 0, 0]);

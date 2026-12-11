@@ -308,7 +308,7 @@ Host tests/build checks do not validate RF behavior or physical standby/wake.
 ## GNSS recovery after first calibration
 
 Both boards retain calibrated holdover and continue recording through GNSS errors.
-Eight UART/checksum/overflow errors, 30 seconds without valid UART while tracking,
+On U5, eight UART/checksum/overflow errors, 30 seconds without valid UART while tracking,
 or activity after standby settling request recovery, with at least 30 seconds
 between attempts. Recovery drives GPS_EN low for 500 ms, drains UART, enables
 the receiver and retries. L4 uses PB4 and reruns baud/profile detection; U5
@@ -334,3 +334,15 @@ identification, transport/PPS setup and readback, bounded diagnostics, and fixed
 18-second leap aiding after fresh valid GPS time.
 No receiver RTC or RAM retention is assumed. Host calibration and recording
 continue in holdover. See [GPS timing policy](../../docs/gnss-gps-time-20261211.md).
+
+L4 quick-cycle update: normal sleep is now five minutes. UART error bursts
+remain logged but cannot trigger hardware recovery. Every hardware wake waits
+three seconds before discovery, then sends CFG-RST mode 0x02 with navBbrMask=0
+after transport verification, waits one second, and restores timing. PPS starts
+disabled and is enabled only when NAV-TIMEGPS has both week and ToW valid
+(valid & 0x03 == 0x03, including 0x07); validity loss disables PPS again.
+
+L4 sleep disconnects PA2/PA3 from USART2 and sets both pins to analog/no-pull
+before lowering GPS_EN. On wake, GPIOs stay high impedance until the power-on
+delay expires; USART2 settings and AF7 pins are restored before discovery.
+Initial boot waits at least 50 ms after raising GPS_EN before UART setup.
