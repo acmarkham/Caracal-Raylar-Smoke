@@ -4,6 +4,111 @@ use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use embedded_io_async::ErrorType;
 
 struct SilentUart;
+
+struct CountPower<'a>(&'a AtomicU32);
+impl GpsPowerControl for CountPower<'_> {
+    type Error = core::convert::Infallible;
+    fn set_enabled(&mut self, enabled: bool) -> Result<(), Self::Error> {
+        if !enabled {
+            self.0.fetch_add(1, Relaxed);
+        }
+        Ok(())
+    }
+    fn set_reset_asserted(&mut self, _: bool) -> Result<(), Self::Error> {
+        Ok(())
+    }
+}
+
+#[test]
+fn receiver_managed_power_keeps_tracking_through_timeouts_and_calibration_until_stop() {
+    let commands = Channel::<GpsMutex, GpsCommand, 8>::new();
+    let events = Channel::<GpsMutex, ManagerEvent, 8>::new();
+    let serial = Channel::<GpsMutex, SerialRequest, 8>::new();
+    let stats = Watch::<GpsMutex, GpsStats, 2>::new();
+    let off_count = AtomicU32::new(0);
+    let mut power = CountPower(&off_count);
+    let mut first_search = true;
+    let mut calibration_pending = true;
+    let config = GpsConfig {
+        duty_cycle: false,
+        gps_on_time: Duration::from_millis(2),
+        gps_off_time: Duration::from_millis(2),
+        first_search_time: Duration::from_millis(5),
+        search_time: Duration::from_millis(5),
+        power_settle_time: Duration::from_millis(1),
+        wait_for_frequency_calibration_lock: true,
+        module_commands: GpsModuleCommands {
+            standby: None,
+            wake: None,
+            hot_start: None,
+            warm_start: None,
+            cold_start: None,
+        },
+        ..Default::default()
+    };
+    embassy_futures::block_on(async {
+        let command_rx = commands.receiver();
+        let event_rx = events.receiver();
+        let serial_tx = serial.sender();
+        let stats_tx = stats.sender();
+        let run = run_search_cycle(
+            &mut power,
+            &command_rx,
+            &event_rx,
+            &serial_tx,
+            &stats_tx,
+            &config,
+            &mut first_search,
+            &mut calibration_pending,
+            StartMode::Hot,
+        );
+        let test = async {
+            Timer::after_millis(30).await;
+            assert!(stats.try_get().unwrap().num_search_timeouts > 0);
+            assert_eq!(
+                off_count.load(Relaxed),
+                0,
+                "no off interval on failed acquisition"
+            );
+            with_timeout(Duration::from_secs(2), async {
+                while stats.try_get().unwrap().operating_state != OperatingState::Calibrating {
+                    let _ = events.try_send(ManagerEvent::FixAcquired);
+                    Timer::after_millis(1).await;
+                }
+            })
+            .await
+            .unwrap();
+            commands.send(GpsCommand::FrequencyCalibrationLocked).await;
+            Timer::after_millis(30).await;
+            let state = stats.try_get().unwrap();
+            assert!(state.initial_calibration_complete);
+            assert_eq!(state.operating_state, OperatingState::Acquired);
+            assert!(state.powered);
+            assert_eq!(
+                off_count.load(Relaxed),
+                0,
+                "no scheduled hardware sleep after lock"
+            );
+            commands.send(GpsCommand::Stop).await;
+        };
+        with_timeout(
+            Duration::from_secs(3),
+            embassy_futures::join::join(run, test),
+        )
+        .await
+        .unwrap();
+    });
+    assert_eq!(
+        off_count.load(Relaxed),
+        1,
+        "explicit Stop still powers down"
+    );
+    assert_eq!(
+        stats.try_get().unwrap().operating_state,
+        OperatingState::Off
+    );
+}
+
 impl ErrorType for SilentUart {
     type Error = core::convert::Infallible;
 }

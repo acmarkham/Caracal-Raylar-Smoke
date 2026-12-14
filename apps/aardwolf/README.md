@@ -336,7 +336,14 @@ Initial calibration/profile admission is still required. Validate on hardware
 with bad/missing UART after calibration, continuing PPS, GPS_EN timing,
 reacquisition, uninterrupted recording and panic replay after reset.
 
-## L4 GPS hardware power cycling
+## L4 GPS sleep policy
+
+The compile-time `GPS_SLEEP_MODE` selects `HW` (default) or `CYCLIC`
+(`gps-cyclic` Cargo feature). CYCLIC requests PSMCT after a valid position fix
+at 1 Hz navigation, keeping GPS_EN high, UART connected and PPS enabled.
+See [build instructions and bench validation](../../docs/gnss-cyclic.md).
+
+### HW mode
 
 L4 drives GPS_EN low for receiver shutdown and high for wake; it sends no UART
 shutdown command. Wake acquisition allows 300 seconds (initial acquisition

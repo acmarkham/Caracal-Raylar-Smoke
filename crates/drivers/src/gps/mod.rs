@@ -541,6 +541,13 @@ async fn run_search_cycle<POWER, const WATCHERS: usize, const COMMAND_DEPTH: usi
                         stats.operating_state = OperatingState::Acquired;
                     });
                 }
+                if !config.duty_cycle {
+                    // Receiver-managed power saving keeps serial and PPS alive.
+                    // Keep consuming runtime commands, including explicit Stop.
+                    wait_for_stop(commands, serial, config).await;
+                    enter_low_power(power, serial, stats_pub, config).await;
+                    return;
+                }
                 enter_low_power(power, serial, stats_pub, config).await;
                 if sleep_or_stop(commands, serial, config, config.gps_off_time).await {
                     return;
@@ -559,6 +566,12 @@ async fn run_search_cycle<POWER, const WATCHERS: usize, const COMMAND_DEPTH: usi
                     stats.total_on_time += now.saturating_duration_since(on_started);
                     stats.operating_state = OperatingState::Error;
                 });
+                if !config.duty_cycle {
+                    // Keep acquiring without a hardware off interval. The
+                    // transport enters receiver-managed saving only after fix.
+                    cycle_start_mode = StartMode::Hot;
+                    continue;
+                }
                 #[cfg(feature = "defmt")]
                 defmt::warn!(
                     "GPS search timed out after {} seconds; entering standard {} second standby before retry",
@@ -658,6 +671,19 @@ async fn sleep_or_stop<const COMMAND_DEPTH: usize>(
             MANAGER_COMMAND_POLL,
         ))
         .await;
+    }
+}
+
+/// Keep the command payload out of the complete search-cycle future on L4.
+async fn wait_for_stop<const COMMAND_DEPTH: usize>(
+    commands: &embassy_sync::channel::Receiver<'_, GpsMutex, GpsCommand, COMMAND_DEPTH>,
+    serial: &embassy_sync::channel::Sender<'_, GpsMutex, SerialRequest, COMMAND_DEPTH>,
+    config: &GpsConfig,
+) {
+    loop {
+        if handle_runtime_command(serial, config, commands.receive().await).await {
+            return;
+        }
     }
 }
 

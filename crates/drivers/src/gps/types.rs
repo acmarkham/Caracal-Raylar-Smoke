@@ -130,6 +130,10 @@ impl Default for GpsModuleCommands {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GpsConfig {
+    /// Automatically enter standby between tracking/search windows. Disable
+    /// when the receiver manages its own power while continuing navigation/PPS.
+    /// An explicit Stop command still enters the configured standby/off state.
+    pub duty_cycle: bool,
     /// Minimum powered-on interval. When `phase_qualified_shutdown` is
     /// configured, GPS remains active beyond this duration until timing
     /// quality qualifies or the configured maximum is reached.
@@ -160,6 +164,7 @@ pub struct GpsConfig {
 impl Default for GpsConfig {
     fn default() -> Self {
         Self {
+            duty_cycle: true,
             gps_on_time: Duration::from_secs(30),
             gps_off_time: Duration::from_secs(30),
             first_search_time: Duration::from_secs(15 * 60),

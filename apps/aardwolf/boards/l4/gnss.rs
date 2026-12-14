@@ -1,6 +1,8 @@
 //! Autodetected u-blox transport. Shared GpsDriver owns duty cycling.
-use crate::{GPS, LOCATION, TIME, gnss_diagnostics, streams};
+use crate::{gnss_diagnostics, streams, GPS, LOCATION, TIME};
+use aardwolf::config::{GpsSleepMode, GPS_SLEEP_MODE};
 use aardwolf::gnss_acquisition::{Acquisition, SFRBX_OFF};
+use aardwolf::gnss_power;
 use aardwolf::gnss_profile::{self, Receiver};
 use aardwolf::gnss_time::{self, GpsTime, Timing};
 use caracal_evo::capture;
@@ -12,7 +14,7 @@ use embassy_stm32::{
     bind_interrupts,
     usart::{self, BufferedUart},
 };
-use embassy_time::{Duration, Instant, Timer, with_timeout};
+use embassy_time::{with_timeout, Duration, Instant, Timer};
 use embedded_io_async::{ErrorType, Read, Write};
 use raylar_drivers::gps::{
     self,
@@ -185,6 +187,11 @@ pub struct Serial {
     next_diagnostics: Instant,
     diagnostics_until: Instant,
     config_poll: usize,
+    cyclic_fix: bool,
+    cyclic_requested: bool,
+    cyclic_active: bool,
+    power_evidence: u8,
+    next_power_request: Instant,
 }
 impl Serial {
     fn restore_uart(&mut self) -> Result<(), usart::Error> {
@@ -223,6 +230,11 @@ impl Serial {
             next_diagnostics: Instant::now(),
             diagnostics_until: Instant::now(),
             config_poll: 0,
+            cyclic_fix: false,
+            cyclic_requested: false,
+            cyclic_active: false,
+            power_evidence: 0,
+            next_power_request: Instant::now(),
         }
     }
     async fn send(&mut self, bytes: &[u8]) -> Result<(), usart::Error> {
@@ -240,6 +252,11 @@ impl Serial {
     pub async fn initialize(&mut self, restart_navigation: bool) -> Result<Receiver, usart::Error> {
         self.reset_rx();
         self.receiver = None;
+        self.cyclic_fix = false;
+        self.cyclic_requested = false;
+        self.cyclic_active = false;
+        self.power_evidence = 0;
+        self.next_power_request = Instant::now();
         self.timing = Timing::new();
         GPS_TIME_FLAGS.store(0, Relaxed);
         self.ack = false;
@@ -337,6 +354,24 @@ impl Serial {
             self.reset_rx();
         }
         self.configure_timing().await?;
+        if GPS_SLEEP_MODE == GpsSleepMode::CYCLIC {
+            // Acquisition always starts in full power at 1 Hz, including after
+            // recovery. PSMCT is requested by read() only after a position fix.
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while self.power_evidence != 7 {
+                if Instant::now() >= deadline {
+                    return Err(usart::Error::Framing);
+                }
+                if Instant::now() >= self.next_power_request {
+                    self.next_power_request = Instant::now() + Duration::from_secs(1);
+                    self.send_power_profile(false).await?;
+                }
+                let _ = with_timeout(Duration::from_millis(200), self.pump()).await;
+            }
+            diagnostic_log(format_args!(
+                "GNSS sleep_mode=CYCLIC acquisition=FULL nav_hz=1 readback=true waiting_for=position_fix GPS_EN=high uart=enabled"
+            ));
+        }
         if receiver == Receiver::M10 {
             // Clear a previous session's volatile event stream before polling.
             self.send(&SFRBX_OFF).await?;
@@ -353,6 +388,53 @@ impl Serial {
     }
     fn gps_time_mode(&self) -> bool {
         matches!(self.receiver, Some(Receiver::M8 | Receiver::M10))
+    }
+    async fn send_power_profile(&mut self, cyclic: bool) -> Result<(), usart::Error> {
+        if self.receiver == Some(Receiver::M10) {
+            self.send(if cyclic {
+                &gnss_power::M10_CYCLIC
+            } else {
+                &gnss_power::M10_FULL
+            })
+            .await?;
+            self.send(&gnss_power::M10_POLL).await?;
+        } else {
+            if !cyclic {
+                self.send(&gnss_power::LEGACY_FULL).await?;
+            }
+            self.send(&gnss_power::LEGACY_RATE).await?;
+            self.send(&gnss_power::LEGACY_PM).await?;
+            self.send(if cyclic {
+                &gnss_power::LEGACY_CYCLIC
+            } else {
+                &gnss_power::LEGACY_FULL
+            })
+            .await?;
+            self.send(&gnss_power::LEGACY_RATE_POLL).await?;
+            self.send(&gnss_power::LEGACY_PM_POLL).await?;
+            self.send(&gnss_power::LEGACY_RXM_POLL).await?;
+        }
+        Ok(())
+    }
+    async fn cyclic_tick(&mut self) -> Result<(), usart::Error> {
+        if GPS_SLEEP_MODE != GpsSleepMode::CYCLIC || !self.cyclic_fix || self.cyclic_active {
+            return Ok(());
+        }
+        if !self.cyclic_requested {
+            self.cyclic_requested = true;
+            self.power_evidence = 0;
+            self.next_power_request = Instant::now();
+            diagnostic_log(format_args!(
+                "GNSS PSMCT requested reason=valid_position nav_hz=1 pps=enabled GPS_EN=high uart=enabled"
+            ));
+        }
+        if Instant::now() >= self.next_power_request {
+            // State survives cancellable UART reads. Never claim PSMCT from an
+            // ACK alone; retry if the complete power/rate readback is absent.
+            self.next_power_request = Instant::now() + Duration::from_secs(5);
+            self.send_power_profile(true).await?;
+        }
+        Ok(())
     }
     async fn configure_timing(&mut self) -> Result<(), usart::Error> {
         if !self.gps_time_mode() {
@@ -466,6 +548,38 @@ impl Serial {
             if let Some(frame) = self.framer.push(b) {
                 VALID_MESSAGES.fetch_add(1, Relaxed);
                 if let Frame::Ubx { class, id, payload } = &frame {
+                    if GPS_SLEEP_MODE == GpsSleepMode::CYCLIC {
+                        if *class == 5
+                            && *id == 0
+                            && payload.len() == 2
+                            && payload[0] == 6
+                            && matches!(payload[1], 8 | 0x11 | 0x3b | 0x8a)
+                        {
+                            diagnostic_log(format_args!(
+                                "WARN GNSS power profile NAK id={:02x} cyclic_requested={} readback_required=true",
+                                payload[1], self.cyclic_requested
+                            ));
+                        }
+                        if let Some(receiver) = self.receiver {
+                            self.power_evidence |= gnss_power::evidence(
+                                receiver,
+                                self.cyclic_requested,
+                                *class,
+                                *id,
+                                payload,
+                            );
+                            if self.cyclic_requested
+                                && !self.cyclic_active
+                                && self.power_evidence == 7
+                            {
+                                self.cyclic_active = true;
+                                diagnostic_log(format_args!(
+                                    "GNSS PSMCT verified receiver={} nav_hz=1 pps=enabled GPS_EN=high uart=enabled readback=true",
+                                    receiver.name()
+                                ));
+                            }
+                        }
+                    }
                     if self.receiver == Some(Receiver::M10) {
                         self.acquisition.frame(
                             Instant::now().as_millis(),
@@ -636,6 +750,9 @@ impl Serial {
                         payload,
                     } => {
                         if let Some(p) = self.receiver.and_then(|r| r.nav_pvt(payload)) {
+                            if gnss_power::valid_position(&p) {
+                                self.cyclic_fix = true;
+                            }
                             if self.acquisition.active && Instant::now() < self.diagnostics_until {
                                 defmt::info!(
                                     "GNSS DIAG PVT tow_ms={} fix={} satellites={} valid={:02x} flags={:02x} year={} month={} day={} hour={} minute={} second={} qualified={} pdop_centi={} horizontal_accuracy_mm={}",
@@ -657,12 +774,7 @@ impl Serial {
                             }
                             if matches!(self.receiver, Some(Receiver::M8 | Receiver::M10)) {
                                 // Location remains real and optional, independent of UTC resolution.
-                                if matches!(p.fix_type, 2 | 3)
-                                    && p.flags & 1 != 0
-                                    && !p.invalid_llh
-                                    && (-900_000_000..=900_000_000).contains(&p.latitude_e7)
-                                    && (-1_800_000_000..=1_800_000_000).contains(&p.longitude_e7)
-                                {
+                                if gnss_power::valid_position(&p) {
                                     GPS.publish_binary_position(gps::GpsFix {
                                         latitude: gps::Coordinate {
                                             degrees_e7: p.latitude_e7,
@@ -734,13 +846,15 @@ impl Serial {
             return Ok(());
         }
         let time = TIME.time_state();
-        if self.acquisition.calibrated_anchor_received(
-            time.accepted_anchors,
-            time.frequency_calibration_locked,
-        ) {
+        if self
+            .acquisition
+            .calibrated_anchor_received(time.accepted_anchors, time.frequency_calibration_locked)
+        {
             self.acquisition.finish(diagnostic_log);
             self.diagnostics_until = Instant::now();
-            diagnostic_log(format_args!("GNSS DIAG disabled reason=calibrated PPS acquired"));
+            diagnostic_log(format_args!(
+                "GNSS DIAG disabled reason=calibrated PPS acquired"
+            ));
         }
         if self.receiver == Some(Receiver::M10) {
             if let Some(command) = self
@@ -785,6 +899,7 @@ impl Read for Serial {
                 continue;
             }
             self.acquisition_tick().await?;
+            self.cyclic_tick().await?;
             if self.gps_time_mode()
                 && !ASLEEP.load(Relaxed)
                 && (!self.timing.pulse_verified || !self.timing.time_output_verified)
@@ -920,24 +1035,33 @@ pub async fn driver_task(
     // Discovery can take tens of seconds. Drain/log PPS concurrently so the
     // initial phase trace does not depend on discovery or valid receiver time.
     // The same Pps instance retains its raw interval history afterwards.
-    let receiver = match embassy_futures::select::select(
-        serial.initialize(false),
-        async {
-            loop {
-                let _ = gps::PpsSource::wait_for_pps(&mut pps).await;
-            }
-        },
-    )
+    let receiver = match embassy_futures::select::select(serial.initialize(false), async {
+        loop {
+            let _ = gps::PpsSource::wait_for_pps(&mut pps).await;
+        }
+    })
     .await
     {
         embassy_futures::select::Either::First(result) => result.expect("initial GNSS profile"),
         embassy_futures::select::Either::Second(()) => unreachable!(),
     };
-    let config = aardwolf::config::gps(receiver);
+    diagnostic_log(format_args!(
+        "GNSS sleep_mode={:?} hardware_duty_cycle={}",
+        GPS_SLEEP_MODE,
+        GPS_SLEEP_MODE == GpsSleepMode::HW
+    ));
     let enable = RefCell::new(enable);
-    gps::GpsDriver::new(&mut serial, pps, Power(&enable), &GPS, config)
-        .run_with_recovery(Recovery { enable: &enable })
-        .await;
+    // Inline the Copy configuration so a second 152-byte copy is not retained
+    // in this task for the entire driver lifetime.
+    gps::GpsDriver::new(
+        &mut serial,
+        pps,
+        Power(&enable),
+        &GPS,
+        aardwolf::config::gps(receiver),
+    )
+    .run_with_recovery(Recovery { enable: &enable })
+    .await;
 }
 
 struct Recovery<'a> {
