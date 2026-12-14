@@ -5,6 +5,7 @@ use aardwolf::gnss_profile::{self, Receiver};
 use aardwolf::gnss_time::{self, GpsTime, Timing};
 use caracal_evo::capture;
 use core::convert::Infallible;
+use core::num::NonZeroU64;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use core::{cell::RefCell, fmt::Write as _};
 use embassy_stm32::{
@@ -37,6 +38,7 @@ pub static PVT_FIXES: AtomicU32 = AtomicU32::new(0);
 pub static SLEEPS: AtomicU32 = AtomicU32::new(0);
 pub static WAKES: AtomicU32 = AtomicU32::new(0);
 pub static ASLEEP: AtomicBool = AtomicBool::new(false);
+static GPS_TIME_FLAGS: AtomicU32 = AtomicU32::new(0);
 static INITIALIZE_PENDING: AtomicBool = AtomicBool::new(false);
 pub static PROFILE_VALID: AtomicBool = AtomicBool::new(false);
 pub static DETECTED_BAUD: AtomicU32 = AtomicU32::new(0);
@@ -94,6 +96,7 @@ impl gps::GpsPowerControl for Power<'_> {
                 ));
             }
         } else if !ASLEEP.swap(true, Relaxed) {
+            GPS_TIME_FLAGS.store(0, Relaxed);
             uart_pins_connected(false);
             self.0.borrow_mut().set_low();
             PROFILE_VALID.store(false, Relaxed);
@@ -111,13 +114,37 @@ impl gps::GpsPowerControl for Power<'_> {
     }
 }
 pub struct Pps {
-    pub _chain: capture::Chain,
+    _chain: capture::Chain,
+    // Captures start after boot; the compact optional microsecond value keeps
+    // the added history within L4's SRAM budget.
+    previous: Option<NonZeroU64>,
+}
+impl Pps {
+    pub fn new(chain: capture::Chain) -> Self {
+        Self {
+            _chain: chain,
+            previous: None,
+        }
+    }
 }
 impl gps::PpsSource for Pps {
     type Error = Infallible;
     async fn wait_for_pps(&mut self) -> Result<gps::PpsCapture, Infallible> {
         let edge = loop {
             let edge = capture::EDGES.receive().await;
+            // Use the latched hardware timestamp, independent of UART time
+            // validity, pairing and Time Service admission. Never throttle.
+            pps_log(format_args!(
+                "gps_pps edge={} mono_us={} capture_ticks={} delta_us={:?} irq_age_us={} gps_valid={:02x}",
+                edge.sequence,
+                edge.timestamp.as_micros(),
+                edge.ticks,
+                self.previous
+                    .map(|p| edge.timestamp.as_micros().saturating_sub(p.get())),
+                edge.age_us,
+                GPS_TIME_FLAGS.load(Relaxed),
+            ));
+            self.previous = NonZeroU64::new(edge.timestamp.as_micros());
             if edge.age_us < 10_000 {
                 break edge;
             }
@@ -214,6 +241,7 @@ impl Serial {
         self.reset_rx();
         self.receiver = None;
         self.timing = Timing::new();
+        GPS_TIME_FLAGS.store(0, Relaxed);
         self.ack = false;
         self.nak = false;
         self.ram = false;
@@ -376,7 +404,7 @@ impl Serial {
             let _ = with_timeout(Duration::from_millis(500), self.pump()).await;
         }
         diagnostic_log(format_args!(
-            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 gate=GPS_valid_03 applied_leap_s=18 position_required=false"
+            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 raw_pps=always anchor_gate=GPS_valid_03 applied_leap_s=18 position_required=false"
         ));
         Ok(())
     }
@@ -529,6 +557,7 @@ impl Serial {
                         if let Some(t) = GpsTime::parse(payload) {
                             let now = Instant::now();
                             self.timing.latest = Some(t);
+                            GPS_TIME_FLAGS.store(u32::from(t.valid), Relaxed);
                             if !ASLEEP.load(Relaxed) {
                                 let joined = self.timing.pair(t, GPS.latest_pps(), now);
                                 if let Some((second, pps)) = joined {
@@ -704,12 +733,14 @@ impl Serial {
         if ASLEEP.load(Relaxed) {
             return Ok(());
         }
-        if self.acquisition.active
-            && TIME.time_state().accepted_anchors != self.acquisition.anchors_at_start
-        {
+        let time = TIME.time_state();
+        if self.acquisition.calibrated_anchor_received(
+            time.accepted_anchors,
+            time.frequency_calibration_locked,
+        ) {
             self.acquisition.finish(diagnostic_log);
             self.diagnostics_until = Instant::now();
-            diagnostic_log(format_args!("GNSS DIAG disabled reason=PPS acquired"));
+            diagnostic_log(format_args!("GNSS DIAG disabled reason=calibrated PPS acquired"));
         }
         if self.receiver == Some(Receiver::M10) {
             if let Some(command) = self
@@ -727,6 +758,15 @@ fn diagnostic_log(args: core::fmt::Arguments<'_>) {
     streams::log(args);
     defmt::info!("{}", defmt::Display2Format(&args));
 }
+
+fn pps_log(args: core::fmt::Arguments<'_>) {
+    // RTT retains the startup trace before the SD logger is available. Do not
+    // fill the bounded syslog queue with pulses during slow SD startup.
+    defmt::info!("{}", defmt::Display2Format(&args));
+    if streams::LOG_OPEN.load(Relaxed) {
+        streams::log(args);
+    }
+}
 impl ErrorType for Serial {
     type Error = usart::Error;
 }
@@ -743,24 +783,6 @@ impl Read for Serial {
                 self.reset_rx();
                 Timer::after_millis(100).await;
                 continue;
-            }
-            if self.gps_time_mode() {
-                let enabled = self.timing.latest.is_some_and(GpsTime::valid_gps);
-                if enabled != self.timing.pulse_enabled {
-                    // Explicit output gate: do not depend on receiver UTC/lock state.
-                    if self.receiver == Some(Receiver::M10) {
-                        self.send(&gnss_time::m10_pulse_set(enabled)).await?;
-                    } else {
-                        self.send(&gnss_time::m8_pulse_set(self.timing.delays, enabled))
-                            .await?;
-                    }
-                    self.timing.pulse_enabled = enabled;
-                    self.timing.pulse_verified = false;
-                    diagnostic_log(format_args!(
-                        "GNSS PPS enabled={} GPS_valid_03={}",
-                        enabled, enabled
-                    ));
-                }
             }
             self.acquisition_tick().await?;
             if self.gps_time_mode()
@@ -889,16 +911,28 @@ pub async fn location_task() {
 #[embassy_executor::task]
 pub async fn driver_task(
     uart: BufferedUart<'static>,
-    pps: Pps,
+    mut pps: Pps,
     enable: embassy_stm32::gpio::Output<'static>,
 ) {
     // Construct the large protocol state inside the task, then lend it to the
     // shared driver. Task arguments and nested futures retain only handles.
     let mut serial = Serial::new(uart);
-    let receiver = serial
-        .initialize(false)
-        .await
-        .expect("initial GNSS profile");
+    // Discovery can take tens of seconds. Drain/log PPS concurrently so the
+    // initial phase trace does not depend on discovery or valid receiver time.
+    // The same Pps instance retains its raw interval history afterwards.
+    let receiver = match embassy_futures::select::select(
+        serial.initialize(false),
+        async {
+            loop {
+                let _ = gps::PpsSource::wait_for_pps(&mut pps).await;
+            }
+        },
+    )
+    .await
+    {
+        embassy_futures::select::Either::First(result) => result.expect("initial GNSS profile"),
+        embassy_futures::select::Either::Second(()) => unreachable!(),
+    };
     let config = aardwolf::config::gps(receiver);
     let enable = RefCell::new(enable);
     gps::GpsDriver::new(&mut serial, pps, Power(&enable), &GPS, config)
@@ -960,6 +994,7 @@ impl gps::GpsRecovery<&mut Serial> for Recovery<'_> {
         );
     }
     async fn recover(&mut self, serial: &mut &mut Serial) -> bool {
+        GPS_TIME_FLAGS.store(0, Relaxed);
         RECOVERING.store(true, Relaxed);
         let _guard = RecoveryGuard;
         RECOVER.store(false, Relaxed);

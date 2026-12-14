@@ -14,10 +14,9 @@ use embassy_stm32::rcc::{
     self, AHBPrescaler, APBPrescaler, Hse, HseMode, Pll, PllMul, PllPreDiv, PllRDiv, PllSource,
     Sysclk,
 };
-use embassy_stm32::usart::{self, BufferedUart};
+use embassy_stm32::usart::{self, RingBufferedUartRx, Uart, UartTx};
 use embassy_stm32::{bind_interrupts, pac, time::Hertz};
 use embassy_time::{with_timeout, Duration, Instant};
-use embedded_io_async::{Read, Write};
 use raylar_drivers::gps::nmea::{NavigationEvent, NmeaParser};
 use raylar_drivers::gps::UtcTime;
 use unit_smoke_l4_03_gps::{ascii_field, nav_pvt, poll, version, Frame, Framer, PpsCheck, Pvt};
@@ -39,10 +38,14 @@ static ALLOCATOR: NoHeap = NoHeap;
 
 bind_interrupts!(struct Irqs {
     USART2 => UartIrq;
+    DMA1_CHANNEL6 => embassy_stm32::dma::InterruptHandler<embassy_stm32::peripherals::DMA1_CH6>;
+    DMA1_CHANNEL7 => embassy_stm32::dma::InterruptHandler<embassy_stm32::peripherals::DMA1_CH7>;
     EXTI9_5 => ExtiHandler<embassy_stm32::interrupt::typelevel::EXTI9_5>;
 });
 
 static UART_ERROR_IRQS: AtomicU32 = AtomicU32::new(0);
+static UART_READ_ERRORS: AtomicU32 = AtomicU32::new(0);
+static UART_OVERRUNS: AtomicU32 = AtomicU32::new(0);
 struct UartIrq;
 impl embassy_stm32::interrupt::typelevel::Handler<embassy_stm32::interrupt::typelevel::USART2>
     for UartIrq
@@ -52,7 +55,7 @@ impl embassy_stm32::interrupt::typelevel::Handler<embassy_stm32::interrupt::type
         if status.pe() || status.fe() || status.ne() || status.ore() {
             UART_ERROR_IRQS.fetch_add(1, Ordering::Relaxed);
         }
-        <usart::BufferedInterruptHandler<embassy_stm32::peripherals::USART2> as
+        <usart::InterruptHandler<embassy_stm32::peripherals::USART2> as
             embassy_stm32::interrupt::typelevel::Handler<embassy_stm32::interrupt::typelevel::USART2>>::on_interrupt();
     }
 }
@@ -62,7 +65,7 @@ impl embassy_stm32::interrupt::typelevel::Handler<embassy_stm32::interrupt::type
 unsafe impl
     embassy_stm32::interrupt::typelevel::Binding<
         embassy_stm32::interrupt::typelevel::USART2,
-        usart::BufferedInterruptHandler<embassy_stm32::peripherals::USART2>,
+        usart::InterruptHandler<embassy_stm32::peripherals::USART2>,
     > for Irqs
 {
 }
@@ -88,16 +91,14 @@ async fn pps_task(mut pin: ExtiInput<'static, Async>, mut blue: Output<'static>)
         });
         // Diagnostic indication only. Green remains reserved for TimeService.
         blue.toggle();
-        if snapshot.edges <= 3 || snapshot.edges % 10 == 0 || snapshot.streak == 0 {
-            info!("L4 GPS PPS edge={} mono_us={} delta_us={:?} streak={} bad={} min_us={:?} max_us={:?}",
-                snapshot.edges, now, delta, snapshot.streak, snapshot.bad_intervals,
-                snapshot.minimum_us, snapshot.maximum_us);
-        }
+        info!("L4 GPS PPS edge={} mono_us={} delta_us={:?} streak={} bad={} min_us={:?} max_us={:?}",
+            snapshot.edges, now, delta, snapshot.streak, snapshot.bad_intervals,
+            snapshot.minimum_us, snapshot.maximum_us);
     }
 }
 
-async fn send(uart: &mut BufferedUart<'_>, bytes: &[u8]) {
-    with_timeout(Duration::from_secs(1), uart.write_all(bytes))
+async fn send(uart: &mut UartTx<'_, Async>, bytes: &[u8]) {
+    with_timeout(Duration::from_secs(1), uart.write(bytes))
         .await
         .unwrap()
         .unwrap();
@@ -105,6 +106,32 @@ async fn send(uart: &mut BufferedUart<'_>, bytes: &[u8]) {
         .await
         .unwrap()
         .unwrap();
+}
+
+async fn receive(
+    uart: &mut RingBufferedUartRx<'_>,
+    bytes: &mut [u8],
+    framer: &mut Framer,
+    timeout_ms: u64,
+    report_errors: bool,
+) -> Option<usize> {
+    match with_timeout(Duration::from_millis(timeout_ms), uart.read(bytes)).await {
+        Ok(Ok(n)) => Some(n),
+        Ok(Err(error)) => {
+            UART_READ_ERRORS.fetch_add(1, Ordering::Relaxed);
+            if error == usart::Error::Overrun {
+                UART_OVERRUNS.fetch_add(1, Ordering::Relaxed);
+            }
+            framer.reset();
+            if report_errors {
+                warn!("L4 GPS RX error={} read_errors={} overruns={}", error,
+                    UART_READ_ERRORS.load(Ordering::Relaxed), UART_OVERRUNS.load(Ordering::Relaxed));
+            }
+            // The next HAL read rearms DMA after an error; timeouts leave it running.
+            None
+        }
+        Err(_) => None,
+    }
 }
 
 #[embassy_executor::main]
@@ -143,21 +170,25 @@ async fn main(spawner: Spawner) -> ! {
     assert!(pac::TIM5.psc().read() == 79);
     spawner.spawn(pps_task(pps, blue).unwrap());
 
-    let mut tx_buffer = [0u8; 256];
     let mut rx_buffer = [0u8; 4096];
     let mut serial_config = usart::Config::default();
     serial_config.baudrate = 9600;
-    serial_config.eager_reads = Some(1);
-    let mut uart = BufferedUart::new(
+    // DMA half/full and line-idle interrupts replace per-byte receive IRQs.
+    serial_config.eager_reads = None;
+    let uart = Uart::new(
         p.USART2,
         p.PA3,
         p.PA2,
-        &mut tx_buffer,
-        &mut rx_buffer,
+        p.DMA1_CH7,
+        p.DMA1_CH6,
         Irqs,
         serial_config,
     )
     .unwrap();
+    let (mut tx, rx) = uart.split();
+    let mut uart = rx.into_ring_buffered(&mut rx_buffer);
+    uart.start_uart();
+    info!("L4 GPS RX circular_dma=true bytes=4096 channel=DMA1_CH6 tx_dma=DMA1_CH7 eager_reads=false");
     let started = Instant::now();
     let mut framer = Framer::default();
     let mut bytes = [0u8; 256];
@@ -171,8 +202,7 @@ async fn main(spawner: Spawner) -> ! {
         let mut received = 0usize;
         info!("L4 GPS baud scan baud={}", candidate);
         while Instant::now() < until {
-            if let Ok(Ok(n)) = with_timeout(Duration::from_millis(200), uart.read(&mut bytes)).await
-            {
+            if let Some(n) = receive(&mut uart, &mut bytes, &mut framer, 200, false).await {
                 received += n;
                 for b in &bytes[..n] {
                     if framer.push(*b).is_some() {
@@ -192,10 +222,13 @@ async fn main(spawner: Spawner) -> ! {
     }
     let baud = baud.expect("L4 GPS FAIL no checksum-valid UART stream; inspect power/harness/baud");
     let scan_error_irqs = UART_ERROR_IRQS.swap(0, Ordering::Relaxed);
+    let scan_read_errors = UART_READ_ERRORS.swap(0, Ordering::Relaxed);
+    let scan_overruns = UART_OVERRUNS.swap(0, Ordering::Relaxed);
     info!(
         "L4 GPS UART PASS baud={} data=8N1 scan_error_irqs={} (receiver baud unchanged)",
         baud, scan_error_irqs
     );
+    info!("L4 GPS RX scan_read_errors={} scan_overruns={} (locked counters reset)", scan_read_errors, scan_overruns);
     framer.reset();
     let mut nmea = NmeaParser::new();
     let mut total_bytes = 0u32;
@@ -221,17 +254,17 @@ async fn main(spawner: Spawner) -> ! {
         let now = Instant::now();
         if now >= next_poll {
             if !identity {
-                send(&mut uart, &poll(0x0a, 0x04)).await;
+                send(&mut tx, &poll(0x0a, 0x04)).await;
             }
-            send(&mut uart, &poll(1, 7)).await; // UBX-NAV-PVT, no configuration mutation.
+            send(&mut tx, &poll(1, 7)).await; // UBX-NAV-PVT, no configuration mutation.
             if poll_count % 5 == 0 {
-                send(&mut uart, b"$PUBX,00*33\r\n").await;
-                send(&mut uart, b"$PUBX,04*37\r\n").await;
+                send(&mut tx, b"$PUBX,00*33\r\n").await;
+                send(&mut tx, b"$PUBX,04*37\r\n").await;
             }
             poll_count += 1;
             next_poll = Instant::now() + Duration::from_secs(2);
         }
-        if let Ok(Ok(n)) = with_timeout(Duration::from_millis(100), uart.read(&mut bytes)).await {
+        if let Some(n) = receive(&mut uart, &mut bytes, &mut framer, 100, true).await {
             // A truncated binary frame must not consume subsequent messages indefinitely.
             if (Instant::now() - last_rx).as_millis() > 500 {
                 framer.reset();
@@ -387,6 +420,8 @@ async fn main(spawner: Spawner) -> ! {
             info!("L4 GPS status elapsed_s={} bytes={} nmea={} ubx={} rejected={} parse_errors={} uart_error_irqs={} identity={} pubx00={} pubx04={} pvt_valid={} epoch_match_now={} pps_edges={} pps_streak={} passed={}",
                 (now - started).as_secs(), total_bytes, nmea_frames, ubx_frames, framer.rejected,
                 parse_errors, UART_ERROR_IRQS.load(Ordering::Relaxed), identity, pubx_position, pubx_time, pvt_valid, fixes_ok, pps.edges, pps.streak, passed);
+            info!("L4 GPS RX health read_errors={} overruns={} circular_dma=true",
+                UART_READ_ERRORS.load(Ordering::Relaxed), UART_OVERRUNS.load(Ordering::Relaxed));
             next_report = now + Duration::from_secs(10);
         }
         assert!(

@@ -212,7 +212,7 @@ async fn run(spawner: Spawner) -> ! {
         spawner.spawn(gnss::anchors_task().unwrap());
         spawner.spawn(gnss::location_task().unwrap());
         spawner.spawn(gnss::quality_task().unwrap());
-        spawner.spawn(gnss::driver_task(uart, gnss::Pps { _chain: chain }, enable).unwrap());
+        spawner.spawn(gnss::driver_task(uart, gnss::Pps::new(chain), enable).unwrap());
         GPS.command_sender()
             .send(raylar_drivers::gps::GpsCommand::Start)
             .await;

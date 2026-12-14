@@ -245,6 +245,13 @@ GPS epochs with the applied offset every 30 seconds while awake. The volatile
 pulse/output profile is verified and restored after wake; the original 2048-byte
 UART RX ring is retained. M7 keeps its existing time admission; U5 is unchanged.
 
+Every captured L4 PPS edge emits a `gps_pps` record with its hardware sequence,
+monotonic microseconds, capture ticks, raw interval, IRQ age and GPS validity
+flags. Logging runs during initial discovery and recovery, even before time is
+valid. RTT records start immediately; syslog records start once the SD log is
+open. Match these records to `gps_time_join` using capture ticks. UART reception
+remains interrupt-buffered; DFSDM keeps its existing DMA channels.
+
 See [the policy and rationale](../../docs/gnss-gps-time-20261211.md) for the
 adopted CGPM decision, precise admission checks, aiding fields, post-hoc alignment
 records and hardware validation procedure.
@@ -252,7 +259,11 @@ records and hardware validation procedure.
 ## L4 M10 acquisition diagnostics
 
 The normal L4 image writes `GNSS DIAG` records to `/syslog.txt` and defmt/RTT
-until the first accepted UTC/PPS anchor. Each hardware wake starts a fresh
+through initial clock calibration, including after UTC/PPS acquisition and
+during SD recording. MON-SPAN (including PGA) and MON-RF (including AGC/noise)
+keep their four-second polling cadence. Diagnostics stop once calibration is
+locked and this tracking window has a newly accepted anchor. Each hardware wake
+starts a fresh
 acquisition window, including while recording continues in holdover. Recovery
 also restarts acquisition diagnostics. Power-off sends no diagnostic polls.
 U5 does not enable these diagnostics.
@@ -269,7 +280,7 @@ U5 does not enable these diagnostics.
   The window avoids the large SAT/SIG polls. Summaries count decoded subframes
   by constellation and report GPS LNAV subframe IDs as a bit mask. Zero counts
   mean no subframes were observed in that sampling window. No navigation-word
-  dumps are emitted. On accepted PPS the stream is disabled and RAM readback
+  dumps are emitted. On calibrated PPS acquisition the stream is disabled; RAM readback
   verifies this, with at most three OFF/readback attempts.
 - CFG-HW-RF_LNA_MODE is read from RAM once per acquisition, retried every
   16 seconds until received. NORMAL/LOWGAIN/BYPASS are reported. Diagnostics
@@ -338,9 +349,9 @@ continue in holdover. See [GPS timing policy](../../docs/gnss-gps-time-20261211.
 L4 quick-cycle update: normal sleep is now five minutes. UART error bursts
 remain logged but cannot trigger hardware recovery. Every hardware wake waits
 three seconds before discovery, then sends CFG-RST mode 0x02 with navBbrMask=0
-after transport verification, waits one second, and restores timing. PPS starts
-disabled and is enabled only when NAV-TIMEGPS has both week and ToW valid
-(valid & 0x03 == 0x03, including 0x07); validity loss disables PPS again.
+after transport verification, waits one second, and restores timing. Raw PPS
+output remains enabled before GPS time is valid. UTC anchor admission still
+requires valid GPS week/ToW and consecutive matching epochs.
 
 L4 sleep disconnects PA2/PA3 from USART2 and sets both pins to analog/no-pull
 before lowering GPS_EN. On wake, GPIOs stay high impedance until the power-on

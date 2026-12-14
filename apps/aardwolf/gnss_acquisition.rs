@@ -73,6 +73,16 @@ impl Acquisition {
         }
     }
 
+    /// Initial diagnostics span clock calibration, even after UTC acquisition.
+    /// Later wakes still require a newly accepted anchor, not retained holdover.
+    pub fn calibrated_anchor_received(
+        &self,
+        accepted_anchors: u32,
+        calibration_locked: bool,
+    ) -> bool {
+        self.active && calibration_locked && accepted_anchors != self.anchors_at_start
+    }
+
     /// One additional request per second, with no catch-up bursts after delays.
     /// SPAN/RF: 4 s; SAT/SIG: 16 s; SFRBX: 8 s in every 32 s.
     pub fn poll(
@@ -479,6 +489,31 @@ mod tests {
             )));
         }
         lines
+    }
+
+    #[test]
+    fn rf_polls_continue_after_first_anchor_through_initial_calibration() {
+        let mut acquisition = Acquisition::new(0, 0);
+        let mut rf_polls = [0; 2];
+        for second in 0u32..640 {
+            // UTC is acquired at 3 s; calibration stays unlocked for ten minutes.
+            assert!(!acquisition.calibrated_anchor_received(second.saturating_sub(2), false));
+            if let Some(command) = acquisition.poll(u64::from(second) * 1000, |_| {}) {
+                if command == SPAN {
+                    rf_polls[0] += 1;
+                }
+                if command == RF {
+                    rf_polls[1] += 1;
+                }
+            }
+        }
+        assert_eq!(rf_polls, [160, 160]);
+        assert!(acquisition.calibrated_anchor_received(637, true));
+        acquisition.finish(|_| {});
+        assert!(!acquisition.calibrated_anchor_received(638, true));
+        let wake = Acquisition::new(700_000, 637);
+        assert!(!wake.calibrated_anchor_received(637, true));
+        assert!(wake.calibrated_anchor_received(638, true));
     }
 
     #[test]

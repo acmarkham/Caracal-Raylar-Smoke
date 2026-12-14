@@ -40,13 +40,13 @@ At initialization and every hardware wake, the volatile configuration selects:
 - locked-parameter switching disabled so internal lock state cannot suppress PPS;
 - NAV-TIMEGPS output on UART1 at each navigation epoch.
 
-PPS is explicitly disabled at configuration time. The host enables it only
-after NAV-TIMEGPS reports both ToW and week valid (`valid & 0x03 == 0x03`, so
-both `03` and `07` qualify), and disables it again if those validity bits clear.
-The stream must remain available while PPS is disabled, allowing acquisition
-and leap aiding to proceed without a PPS dependency. Enable changes are
-verified by profile readback. UART/configuration latency applies to this host
-gate; it cannot suppress receiver-default pulses before initial configuration.
+PPS output stays enabled before GPS time is valid so the raw acquisition phase
+is observable. Every captured rising edge is logged, including during baud
+discovery, profile initialization and recovery. UTC anchor admission still
+requires valid ToW and week (`valid & 0x03 == 0x03`, so both `03` and `07`
+qualify), verified timing configuration and consecutive matching GPS/PPS
+epochs. Acquisition pulses alone never label UTC. Pulse configuration is
+verified by profile readback.
 
 M8 uses CFG-TP5 and CFG-MSG; its existing antenna/RF-group and user pulse delays
 are read and preserved. M10 uses CFG-VALSET to RAM and CFG-VALGET RAM readback;
@@ -114,10 +114,31 @@ this adapter. Thus `Calibrating` with no position fixes can be expected.
 
 Recording starts at its normal next calendar-minute boundary using GPS-derived
 time. Oscillator calibration, holdover and phase qualification remain in the
-shared services. Acquisition diagnostics still stop after an accepted anchor
-and restart on wake. Standby generates no periodic host UART traffic.
+shared services. Initial acquisition/RF diagnostics continue through frequency
+calibration, even after the first accepted anchor. They stop once calibration
+is locked and an anchor has been accepted in this tracking window, and restart
+on wake. Standby generates no periodic host UART traffic.
 
 ## Persistent records for later alignment correction
+
+Every captured rising edge emits a `gps_pps` record with the hardware edge
+sequence, monotonic microseconds, 1 MHz capture ticks, interval from the
+previous raw edge, IRQ capture age and latest NAV-TIMEGPS validity flags (zero
+before the first message and after power-off). Hardware capture timestamps
+are retained even if task polling or UART processing is delayed. These records
+have no receiver-time or Time Service validity gate and are never throttled.
+They go to RTT from startup and to `/syslog.txt` once the SD log is open; keep
+RTT attached from reset for the complete initial phase trace. Early pulses
+do not occupy the bounded syslog queue before SD readiness.
+
+During initial discovery, PPS is drained concurrently with receiver setup.
+The same source retains the interval history when the shared GPS driver starts
+and continues draining during recovery. The raw `edge` sequence starts with
+hardware capture; the driver's `pps_count` starts after initial discovery.
+Join `gps_pps` to `gps_time_join` using `capture_ticks`.
+
+The main L4 application retains `BufferedUart` interrupt reception and its
+existing DFSDM DMA assignments. No UART DMA buffering is used in this image.
 
 The first GPS observation, the first successfully joined GPS/PPS observation,
 and then observations at approximately 30-second intervals while awake are
@@ -225,8 +246,8 @@ anchor converter, checking both its UTC label and captured edge timestamp while
 the location remains absent. Release builds check both board compositions and
 the L4 linker memory/stack limits.
 
-Physical M8/M10 testing must confirm PPS begins with GPS validity before native
-UTC resolution, MGA acceptance on the attached firmware, time-only audio start,
+Physical M8/M10 testing must confirm raw PPS before GPS validity and the phase
+transition at acquisition, MGA acceptance on the attached firmware, time-only audio start,
 and repeated hardware power-off/cold wake with uninterrupted recording and GPS log joins.
 
 Host validation on 11 December: 64 L4-profile application tests, 40 shared

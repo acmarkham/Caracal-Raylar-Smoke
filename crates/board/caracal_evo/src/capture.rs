@@ -14,7 +14,6 @@ use embassy_time::Instant;
 pub struct Edge {
     pub ticks: u64,
     pub timestamp: Instant,
-    pub observed: Instant,
     pub sequence: u64,
     pub age_us: u32,
 }
@@ -59,7 +58,6 @@ impl embassy_stm32::interrupt::typelevel::Handler<embassy_stm32::interrupt::type
 {
     unsafe fn on_interrupt() {
         IRQS.fetch_add(1, Ordering::Relaxed);
-        let observed = Instant::now();
         let status = pac::TIM3.sr().read();
         if !status.ccif(1) {
             FAULTS.fetch_add(1, Ordering::Relaxed);
@@ -89,7 +87,6 @@ impl embassy_stm32::interrupt::typelevel::Handler<embassy_stm32::interrupt::type
             Edge {
                 ticks,
                 timestamp: Instant::from_micros((ticks as i64 + state.offset) as u64),
-                observed,
                 sequence: state.sequence,
                 age_us: age_us as u32,
             }

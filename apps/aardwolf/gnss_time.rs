@@ -220,7 +220,9 @@ impl Timing {
     pub fn new() -> Self {
         Self {
             pulse_verified: false,
-            pulse_enabled: false,
+            // Acquisition pulses remain observable before receiver time is valid.
+            // pair() independently validates GPS time before labelling an edge.
+            pulse_enabled: true,
             time_output_verified: false,
             tp_read: false,
             delays: [0; 8],
@@ -300,6 +302,36 @@ mod tests {
         assert_eq!(
             ublox::ubx_checksum(&p[2..p.len() - 2]),
             (p[p.len() - 2], p[p.len() - 1])
+        );
+    }
+
+    #[test]
+    fn acquisition_pulses_cannot_label_invalid_gps_time() {
+        assert!(Timing::new().pulse_enabled);
+        let mut s = ready();
+        let mut t = time();
+        for (i, valid) in [0, 1, 2, 4, 5, 6].into_iter().enumerate() {
+            t.valid = valid;
+            let count = i as u64 + 1;
+            assert!(
+                s.pair(
+                    t,
+                    Some(edge(count, count * 1_000_000)),
+                    Instant::from_micros(count * 1_000_000 + 100_000),
+                )
+                .is_none()
+            );
+        }
+        t.valid = 3;
+        // Invalid epochs must not seed the consecutive GPS/PPS check.
+        assert!(
+            s.pair(t, Some(edge(7, 7_000_000)), Instant::from_micros(7_100_000))
+                .is_none()
+        );
+        t.tow_ms += 1000;
+        assert!(
+            s.pair(t, Some(edge(8, 8_000_000)), Instant::from_micros(8_100_000))
+                .is_some()
         );
     }
 
