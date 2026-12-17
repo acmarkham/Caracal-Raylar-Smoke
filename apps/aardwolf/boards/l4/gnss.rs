@@ -4,7 +4,7 @@ use aardwolf::config::{GpsSleepMode, GPS_SLEEP_MODE};
 use aardwolf::gnss_acquisition::{Acquisition, SFRBX_OFF};
 use aardwolf::gnss_power;
 use aardwolf::gnss_profile::{self, Receiver};
-use aardwolf::gnss_time::{self, GpsTime, Timing};
+use aardwolf::gnss_time::{self, GpsTime, PpsTrust, Timing};
 use caracal_evo::capture;
 use core::convert::Infallible;
 use core::num::NonZeroU64;
@@ -41,6 +41,10 @@ pub static SLEEPS: AtomicU32 = AtomicU32::new(0);
 pub static WAKES: AtomicU32 = AtomicU32::new(0);
 pub static ASLEEP: AtomicBool = AtomicBool::new(false);
 static GPS_TIME_FLAGS: AtomicU32 = AtomicU32::new(0);
+static PPS_TRUST: embassy_sync::blocking_mutex::Mutex<
+    embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex,
+    RefCell<PpsTrust>,
+> = embassy_sync::blocking_mutex::Mutex::new(RefCell::new(PpsTrust::new()));
 static INITIALIZE_PENDING: AtomicBool = AtomicBool::new(false);
 pub static PROFILE_VALID: AtomicBool = AtomicBool::new(false);
 pub static DETECTED_BAUD: AtomicU32 = AtomicU32::new(0);
@@ -99,6 +103,7 @@ impl gps::GpsPowerControl for Power<'_> {
             }
         } else if !ASLEEP.swap(true, Relaxed) {
             GPS_TIME_FLAGS.store(0, Relaxed);
+            PPS_TRUST.lock(|s| *s.borrow_mut() = PpsTrust::new());
             uart_pins_connected(false);
             self.0.borrow_mut().set_low();
             PROFILE_VALID.store(false, Relaxed);
@@ -146,6 +151,16 @@ impl gps::PpsSource for Pps {
                 edge.age_us,
                 GPS_TIME_FLAGS.load(Relaxed),
             ));
+            if let Some(event) =
+                PPS_TRUST.lock(|s| s.borrow_mut().observe_pps(edge.sequence, edge.timestamp))
+            {
+                diagnostic_log(format_args!(
+                    "gps_pps_trust event={:?} edge={} mono_us={} window_s=15 tolerance_us=20",
+                    event,
+                    edge.sequence,
+                    edge.timestamp.as_micros()
+                ));
+            }
             self.previous = NonZeroU64::new(edge.timestamp.as_micros());
             if edge.age_us < 10_000 {
                 break edge;
@@ -259,6 +274,7 @@ impl Serial {
         self.next_power_request = Instant::now();
         self.timing = Timing::new();
         GPS_TIME_FLAGS.store(0, Relaxed);
+        PPS_TRUST.lock(|s| *s.borrow_mut() = PpsTrust::new());
         self.ack = false;
         self.nak = false;
         self.ram = false;
@@ -492,7 +508,7 @@ impl Serial {
             let _ = with_timeout(Duration::from_millis(500), self.pump()).await;
         }
         diagnostic_log(format_args!(
-            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 raw_pps=always anchor_gate=GPS_valid_03 applied_leap_s=18 position_required=false"
+            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 raw_pps=always anchor_gate=GPS_valid_07+15s applied_leap_s=18 position_required=false"
         ));
         Ok(())
     }
@@ -680,7 +696,19 @@ impl Serial {
                             GPS_TIME_FLAGS
                                 .store(if t.valid_gps() { u32::from(t.valid) } else { 0 }, Relaxed);
                             if !ASLEEP.load(Relaxed) {
-                                let joined = self.timing.pair(t, GPS.latest_pps(), now);
+                                if let Some(event) =
+                                    PPS_TRUST.lock(|s| s.borrow_mut().observe_time(t, now))
+                                {
+                                    diagnostic_log(format_args!(
+                                        "gps_pps_trust event={:?} gps_valid={:02x} window_s=15 tolerance_us=20",
+                                        event, t.valid
+                                    ));
+                                }
+                                // Keep the epoch/count consistency check running while
+                                // settling, but publish no UTC until raw PPS is trusted.
+                                let joined = self.timing.pair(t, GPS.latest_pps(), now).filter(
+                                    |(_, pps)| PPS_TRUST.lock(|s| s.borrow().allows(pps.timestamp)),
+                                );
                                 if let Some((second, pps)) = joined {
                                     GPS.publish_binary_time(
                                         gnss_time::utc_for_gps_second(second),
@@ -695,7 +723,7 @@ impl Serial {
                                     self.timing.next_log = now + Duration::from_secs(30);
                                     diagnostic_log(format_args!(
                                         "gps_time week={} tow_ms={} ftow_ns={} valid={:02x} tacc_ns={} rx_leap_s={} applied_leap_s=18 source=fixed admitted={}",
-                                        t.week, t.tow_ms, t.ftow_ns, t.valid, t.accuracy_ns, t.leap, t.valid_gps()
+                                        t.week, t.tow_ms, t.ftow_ns, t.valid, t.accuracy_ns, t.leap, joined.is_some()
                                     ));
                                     if let Some((second, pps)) = joined {
                                         self.timing.logged_join = true;

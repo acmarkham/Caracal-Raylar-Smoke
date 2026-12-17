@@ -42,11 +42,11 @@ At initialization and every hardware wake, the volatile configuration selects:
 
 PPS output stays enabled before GPS time is valid so the raw acquisition phase
 is observable. Every captured rising edge is logged, including during baud
-discovery, profile initialization and recovery. UTC anchor admission still
-requires valid ToW and week (`valid & 0x03 == 0x03`, so both `03` and `07`
-qualify), verified timing configuration and consecutive matching GPS/PPS
-epochs. Acquisition pulses alone never label UTC. Pulse configuration is
-verified by profile readback.
+discovery, profile initialization and recovery. L4 UTC anchor admission requires
+TIMEGPS `valid & 0x07 == 0x07`, the PPS settling window below, verified timing
+configuration and consecutive matching GPS/PPS epochs. `03` can supply aiding
+but cannot admit time anchors. Acquisition pulses alone never label UTC.
+Pulse configuration is verified by profile readback.
 
 M8 uses CFG-TP5 and CFG-MSG; its existing antenna/RF-group and user pulse delays
 are read and preserved. M10 uses CFG-VALSET to RAM and CFG-VALGET RAM readback;
@@ -92,6 +92,24 @@ real captured PPS at or before receive time, no more than 750 ms old. The
 initial candidate needs a subsequent observation with consistent GPS-second
 and captured-PPS-count advances. Duplicate epochs, stale edges and inconsistent
 advances are rejected; pairing can resume after a consistent subsequent pair.
+
+L4 M8/M10 additionally treats time as untrusted until PPS settles after TIMEGPS
+first reaches `07`. The first raw capture after that message is the baseline.
+Fifteen consecutive intervals must each be 1000000 ±20 microseconds; the next
+clean edge is the first eligible anchor. This is a nominal 15-second window,
+with tolerance for the measured L4 oscillator error. Every raw capture is
+checked, including pulses between UART messages. An incorrect interval,
+extra/missed capture, or sequence discontinuity restarts the window using the
+current edge as baseline. Loss of `07` or acceptable GPS accuracy revokes
+trust; the next valid observation starts a fresh window. Every hardware wake
+or transport reinitialization clears the gate. Qualification continues while
+tracking, so a later cadence error also requires a fresh window.
+
+Until qualification, the adapter publishes no time correlation: recording
+cannot start from that GPS time, and the Time Service cannot seed oscillator
+calibration. Real position reporting and raw PPS logs continue. The epoch/count
+pairing check runs during settling so the qualifying edge can be admitted
+without another warm-up pair. U5 and the L4 M7 NMEA path are unchanged.
 
 Pulses can exist before GPS synchronization; a blinking LED alone is not time
 readiness. GPS validity and actual captured-edge/epoch checks remain required.
@@ -149,10 +167,16 @@ written to `/syslog.txt` and RTT:
   validity flags, reported time accuracy, raw receiver leap offset, applied
   offset and `source=fixed`. The raw offset is meaningful only when validity
   bit 2 is set; it may itself reflect the assistance supplied by this firmware.
+  `admitted=true` now means the adapter actually published a matched,
+  PPS-qualified observation; valid receiver flags alone are insufficient.
 - `gps_time_join`: GPS seconds since 1980-01-06, corresponding derived Unix UTC
   seconds, captured PPS sequence/counter and receive monotonic ticks; otherwise
   an explicit unmatched indication.
 - Assistance attempt/ACK records and any fixed-versus-receiver disagreement.
+- `gps_pps_trust`: `Started`, `Reset`, `LostValidity` and `Qualified` events,
+  with `window_s=15 tolerance_us=20`. Capture-driven events retain the raw
+  edge number and monotonic timestamp. The first successful time join follows
+  qualification, rather than preceding receiver acquisition phase changes.
 
 GPS seconds and the applied offset preserve enough information to change the
 integer alignment later, rather than trusting filenames alone. Files retain
@@ -219,6 +243,8 @@ normally two records per 30 seconds; it remains active after RF acquisition
 diagnostics stop. The 2048-byte UART RX ring is restored. L4 has two subscriber
 slots per GPS stream and one retained event per raw diagnostic stream, matching
 its actual watcher usage and fitting the additional timing state in SRAM1.
+The PPS qualification state reserves 48 bytes from L4's previous 3072-byte
+heap allowance; SD/audio buffers and the SRAM2 stack retain their sizes.
 
 ## Build and program
 
@@ -238,6 +264,14 @@ Ctrl+C ends monitoring. Host output is captured under `.probe-rs-logs/`.
 No `config.caracal` change or additional feature flag is required.
 
 ## Verification
+
+17 December PPS qualification validation: 74 L4-profile and 40 shared host
+application tests pass. Regressions exercise both recorded acquisition phase
+transitions, the full 15-interval window plus next-edge admission, tolerance
+boundaries, inter-message extra pulses, missed captures and validity loss.
+They pass the qualifying observation through the actual GPS publication and
+Time Service anchor converter and verify that no earlier acquisition event
+or calibration sample is produced.
 
 Host regressions cover GPS-valid/UTC-unresolved input without any position,
 negative fractions and week/midnight carry, assistance fields, strict M8/M10

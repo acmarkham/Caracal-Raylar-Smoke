@@ -4,6 +4,86 @@ use embassy_time::{Duration, Instant};
 use raylar_drivers::gps::{ublox, PpsInfo, UtcDate, UtcDateTime, UtcTime};
 
 pub const LEAP_SECONDS: i8 = 18;
+pub const PPS_SETTLE_INTERVALS: u8 = 15;
+// Match the Time Service's 20 ppm cadence gate. Exact microsecond equality
+// would reject normal L4 oscillator error (about -9 to -15 ppm in trials).
+pub const PPS_CADENCE_TOLERANCE_US: u64 = 20;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum PpsTrustEvent {
+    Started,
+    LostValidity,
+    Reset,
+    Qualified,
+}
+
+/// L4-only admission, driven by every raw capture rather than UART cadence.
+pub struct PpsTrust {
+    valid_since: Option<Instant>,
+    previous: Option<(u64, Instant)>,
+    clean_intervals: u8,
+}
+
+impl PpsTrust {
+    pub const fn new() -> Self {
+        Self {
+            valid_since: None,
+            previous: None,
+            clean_intervals: 0,
+        }
+    }
+
+    pub fn observe_time(&mut self, time: GpsTime, received: Instant) -> Option<PpsTrustEvent> {
+        let valid = time.valid & 7 == 7 && time.valid_gps();
+        match (self.valid_since.is_some(), valid) {
+            (false, true) => {
+                self.valid_since = Some(received);
+                self.previous = None;
+                self.clean_intervals = 0;
+                Some(PpsTrustEvent::Started)
+            }
+            (true, false) => {
+                *self = Self::new();
+                Some(PpsTrustEvent::LostValidity)
+            }
+            _ => None,
+        }
+    }
+
+    pub fn observe_pps(&mut self, sequence: u64, timestamp: Instant) -> Option<PpsTrustEvent> {
+        let since = self.valid_since?;
+        // A queued capture predating valid=07 cannot contribute to the window.
+        if timestamp < since {
+            return None;
+        }
+        let previous = self.previous.replace((sequence, timestamp));
+        let Some((last_sequence, last_time)) = previous else {
+            return None;
+        };
+        let clean = sequence.checked_sub(last_sequence) == Some(1)
+            && timestamp > last_time
+            && (timestamp - last_time).as_micros().abs_diff(1_000_000) <= PPS_CADENCE_TOLERANCE_US;
+        if !clean {
+            self.clean_intervals = 0;
+            return Some(PpsTrustEvent::Reset);
+        }
+        // Fifteen completed nominal seconds remain untrusted. Only the next
+        // clean edge may be labelled as the first anchor.
+        if self.clean_intervals <= PPS_SETTLE_INTERVALS {
+            self.clean_intervals += 1;
+            if self.clean_intervals > PPS_SETTLE_INTERVALS {
+                return Some(PpsTrustEvent::Qualified);
+            }
+        }
+        None
+    }
+
+    pub fn allows(&self, timestamp: Instant) -> bool {
+        self.valid_since.is_some()
+            && self.clean_intervals > PPS_SETTLE_INTERVALS
+            && self.previous.is_some_and(|(_, last)| last == timestamp)
+    }
+}
 // GNSS-only controlled reset, navBbrMask=0: clear no navigation data.
 pub const GNSS_RESET: [u8; 12] = ublox::packet(6, 4, &[0, 0, 2, 0]);
 pub const M8_TIME_OUTPUT: [u8; 16] = ublox::packet(6, 1, &[1, 0x20, 0, 1, 0, 0, 0, 0]);
@@ -11,8 +91,8 @@ pub const M8_TIME_POLL: [u8; 10] = ublox::packet(6, 1, &[1, 0x20]);
 pub const TP5_POLL: [u8; 9] = ublox::packet(6, 0x31, &[0]);
 
 // RAM only. Period in microseconds, pulse length in microseconds, GPS grid.
-// Host gates pulse enable on NAV-TIMEGPS week/ToW validity, independently of
-// the receiver's internal UTC/locked-mode transition.
+// Raw pulse output stays enabled. Host anchor admission waits for valid=07
+// and the independent raw-capture settling window above.
 const TP_KEYS: [(u32, u32); 14] = [
     (0x20050023, 0),
     (0x20050030, 1),
@@ -305,6 +385,173 @@ mod tests {
             ublox::ubx_checksum(&p[2..p.len() - 2]),
             (p[p.len() - 2], p[p.len() - 1])
         );
+    }
+
+    #[test]
+    fn pps_trust_requires_07_then_fifteen_intervals_and_the_next_edge() {
+        let mut trust = PpsTrust::new();
+        let mut t = time();
+        assert_eq!(trust.observe_time(t, Instant::from_micros(0)), None);
+        for seq in 1..=20 {
+            let at = Instant::from_micros(seq * 1_000_000);
+            trust.observe_pps(seq, at);
+            assert!(!trust.allows(at));
+        }
+        t.valid = 7;
+        assert_eq!(
+            trust.observe_time(t, Instant::from_micros(20_100_000)),
+            Some(PpsTrustEvent::Started)
+        );
+        // A delayed capture from before valid=07 is not a baseline.
+        trust.observe_pps(20, Instant::from_micros(20_000_000));
+        for i in 0..=16 {
+            let at = Instant::from_micros(21_000_000 + i * 999_985);
+            let event = trust.observe_pps(21 + i, at);
+            assert_eq!(trust.allows(at), i == 16);
+            assert_eq!(event, (i == 16).then_some(PpsTrustEvent::Qualified));
+        }
+    }
+
+    #[test]
+    fn observed_l4_phase_transitions_restart_window_before_any_time_anchor() {
+        // Actual phase-transition captures from the two L4 trials. Treat the
+        // last pre-transition capture as a near-complete settling window.
+        for trace in [
+            [235_127_860, 236_127_854, 236_504_851, 237_468_788],
+            [31_129_362, 32_129_349, 32_999_337, 33_963_007],
+        ] {
+            let mut t = time();
+            t.valid = 7;
+            let mut trust = PpsTrust::new();
+            trust.observe_time(t, Instant::from_micros(trace[0] - 14_000_001));
+            for i in 0..14 {
+                trust.observe_pps(i + 1, Instant::from_micros(trace[0] - (13 - i) * 1_000_000));
+            }
+            assert!(!trust.allows(Instant::from_micros(trace[0])));
+            assert_eq!(trust.observe_pps(15, Instant::from_micros(trace[1])), None);
+            for (sequence, us) in [(16, trace[2]), (17, trace[3])] {
+                assert_eq!(
+                    trust.observe_pps(sequence, Instant::from_micros(us)),
+                    Some(PpsTrustEvent::Reset)
+                );
+                assert!(!trust.allows(Instant::from_micros(us)));
+            }
+
+            let resources = GpsResources::<128, 2, 8, 1>::new();
+            let mut estimator = raylar_time_service::TimeEstimator::new(Default::default());
+            let mut timing = ready();
+            // Exercise real pairing/publication/anchor conversion. Neither
+            // the GPS manager nor the Time Service sees untrusted time.
+            for i in 0..=16 {
+                let us = trace[3] + i * 999_985;
+                let at = Instant::from_micros(us);
+                if i != 0 {
+                    trust.observe_pps(17 + i, at);
+                }
+                t.tow_ms = 18_000 + i as u32 * 1000;
+                let joined = timing
+                    .pair(t, Some(edge(17 + i, us)), at + Duration::from_millis(200))
+                    .filter(|(_, p)| trust.allows(p.timestamp));
+                if let Some((second, pps)) = joined {
+                    resources.publish_binary_time(
+                        utc_for_gps_second(second),
+                        at + Duration::from_millis(200),
+                        pps,
+                        t.accuracy_ns,
+                    );
+                    let anchor = raylar_time_service::gps::correlation_to_anchor(
+                        resources.latest_time_correlation().unwrap(),
+                    )
+                    .unwrap();
+                    assert!(estimator.ingest(anchor));
+                    assert_eq!(i, 16);
+                    assert_eq!(anchor.system_time, at);
+                }
+                assert_eq!(resources.stats().got_first_fix, i == 16);
+                assert_eq!(estimator.state().accepted_anchors, u32::from(i == 16));
+                assert_eq!(
+                    estimator.state().frequency_calibration_samples,
+                    u8::from(i == 16)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_raw_edge_resets_even_with_no_intervening_uart_observation() {
+        let mut t = time();
+        t.valid = 7;
+        let mut trust = PpsTrust::new();
+        trust.observe_time(t, Instant::from_micros(0));
+        for i in 1..=17 {
+            trust.observe_pps(i, Instant::from_micros(i * 1_000_000));
+        }
+        assert!(trust.allows(Instant::from_micros(17_000_000)));
+        // Extra pulse between otherwise regular epochs must revoke trust.
+        assert_eq!(
+            trust.observe_pps(18, Instant::from_micros(17_500_000)),
+            Some(PpsTrustEvent::Reset)
+        );
+        assert_eq!(
+            trust.observe_pps(19, Instant::from_micros(18_000_000)),
+            Some(PpsTrustEvent::Reset)
+        );
+        assert!(!trust.allows(Instant::from_micros(18_000_000)));
+        for i in 1..=16 {
+            let at = Instant::from_micros(18_000_000 + i * 1_000_000);
+            trust.observe_pps(19 + i, at);
+            assert_eq!(trust.allows(at), i == 16);
+        }
+        // A missed capture is also an interrupted window.
+        assert_eq!(
+            trust.observe_pps(37, Instant::from_micros(36_000_000)),
+            Some(PpsTrustEvent::Reset)
+        );
+        assert!(!trust.allows(Instant::from_micros(36_000_000)));
+    }
+
+    #[test]
+    fn pps_trust_cadence_tolerance_is_inclusive_and_validity_loss_restarts() {
+        let mut t = time();
+        t.valid = 7;
+        for delta in [999_979, 999_980, 1_000_020, 1_000_021] {
+            let mut trust = PpsTrust::new();
+            trust.observe_time(t, Instant::from_micros(0));
+            trust.observe_pps(1, Instant::from_micros(1_000_000));
+            let clean = (999_980..=1_000_020).contains(&delta);
+            assert_eq!(
+                trust.observe_pps(2, Instant::from_micros(1_000_000 + delta)),
+                (!clean).then_some(PpsTrustEvent::Reset)
+            );
+        }
+        for invalid in [
+            GpsTime { valid: 3, ..t },
+            GpsTime {
+                accuracy_ns: 10_000_000,
+                ..t
+            },
+        ] {
+            let mut trust = PpsTrust::new();
+            trust.observe_time(t, Instant::from_micros(0));
+            for i in 1..=17 {
+                trust.observe_pps(i, Instant::from_micros(i * 1_000_000));
+            }
+            assert!(trust.allows(Instant::from_micros(17_000_000)));
+            assert_eq!(
+                trust.observe_time(invalid, Instant::from_micros(17_100_000)),
+                Some(PpsTrustEvent::LostValidity)
+            );
+            assert!(!trust.allows(Instant::from_micros(17_000_000)));
+            assert_eq!(
+                trust.observe_time(t, Instant::from_micros(18_100_000)),
+                Some(PpsTrustEvent::Started)
+            );
+            for i in 0..=16 {
+                let at = Instant::from_micros((19 + i) * 1_000_000);
+                trust.observe_pps(19 + i, at);
+                assert_eq!(trust.allows(at), i == 16);
+            }
+        }
     }
 
     #[test]

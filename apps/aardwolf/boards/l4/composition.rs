@@ -121,7 +121,12 @@ async fn run(spawner: Spawner) -> ! {
         core.DWT.enable_cycle_counter();
     }
     unsafe {
-        embedded_alloc::init!(HEAP, 3072);
+        // SRAM1 is fully budgeted. Reserve the PPS trust state from the heap
+        // allowance, preserving every SD/audio DMA buffer and the SRAM2 stack.
+        embedded_alloc::init!(
+            HEAP,
+            3072 - core::mem::size_of::<aardwolf::gnss_time::PpsTrust>()
+        );
     }
     let mut config = embassy_stm32::Config::default();
     config.rcc.hse = Some(Hse {
