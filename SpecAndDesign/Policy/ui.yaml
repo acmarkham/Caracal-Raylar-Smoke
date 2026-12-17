@@ -24,8 +24,8 @@ defaults:
   audio_blue:
     led: SysSdBlue
     active: Recording; off when inactive or an audio/storage fault suppresses activity.
-    cadence: One illuminated UI refresh frame followed by nine dark frames.
-    duty_percent: 10
+    cadence: One illuminated UI refresh frame followed by 49 dark frames.
+    duty_percent: 2
     l4_frame_ms: 10
     u5_frame_ms: 50
   errors:

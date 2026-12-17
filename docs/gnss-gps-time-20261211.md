@@ -234,8 +234,10 @@ L4's maximum on-window for post-acquisition phase tracking is 300 seconds
 (previously 180); U5 retains 180 seconds. This deadline is measured from power-on.
 The initial ten-minute oscillator calibration still waits for frequency lock.
 
-For the shorter L4 test cycle, normal off time is now 300 seconds (U5 remains
-1800 seconds; the explicit `bench-gps-cycle` feature remains 30 seconds).
+Normal off time is 1800 seconds on both L4 and U5 for cadence comparisons;
+the explicit L4 `bench-gps-cycle` feature remains 30 seconds. U5's wake search
+budget is 120 seconds (previously 90) for poor sky view trials; its initial
+acquisition budget remains 900 seconds.
 UART hardware/checksum/overflow errors remain logged but no longer trigger L4
 power-cycle recovery. Silent transport or an explicit recovery request can
 still trigger recovery; normal acquisition timeouts use the off/retry schedule.

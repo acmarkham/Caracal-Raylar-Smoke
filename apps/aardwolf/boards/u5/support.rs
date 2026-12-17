@@ -535,6 +535,7 @@ async fn start_time_inner(
     let gps_config = GpsConfig {
         gps_on_time,
         gps_off_time,
+        search_time: Duration::from_secs(120),
         phase_qualified_shutdown,
         pps_timing_source: PpsTimingSource::Tim4Capture,
         wait_for_frequency_calibration_lock: true,

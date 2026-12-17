@@ -22,9 +22,9 @@ pub fn red_on(ms: u64) -> bool {
     ms % 1000 < 500
 }
 
-/// One illuminated UI frame followed by nine dark frames, without task state.
+/// One illuminated UI frame followed by 49 dark frames, without task state.
 pub fn audio_blue_on(active: bool, frame: u64) -> bool {
-    active && frame % 10 == 0
+    active && frame % 50 == 0
 }
 
 #[derive(Default)]
