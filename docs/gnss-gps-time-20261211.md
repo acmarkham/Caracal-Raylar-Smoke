@@ -4,8 +4,8 @@ L4 M8/M10 recording now acquires timing from GPS week and time of week plus
 hardware PPS. Position and the receiver's native UTC validity are independent
 of recording admission. File names and the existing scheduler still use the
 UTC-shaped calendar derived from GPS with the explicit policy
-**UTC = GPS minus 18 seconds**. No position is invented. M7 and U5 keep their
-existing timing paths.
+**UTC = GPS minus 18 seconds**. No position is invented. M7 keeps its NMEA
+timing path with a recent NAV-PVT tAcc below 10 ms; U5 is unchanged.
 
 ## Rationale for the fixed offset
 
@@ -55,7 +55,7 @@ and TIMEGPS output before time anchors can be admitted. Timing configuration is
 not written to BBR or receiver flash. The existing UART transport's RAM/BBR
 profile remains separate. M10 also enables assistance acknowledgements in RAM.
 
-As soon as NAV-TIMEGPS has valid ToW and GPS week, the host supplies
+As soon as NAV-TIMEGPS has valid ToW and GPS week and tAcc below 10 ms, the host supplies
 UBX-MGA-GPS-UTC with current and future leap offsets both 18, UTC polynomial
 A0/A1 both zero, and reference week/ToW from that GPS observation. The reference
 week is encoded modulo 256 and ToW in the protocol's 4096-second units.
@@ -85,7 +85,7 @@ preceding navigation epoch. Native NMEA UTC is excluded from this M8/M10 path
 so that it cannot overwrite or duplicate the chosen time policy.
 
 To admit a time label, the adapter requires valid GPS week and ToW, a valid
-payload/range, reported GPS time accuracy better than half a second, and
+payload/range, reported GPS time accuracy strictly below 10 ms, and
 an epoch within 2 ms of an integer GPS second. Signed fTOW and week-boundary
 carry are handled before calendar conversion. The label is paired only to a
 real captured PPS at or before receive time, no more than 750 ms old. The
@@ -97,8 +97,9 @@ Pulses can exist before GPS synchronization; a blinking LED alone is not time
 readiness. GPS validity and actual captured-edge/epoch checks remain required.
 Serial pairing cannot independently prove fine phase lock of a free-running
 output. Receiver GPS uncertainty is rounded up to microseconds and added to the
-existing capture bound in each anchor, so a 20 ms solution is not represented
-as a 100 microsecond solution. Verify initial phase against a reference PPS.
+existing capture bound in each anchor. Solutions at or above 10 ms, including
+the observed 20.02 ms epochs, cannot label PPS or seed the pairing history.
+Verify initial phase against a reference PPS.
 
 This retains the serial-latency association contract of the existing NMEA/PPS
 path. It requires epoch output to arrive within that window; prolonged UART

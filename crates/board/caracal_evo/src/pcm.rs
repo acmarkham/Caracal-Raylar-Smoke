@@ -1,18 +1,14 @@
 //! Portable PCM interpretation and the exact nominal clock/gain budget.
 
 pub const SYS_HZ: u32 = 80_000_000;
-pub const CLOCK_DIVIDER: u32 = 25;
+pub const CLOCK_DIVIDER: u32 = if cfg!(feature = "bench-32k") { 50 } else { 40 };
 pub const PDM_HZ: u32 = SYS_HZ / CLOCK_DIVIDER;
 // Both profiles produce PCM directly in DFSDM, with no software filtering.
 pub const SINC_ORDER: u32 = 4;
-pub const FOSR: u32 = if cfg!(feature = "bench-32k") {
-    100
-} else {
-    200
-};
+pub const FOSR: u32 = if cfg!(feature = "bench-32k") { 50 } else { 125 };
 pub const IOSR: u32 = 1;
-// Halving Sinc4 oversampling reduces gain by 16; retain the nominal PCM scale.
-pub const RIGHT_SHIFT: u32 = if cfg!(feature = "bench-32k") { 4 } else { 8 };
+// Largest hardware gain that fits signed 24-bit PCM at each rate.
+pub const RIGHT_SHIFT: u32 = if cfg!(feature = "bench-32k") { 0 } else { 5 };
 pub const SAMPLE_RATE: u32 = PDM_HZ / FOSR / IOSR;
 pub const CIC_GAIN: u64 = (FOSR as u64).pow(SINC_ORDER) * IOSR as u64;
 pub const HALF: usize = 512;
@@ -21,8 +17,8 @@ pub const SNAPSHOT_WORDS: usize = 8192;
 pub const WARMUP_BLOCKS: u32 = 64;
 pub const QUALIFICATION_BLOCKS: u32 = SAMPLE_RATE * 60 / HALF as u32;
 
-/// Startup-selected hardware decimation. Both rates retain the same nominal
-/// PCM scale and produce the requested rate directly from the 3.2 MHz clock.
+/// Rate-selected clock and hardware decimation. 2 MHz cannot divide exactly to
+/// 32 kHz, so that profile uses 1.6 MHz. No software filtering or resampling.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DfsdmProfile {
     pub sample_rate_hz: u32,
@@ -32,8 +28,8 @@ pub struct DfsdmProfile {
 impl DfsdmProfile {
     pub const fn for_rate(sample_rate_hz: u32) -> Option<Self> {
         let (fosr, right_shift) = match sample_rate_hz {
-            16_000 => (200, 8),
-            32_000 => (100, 4),
+            16_000 => (125, 5),
+            32_000 => (50, 0),
             _ => return None,
         };
         Some(Self {
@@ -41,6 +37,14 @@ impl DfsdmProfile {
             fosr,
             right_shift,
         })
+    }
+
+    pub const fn clock_divider(self) -> u32 {
+        SYS_HZ / (self.sample_rate_hz * self.fosr * IOSR)
+    }
+
+    pub const fn pdm_hz(self) -> u32 {
+        SYS_HZ / self.clock_divider()
     }
 }
 
@@ -141,14 +145,28 @@ pub fn hash_words(words: &[u32]) -> u32 {
 mod tests {
     use super::*;
     #[test]
-    fn startup_profiles_have_exact_hardware_rates_and_matching_gain() {
-        for rate in [16_000, 32_000] {
+    fn startup_profiles_have_exact_hardware_rates_and_safe_gain() {
+        for (rate, pdm, divider, fosr, shift, scale) in [
+            (16_000, 2_000_000, 40, 125, 5, 7_629_394),
+            (32_000, 1_600_000, 50, 50, 0, 6_250_000),
+        ] {
             let profile = DfsdmProfile::for_rate(rate).unwrap();
-            assert_eq!(PDM_HZ / profile.fosr / IOSR, rate);
-            assert_eq!(PDM_HZ % (profile.fosr * IOSR), 0);
+            assert_eq!(
+                (
+                    profile.pdm_hz(),
+                    profile.clock_divider(),
+                    profile.fosr,
+                    profile.right_shift
+                ),
+                (pdm, divider, fosr, shift)
+            );
+            assert_eq!(profile.pdm_hz() / profile.fosr / IOSR, rate);
+            assert_eq!(SYS_HZ % (profile.clock_divider() * profile.fosr * IOSR), 0);
+            assert_eq!(profile.clock_divider() % 2, 0); // 50% nominal CKOUT duty.
             let gain = (profile.fosr as u64).pow(SINC_ORDER) * IOSR as u64;
             assert!(gain <= i32::MAX as u64);
-            assert_eq!(gain >> profile.right_shift, 6_250_000);
+            assert_eq!(gain >> profile.right_shift, scale);
+            assert!(gain >> profile.right_shift < (1 << 23));
         }
         for rate in [0, 8_000, 48_000, 96_000] {
             assert!(DfsdmProfile::for_rate(rate).is_none());
@@ -181,7 +199,14 @@ mod tests {
     }
     #[test]
     fn exact_rate_and_internal_gain_fit_signed_widths() {
-        assert_eq!(PDM_HZ, 3_200_000);
+        assert_eq!(
+            PDM_HZ,
+            if cfg!(feature = "bench-32k") {
+                1_600_000
+            } else {
+                2_000_000
+            }
+        );
         assert_eq!(
             SAMPLE_RATE,
             if cfg!(feature = "bench-32k") {
@@ -196,12 +221,16 @@ mod tests {
         assert_eq!(
             CIC_GAIN,
             if cfg!(feature = "bench-32k") {
-                100_000_000
+                6_250_000
             } else {
-                1_600_000_000
+                244_140_625
             }
         );
-        assert_eq!(CIC_GAIN >> RIGHT_SHIFT, 6_250_000);
+        let profile = DfsdmProfile::for_rate(SAMPLE_RATE).unwrap();
+        assert_eq!(
+            (profile.clock_divider(), profile.fosr, profile.right_shift),
+            (CLOCK_DIVIDER, FOSR, RIGHT_SHIFT)
+        );
         assert!(CIC_GAIN <= i32::MAX as u64 && CIC_GAIN >> RIGHT_SHIFT < (1 << 23));
         assert_eq!(
             QUALIFICATION_BLOCKS as usize * HALF,
@@ -211,7 +240,7 @@ mod tests {
     #[test]
     #[cfg(feature = "bench-32k")]
     fn hardware_32k_start_offset_uses_the_actual_rate() {
-        assert_eq!((FOSR, IOSR, RIGHT_SHIFT), (100, 1, 4));
+        assert_eq!((FOSR, IOSR, RIGHT_SHIFT), (50, 1, 0));
         assert_eq!(start_offset(100_000, 100_031), 1);
         assert_eq!(start_offset(100_000, 100_032), 2);
         assert_eq!(start_offset(100_000, 116_000), HALF);

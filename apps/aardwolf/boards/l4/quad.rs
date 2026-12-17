@@ -66,7 +66,7 @@ pub fn config() -> HexaphonicConfig {
         spatial: config::CRCL_CONFIG,
         reference: ReferenceFormat::Flac(flac),
         capture: CaptureParameters {
-            pdm_clock_hz: caracal_evo::pcm::PDM_HZ,
+            pdm_clock_hz: hardware.pdm_hz(),
             sinc_order: caracal_evo::pcm::SINC_ORDER as u8,
             decimation: hardware.fosr as u16,
             cic_scale: hardware.right_shift as u8,

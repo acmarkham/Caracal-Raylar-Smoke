@@ -354,9 +354,9 @@ impl Serial {
             self.reset_rx();
         }
         self.configure_timing().await?;
-        if GPS_SLEEP_MODE == GpsSleepMode::CYCLIC {
+        {
             // Acquisition always starts in full power at 1 Hz, including after
-            // recovery. PSMCT is requested by read() only after a position fix.
+            // GPS_EN wake and recovery, undoing any previous cyclic session.
             let deadline = Instant::now() + Duration::from_secs(5);
             while self.power_evidence != 7 {
                 if Instant::now() >= deadline {
@@ -369,7 +369,8 @@ impl Serial {
                 let _ = with_timeout(Duration::from_millis(200), self.pump()).await;
             }
             diagnostic_log(format_args!(
-                "GNSS sleep_mode=CYCLIC acquisition=FULL nav_hz=1 readback=true waiting_for=position_fix GPS_EN=high uart=enabled"
+                "GNSS sleep_mode={:?} acquisition=FULL nav_hz=1 readback=true GPS_EN=high uart=enabled",
+                GPS_SLEEP_MODE
             ));
         }
         if receiver == Receiver::M10 {
@@ -553,7 +554,7 @@ impl Serial {
             if let Some(frame) = self.framer.push(b) {
                 VALID_MESSAGES.fetch_add(1, Relaxed);
                 if let Frame::Ubx { class, id, payload } = &frame {
-                    if GPS_SLEEP_MODE == GpsSleepMode::CYCLIC {
+                    {
                         if *class == 5
                             && *id == 0
                             && payload.len() == 2
@@ -676,7 +677,8 @@ impl Serial {
                         if let Some(t) = GpsTime::parse(payload) {
                             let now = Instant::now();
                             self.timing.latest = Some(t);
-                            GPS_TIME_FLAGS.store(u32::from(t.valid), Relaxed);
+                            GPS_TIME_FLAGS
+                                .store(if t.valid_gps() { u32::from(t.valid) } else { 0 }, Relaxed);
                             if !ASLEEP.load(Relaxed) {
                                 let joined = self.timing.pair(t, GPS.latest_pps(), now);
                                 if let Some((second, pps)) = joined {
@@ -692,8 +694,8 @@ impl Serial {
                                 {
                                     self.timing.next_log = now + Duration::from_secs(30);
                                     diagnostic_log(format_args!(
-                                        "gps_time week={} tow_ms={} ftow_ns={} valid={:02x} tacc_ns={} rx_leap_s={} applied_leap_s=18 source=fixed",
-                                        t.week, t.tow_ms, t.ftow_ns, t.valid, t.accuracy_ns, t.leap
+                                        "gps_time week={} tow_ms={} ftow_ns={} valid={:02x} tacc_ns={} rx_leap_s={} applied_leap_s=18 source=fixed admitted={}",
+                                        t.week, t.tow_ms, t.ftow_ns, t.valid, t.accuracy_ns, t.leap, t.valid_gps()
                                     ));
                                     if let Some((second, pps)) = joined {
                                         self.timing.logged_join = true;
@@ -794,7 +796,10 @@ impl Serial {
                                     });
                                     PVT_FIXES.fetch_add(1, Relaxed);
                                 }
-                            } else if p.qualified() {
+                            } else if p.qualified()
+                                && u32::from_le_bytes(payload[12..16].try_into().unwrap())
+                                    < GpsTime::MAX_ACCURACY_NS
+                            {
                                 self.fresh_fix = Some(Instant::now());
                                 PVT_FIXES.fetch_add(1, Relaxed);
                             } else {

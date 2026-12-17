@@ -68,7 +68,7 @@ impl QuadDfsdm {
             Flex::new(c),
             Flex::new(d),
         ];
-        pins[0].set_as_af_unchecked(6, AfType::output(OutputType::PushPull, Speed::VeryHigh));
+        pins[0].set_as_af_unchecked(6, AfType::output(OutputType::PushPull, Speed::Low));
         for pin in &mut pins[1..] {
             pin.set_as_af_unchecked(6, AfType::input(Pull::None));
         }
@@ -78,7 +78,7 @@ impl QuadDfsdm {
         pac::RCC
             .ccipr()
             .modify(|w| w.set_dfsdmsel(pac::rcc::vals::Dfsdmsel::from_bits(0)));
-        write(CH0, (CLOCK_DIVIDER - 1) << 16);
+        write(CH0, (profile.clock_divider() - 1) << 16);
         for filter in 0..4 {
             let channel = 2 * filter + 1;
             write(channel * 0x20 + 4, profile.right_shift << 3);
@@ -111,6 +111,8 @@ impl QuadDfsdm {
         }
         self.stop();
         self.profile = profile;
+        // CKOUTDIV may change only while the common DFSDMEN is clear.
+        write(CH0, (profile.clock_divider() - 1) << 16);
         for filter in 0..4 {
             let channel = 2 * filter + 1;
             write(channel * 0x20 + 4, profile.right_shift << 3);
@@ -125,6 +127,10 @@ impl QuadDfsdm {
     pub fn start(&mut self) {
         // All DMA channels must already be armed. Enable slaves first, then
         // software-start only the master, preserving a common sample epoch.
+        defmt::assert!(read(CH0) == (1 << 31) | ((self.profile.clock_divider() - 1) << 16));
+        defmt::assert!(
+            pac::GPIOC.ospeedr().read().ospeedr(2) == pac::gpio::vals::Ospeedr::LOW_SPEED
+        );
         for filter in (0..4).rev() {
             write(FLT_ICR + filter * 0x80, (1 << 17) | (1 << 3) | (1 << 2));
             write(FLT_CR1 + filter * 0x80, Self::config(filter) | 1);
@@ -175,7 +181,7 @@ impl Dfsdm {
         defmt::assert!(!CLAIMED.swap(true, Ordering::AcqRel));
         let mut clock = Flex::new(clock);
         let mut data = Flex::new(data);
-        clock.set_as_af_unchecked(6, AfType::output(OutputType::PushPull, Speed::VeryHigh));
+        clock.set_as_af_unchecked(6, AfType::output(OutputType::PushPull, Speed::Low));
         data.set_as_af_unchecked(6, AfType::input(Pull::None));
         pac::RCC.apb2enr().modify(|w| w.set_dfsdmen(true));
         pac::RCC.apb2rstr().modify(|w| w.set_dfsdmrst(true));
@@ -202,9 +208,9 @@ impl Dfsdm {
         write(FLT_ICR, (1 << 17) | (1 << 3) | (1 << 2));
         write(FLT_CR1, FILTER_CONFIG | 1);
         write(FLT_CR1, FILTER_CONFIG | 1 | (1 << 17)); // Software regular start, self-clearing.
-        defmt::assert!(read(CH0) == 0x8018_0000);
-        defmt::assert!(read(CH1) == 0xc4 && read(CH1 + 4) == 0x40);
-        defmt::assert!(read(FLT_FCR) == 0x80c7_0000);
+        defmt::assert!(read(CH0) == (1 << 31) | ((CLOCK_DIVIDER - 1) << 16));
+        defmt::assert!(read(CH1) == 0xc4 && read(CH1 + 4) == RIGHT_SHIFT << 3);
+        defmt::assert!(read(FLT_FCR) == (SINC_ORDER << 29) | ((FOSR - 1) << 16) | (IOSR - 1));
         defmt::assert!(read(FLT_CR1) == (FILTER_CONFIG | 1));
         defmt::info!("L4 AUDIO registers ch0={:08x} ch1={:08x} ch1_shift={:08x} cr1={:08x} cr2={:08x} fcr={:08x} rcc_ccipr={:08x}",read(CH0),read(CH1),read(CH1+4),read(FLT_CR1),read(FLT_CR2),read(FLT_FCR),pac::RCC.ccipr().read().0);
     }

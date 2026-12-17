@@ -51,6 +51,17 @@ The hardware HPF corner is 0.000625 times the output rate (1.25–60 Hz).
 Lower rates use supported lower PDM clock bands. L4 supports direct 16 and 32 kHz
 DFSDM hardware decimation with no software audio filters.
 
+Production L4 uses PC2/AF6 push-pull, no pulls and low GPIO slew. CKOUT comes
+from 80 MHz SYSCLK: /40 = 2 MHz at 16 kHz PCM (Sinc4, FOSR=125, IOSR=1,
+right shift=5); /50 = 1.6 MHz at 32 kHz PCM (Sinc4, FOSR=50, IOSR=1,
+right shift=0). Both rates are exact; 2 MHz cannot divide to 32 kHz in hardware.
+Scheduled changes stop capture before changing clock and filters. Metadata
+records the selected PDM clock and scale. Full-scale magnitudes are 7,629,394
+at 16 kHz and 6,250,000 at 32 kHz; raw amplitude scales therefore differ.
+L4 card-detect is advisory: absent indications warn while SD initialization
+and I/O continue. Actual SD communication/filesystem failures remain fatal.
+U5 audio and card-detect behavior are unchanged.
+
 ## Agreed feature merge
 
 | Behavior | U5 Raylar | L4 Evo |
@@ -243,7 +254,14 @@ requiring a location fix or native UTC resolution. It applies a documented fixed
 18-second GPS-to-UTC offset, supplies UBX-MGA-GPS-UTC assistance, and logs raw
 GPS epochs with the applied offset every 30 seconds while awake. The volatile
 pulse/output profile is verified and restored after wake; the original 2048-byte
-UART RX ring is retained. M7 keeps its existing time admission; U5 is unchanged.
+UART RX ring is retained. L4 requires tAcc strictly below 10,000,000 ns before
+using time or supplying GPS epoch aiding. Exactly 10 ms and the observed
+20.02 ms epochs are rejected. M7 NMEA also requires a recent qualified NAV-PVT
+with tAcc below 10 ms. U5 is unchanged.
+
+The normal L4 build uses GPS_EN hardware cycling, without gps-cyclic. Every
+startup/wake restores and verifies full-power 1 Hz navigation, including after
+a previous cyclic-mode session.
 
 Every captured L4 PPS edge emits a `gps_pps` record with its hardware sequence,
 monotonic microseconds, capture ticks, raw interval, IRQ age and GPS validity

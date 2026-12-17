@@ -171,9 +171,6 @@ async fn run(spawner: Spawner) -> ! {
     let buzzer = caracal_evo::buzzer::Buzzer::new(p.TIM8, p.PB14);
     spawner.spawn(ui::task(red, blue, green, detect, buzzer).unwrap());
     Timer::after_millis(100).await;
-    if fault::active() {
-        fault::park(fault::Fault::SdRemoved).await;
-    }
     defmt::assert!(pac::TIM5.psc().read() == 79);
     defmt::assert!(rcc::clocks(&p.RCC).sys.to_hertz().unwrap().0 == 80_000_000);
     defmt::assert!(rcc::clocks(&p.RCC).pllsai1_q.to_hertz().unwrap().0 == 48_000_000);
@@ -290,7 +287,7 @@ async fn run(spawner: Spawner) -> ! {
     let sample_rate = configuration::sample_rate();
     let hardware = configuration::hardware_profile();
     streams::log(format_args!("policy channels={} rate={} reference={} bits=32 flac_block={} crcl_block={} crcl_bits=10 min_shift=6 segment_s=60",configuration::channels(),sample_rate,CODEC,FLAC_BLOCK,SPATIAL_BLOCK));
-    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} software_filter=false", sample_rate, configuration::channels(), caracal_evo::pcm::PDM_HZ, caracal_evo::pcm::SINC_ORDER, hardware.fosr, caracal_evo::pcm::IOSR, hardware.right_shift);
+    defmt::info!("L4 HARDWARE AUDIO rate={} channels={} pdm={} sinc={} fosr={} iosr={} right_shift={} slew=low software_filter=false", sample_rate, configuration::channels(), hardware.pdm_hz(), caracal_evo::pcm::SINC_ORDER, hardware.fosr, caracal_evo::pcm::IOSR, hardware.right_shift);
     defmt::info!("L4 SD BUFFER bytes_per_stream={} streams={} total_buffer_bytes={} source_capacity_scalars={}", streams::WRITE_BUFFER_BYTES, STREAM_COUNT, streams::WRITE_BUFFER_BYTES * STREAM_COUNT, AUDIO_CAPACITY);
     if let Err(error) = Phase(logging.drain()).await {
         defmt::error!("L4 startup syslog drain failed: {}", error);

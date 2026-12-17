@@ -1,7 +1,7 @@
 //! L4 M8/M10 GPS time policy. GPS seconds are primary; UTC = GPS - 18 s.
 //! See docs/gnss-gps-time-20261211.md for the deliberate fixed-offset policy.
 use embassy_time::{Duration, Instant};
-use raylar_drivers::gps::{PpsInfo, UtcDate, UtcDateTime, UtcTime, ublox};
+use raylar_drivers::gps::{ublox, PpsInfo, UtcDate, UtcDateTime, UtcTime};
 
 pub const LEAP_SECONDS: i8 = 18;
 // GNSS-only controlled reset, navBbrMask=0: clear no navigation data.
@@ -120,6 +120,9 @@ fn u32_at(p: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(p[at..at + 4].try_into().unwrap())
 }
 impl GpsTime {
+    /// L4 rejects the receiver's unreliable ~20 ms acquisition epochs.
+    pub const MAX_ACCURACY_NS: u32 = 10_000_000;
+
     pub fn parse(p: &[u8]) -> Option<Self> {
         if p.len() != 16 {
             return None;
@@ -135,6 +138,7 @@ impl GpsTime {
     }
     pub fn valid_gps(self) -> bool {
         self.valid & 3 == 3
+            && self.accuracy_ns < Self::MAX_ACCURACY_NS
             && self.week >= 0
             && self.tow_ms < 604_800_000
             && (-500_000..=500_000).contains(&self.ftow_ns)
@@ -142,10 +146,8 @@ impl GpsTime {
     /// Nearest GPS second, only if the NAV epoch is within 2 ms of its edge.
     /// Supports signed fTOW and carry across week boundaries.
     pub fn edge_seconds(self) -> Option<i64> {
-        // GPS time validity is independent of fine phase lock. Do not demand
-        // 100 us at acquisition; preserve the reported uncertainty instead.
-        // An unknown or >= half-second bound cannot label an integer edge.
-        if !self.valid_gps() || self.accuracy_ns >= 500_000_000 {
+        // Accuracy admission also gates aiding, before any epoch labels a PPS.
+        if !self.valid_gps() {
             return None;
         }
         let ns = i64::from(self.tow_ms) * 1_000_000 + i64::from(self.ftow_ns);
@@ -313,26 +315,23 @@ mod tests {
         for (i, valid) in [0, 1, 2, 4, 5, 6].into_iter().enumerate() {
             t.valid = valid;
             let count = i as u64 + 1;
-            assert!(
-                s.pair(
+            assert!(s
+                .pair(
                     t,
                     Some(edge(count, count * 1_000_000)),
                     Instant::from_micros(count * 1_000_000 + 100_000),
                 )
-                .is_none()
-            );
+                .is_none());
         }
         t.valid = 3;
         // Invalid epochs must not seed the consecutive GPS/PPS check.
-        assert!(
-            s.pair(t, Some(edge(7, 7_000_000)), Instant::from_micros(7_100_000))
-                .is_none()
-        );
+        assert!(s
+            .pair(t, Some(edge(7, 7_000_000)), Instant::from_micros(7_100_000))
+            .is_none());
         t.tow_ms += 1000;
-        assert!(
-            s.pair(t, Some(edge(8, 8_000_000)), Instant::from_micros(8_100_000))
-                .is_some()
-        );
+        assert!(s
+            .pair(t, Some(edge(8, 8_000_000)), Instant::from_micros(8_100_000))
+            .is_some());
     }
 
     #[test]
@@ -529,42 +528,34 @@ mod tests {
     fn pairing_rejects_duplicates_stale_edges_and_slips_then_recovers() {
         let mut s = ready();
         let mut t = time();
-        assert!(
-            s.pair(t, Some(edge(1, 1_000_000)), Instant::from_micros(1_100_000))
-                .is_none()
-        );
+        assert!(s
+            .pair(t, Some(edge(1, 1_000_000)), Instant::from_micros(1_100_000))
+            .is_none());
         t.tow_ms += 1000;
-        assert!(
-            s.pair(t, Some(edge(2, 2_000_000)), Instant::from_micros(2_100_000))
-                .is_some()
-        );
-        assert!(
-            s.pair(t, Some(edge(2, 2_000_000)), Instant::from_micros(2_200_000))
-                .is_none()
-        );
+        assert!(s
+            .pair(t, Some(edge(2, 2_000_000)), Instant::from_micros(2_100_000))
+            .is_some());
+        assert!(s
+            .pair(t, Some(edge(2, 2_000_000)), Instant::from_micros(2_200_000))
+            .is_none());
         t.tow_ms += 1000;
-        assert!(
-            s.pair(t, Some(edge(3, 3_000_000)), Instant::from_micros(3_750_001))
-                .is_none()
-        );
-        assert!(
-            s.pair(t, Some(edge(3, 3_000_000)), Instant::from_micros(2_999_999))
-                .is_none()
-        );
-        assert!(
-            s.pair(t, Some(edge(4, 4_000_000)), Instant::from_micros(4_100_000))
-                .is_none()
-        ); // skipped capture count / stale epoch
+        assert!(s
+            .pair(t, Some(edge(3, 3_000_000)), Instant::from_micros(3_750_001))
+            .is_none());
+        assert!(s
+            .pair(t, Some(edge(3, 3_000_000)), Instant::from_micros(2_999_999))
+            .is_none());
+        assert!(s
+            .pair(t, Some(edge(4, 4_000_000)), Instant::from_micros(4_100_000))
+            .is_none()); // skipped capture count / stale epoch
         t.tow_ms += 1000;
-        assert!(
-            s.pair(t, Some(edge(5, 5_000_000)), Instant::from_micros(5_100_000))
-                .is_some()
-        );
+        assert!(s
+            .pair(t, Some(edge(5, 5_000_000)), Instant::from_micros(5_100_000))
+            .is_some());
         let mut wake = Timing::new();
-        assert!(
-            wake.pair(t, Some(edge(5, 5_000_000)), Instant::from_micros(5_100_000))
-                .is_none()
-        );
+        assert!(wake
+            .pair(t, Some(edge(5, 5_000_000)), Instant::from_micros(5_100_000))
+            .is_none());
         let mut inaccurate = time();
         inaccurate.accuracy_ns = 500_000_000;
         assert!(inaccurate.edge_seconds().is_none());
@@ -601,7 +592,7 @@ mod tests {
     }
 
     #[test]
-    fn recorded_twenty_ms_gps_time_can_acquire_with_real_pps() {
+    fn accuracy_must_be_strictly_below_ten_ms_before_aiding_or_pps_pairing() {
         let mut s = ready();
         let mut t = GpsTime {
             week: 2448,
@@ -609,13 +600,23 @@ mod tests {
             ftow_ns: 94070,
             valid: 3,
             leap: 18,
-            accuracy_ns: 20_000_002,
+            accuracy_ns: 20_020_000,
         };
-        assert!(t.edge_seconds().is_some());
-        assert!(
-            s.pair(t, Some(edge(1, 1_000_000)), Instant::from_micros(1_100_000))
-                .is_none()
-        );
+        for accuracy in [20_020_000, 20_000_002, 10_000_000, u32::MAX] {
+            t.accuracy_ns = accuracy;
+            assert!(!t.valid_gps());
+            assert!(t.edge_seconds().is_none());
+            assert!(t.aiding().is_none());
+            assert!(s
+                .pair(t, Some(edge(1, 1_000_000)), Instant::from_micros(1_100_000))
+                .is_none());
+        }
+        t.accuracy_ns = 9_999_999;
+        assert!(t.aiding().is_some());
+        // Rejected epochs must not seed the consecutive-epoch check.
+        assert!(s
+            .pair(t, Some(edge(1, 1_000_000)), Instant::from_micros(1_100_000))
+            .is_none());
         t.tow_ms += 1000;
         let (second, pps) = s
             .pair(t, Some(edge(2, 2_000_000)), Instant::from_micros(2_100_000))
@@ -631,7 +632,7 @@ mod tests {
             resources.latest_time_correlation().unwrap(),
         )
         .unwrap();
-        assert_eq!(a.quality.uncertainty_us, 20_101);
+        assert_eq!(a.quality.uncertainty_us, 10_100);
         let mut estimator = raylar_time_service::TimeEstimator::new(Default::default());
         assert!(estimator.ingest(a));
         assert!(resources.latest_fix().is_none());

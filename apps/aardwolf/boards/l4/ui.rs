@@ -18,22 +18,21 @@ pub async fn task(
     let mut observed = 0;
     let mut green_until = boot;
     let mut card = sound::CardDebounce::default();
+    let mut absent_warned = false;
     let mut previous = (u32::MAX, 0);
     let mut requested_tone = (0, boot);
     let mut previous_blue = None;
     let mut removal_window = None;
     let mut removal_tone_until = boot;
-    #[cfg(feature = "bench-sd-detect-bypass")]
-    defmt::warn!(
-        "SCHEDULER BENCH card-detect bypass enabled raw_high={}",
-        detect.is_high()
-    );
     loop {
-        if !aardwolf::safe_removal::REMOVAL.is_ready()
-            && card.removed(detect.is_high())
-            && !cfg!(feature = "bench-sd-detect-bypass")
-        {
-            fault::latch(fault::Fault::SdRemoved);
+        // Evo socket switches are unreliable. Only SD command/I/O failures
+        // establish absence; the detect contact must never stop recording.
+        if card.removed(detect.is_high()) && !absent_warned {
+            absent_warned = true;
+            defmt::warn!("L4 SD detect reports absent; advisory only, continuing SD communication");
+            streams::log(format_args!(
+                "WARN SD detect reports absent; advisory only, continuing SD communication"
+            ));
         }
         let now = Instant::now();
         let failed = fault::active();
