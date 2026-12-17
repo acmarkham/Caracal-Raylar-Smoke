@@ -499,6 +499,33 @@ mod tests {
     }
 
     #[test]
+    fn sparse_navigation_pairs_only_when_all_one_hz_pulses_continue() {
+        let mut timing = ready();
+        let mut t = time();
+        assert!(timing
+            .pair(t, Some(edge(1, 1_000_000)), Instant::from_micros(1_100_000))
+            .is_none());
+        t.tow_ms += 10_000;
+        assert!(timing
+            .pair(
+                t,
+                Some(edge(11, 11_000_000)),
+                Instant::from_micros(11_100_000)
+            )
+            .is_some());
+        t.tow_ms += 10_000;
+        // A receiver emitting one PPS per navigation epoch must not pass the
+        // consistency check for the requested independent 1 Hz timepulse.
+        assert!(timing
+            .pair(
+                t,
+                Some(edge(12, 21_000_000)),
+                Instant::from_micros(21_100_000)
+            )
+            .is_none());
+    }
+
+    #[test]
     fn pairing_rejects_duplicates_stale_edges_and_slips_then_recovers() {
         let mut s = ready();
         let mut t = time();

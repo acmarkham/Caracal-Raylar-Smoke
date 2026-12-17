@@ -15,7 +15,8 @@ Omit `--l4-features gps-cyclic` for HW. With `scripts/firmware.ps1`, select
 
 CYCLIC starts acquisition at full power with a 1000 ms measurement period and
 one measurement per navigation solution (1 Hz). After the first valid 2D/3D
-position fix, it requests receiver-managed cyclic tracking (PSMCT), keeping
+position fix, it requests receiver-managed cyclic tracking (PSMCT) and changes
+the measurement/navigation period to 10,000 ms (0.1 Hz), keeping
 GPS_EN high, UART connected and the existing independent 1 Hz PPS profile
 enabled. Position validity does not require native UTC resolution or oscillator
 calibration. Time-only acquisition does not trigger PSMCT. Hardware duty cycling
@@ -23,12 +24,19 @@ is disabled during acquisition and after calibration; explicit Stop and fault
 recovery retain their power controls. Recovery starts again at full power and
 waits for a fresh position fix before requesting PSMCT.
 
-M7/M8 use CFG-PM2 v1 (`mode=01`, `updatePeriod=1000 ms`) plus CFG-RXM;
-M10 uses CFG-PM-OPERATEMODE=2 via RAM-only VALSET. Both configure reacquisition
+`GPS_CYCLIC_NAV_PERIOD_MS` in the L4 compile configuration selects this period.
+M7/M8 use CFG-PM2 v1 (`mode=01`, `updatePeriod=10000 ms`) plus CFG-RXM;
+M10 uses CFG-PM-OPERATEMODE=2 and CFG-RATE-MEAS=10000 via RAM-only VALSET.
+Both keep one measurement per navigation solution and configure reacquisition
 instead of inactive backup after fix loss and disable EXTINT power overrides.
 Rate and power readback must agree before `GNSS PSMCT verified` is logged;
 unconfirmed requests retry every five seconds. No receiver flash/BBR power
-settings are saved. A 0.1 Hz navigation experiment is deferred.
+settings are saved. NAV-PVT polling also changes to a ten-second cadence after
+the request, avoiding repeated polls of the same navigation epoch. Streamed
+NAV-TIMEGPS remains one message per navigation epoch; the existing time pairing
+check accepts a ten-second GPS advance only with ten captured PPS edges. It
+does not invent UTC anchors for the intervening pulses. PPS configuration stays
+at 1 Hz; physical independence from the navigation rate is the bench experiment.
 
 Legacy receiver restrictions still apply: M7 and M8 protocols below 18 require
 GPS operation without GLONASS for power save mode. This option retains the
@@ -46,7 +54,8 @@ CFG-RATE](https://content.u-blox.com/sites/default/files/u-blox-M10-SPG-5.10_Int
 
 - Record `gps_pps` intervals before and after `GNSS PSMCT verified`; check
   continuing approximately 1,000,000 us PPS intervals.
-- Check 1000 ms NAV-PVT epochs and monitor GPS_EN/UART through calibration.
+- Check 1000 ms NAV-PVT epochs during acquisition, then 10000 ms epochs after
+  `GNSS PSMCT verified ... nav_hz=0.1 pps_hz=1`; monitor GPS_EN/UART through calibration.
 - Measure receiver current before and after entry under comparable RF conditions.
 - Test time-only acquisition, position loss and receiver recovery. Recovery must
   return to full power and wait for a fresh position fix before reentering PSMCT.

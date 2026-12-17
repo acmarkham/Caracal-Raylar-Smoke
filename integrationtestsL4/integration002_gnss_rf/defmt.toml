@@ -1,0 +1,3 @@
+[env]
+DEFMT_LOG = { value = "info,embassy_stm32=error", force = true }
+DEFMT_RTT_BUFFER_SIZE = { value = "8192", force = true }

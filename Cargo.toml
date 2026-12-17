@@ -105,6 +105,7 @@ members = [
     "unitsmokeL4/04_timing",
     "unitsmokeL4/05_mono_audio",
     "integrationtestsL4/integration001_monoaudiolog",
+    "integrationtestsL4/integration002_gnss_rf",
 ]
 
 [workspace.package]

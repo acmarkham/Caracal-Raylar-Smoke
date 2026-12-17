@@ -1191,6 +1191,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "integration-test-l4-002-gnss-rf"
+version = "0.1.0"
+dependencies = [
+ "caracal-evo",
+ "cortex-m",
+ "cortex-m-rt",
+ "critical-section",
+ "defmt 1.1.0",
+ "defmt-rtt",
+ "embassy-executor",
+ "embassy-futures",
+ "embassy-stm32",
+ "embassy-sync 0.7.2",
+ "embassy-time",
+ "embedded-alloc",
+ "embedded-io-async 0.7.0",
+ "exfat-slim",
+ "heapless 0.8.0",
+ "panic-probe",
+ "raylar-crcl-encoder-service",
+ "raylar-drivers",
+ "raylar-flac-encoder-service",
+ "static_cell",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

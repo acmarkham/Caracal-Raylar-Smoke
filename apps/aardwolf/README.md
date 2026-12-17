@@ -340,7 +340,8 @@ reacquisition, uninterrupted recording and panic replay after reset.
 
 The compile-time `GPS_SLEEP_MODE` selects `HW` (default) or `CYCLIC`
 (`gps-cyclic` Cargo feature). CYCLIC requests PSMCT after a valid position fix
-at 1 Hz navigation, keeping GPS_EN high, UART connected and PPS enabled.
+at 0.1 Hz navigation after 1 Hz acquisition, keeping GPS_EN high, UART connected
+and PPS configured at 1 Hz.
 See [build instructions and bench validation](../../docs/gnss-cyclic.md).
 
 ### HW mode

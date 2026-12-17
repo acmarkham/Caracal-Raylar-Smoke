@@ -1,6 +1,7 @@
-//! Volatile L4 PSMCT profiles. Navigation stays at 1 Hz; TP5/CFG-TP is
+//! Volatile L4 PSMCT profiles. Navigation drops to 0.1 Hz after fix; TP5/CFG-TP is
 //! configured independently by gnss_time and is never disabled here.
 //! M7/M8: UBX-CFG-PM2 v1 + CFG-RXM. M10: CFG-PM via VALSET/VALGET.
+use crate::config::GPS_CYCLIC_NAV_PERIOD_MS;
 use crate::gnss_profile::Receiver;
 use raylar_drivers::gps::ublox::{self, Pvt};
 
@@ -8,6 +9,10 @@ pub const LEGACY_FULL: [u8; 10] = ublox::packet(6, 0x11, &[8, 0]);
 pub const LEGACY_CYCLIC: [u8; 10] = ublox::packet(6, 0x11, &[8, 1]);
 pub const LEGACY_RXM_POLL: [u8; 8] = ublox::packet(6, 0x11, &[]);
 pub const LEGACY_RATE: [u8; 14] = ublox::packet(6, 8, &[0xe8, 3, 1, 0, 1, 0]);
+pub const LEGACY_CYCLIC_RATE: [u8; 14] = {
+    let period = GPS_CYCLIC_NAV_PERIOD_MS.to_le_bytes();
+    ublox::packet(6, 8, &[period[0], period[1], 1, 0, 1, 0])
+};
 pub const LEGACY_RATE_POLL: [u8; 8] = ublox::packet(6, 8, &[]);
 pub const LEGACY_PM_POLL: [u8; 8] = ublox::packet(6, 0x3b, &[]);
 // mode=01 (cyclic), doNotEnterOff, updateEPH, updateRTC. No EXTINT control.
@@ -18,7 +23,7 @@ pub const LEGACY_PM: [u8; 52] = {
     let mut p = [0; 44];
     p[0] = 1;
     let flags = PM_FLAGS.to_le_bytes();
-    let update = 1_000u32.to_le_bytes();
+    let update = (GPS_CYCLIC_NAV_PERIOD_MS as u32).to_le_bytes();
     let search = 10_000u32.to_le_bytes();
     let mut i = 0;
     while i < 4 {
@@ -46,13 +51,21 @@ pub const M10_FULL: [u8; 59] = m10_set(false);
 pub const M10_CYCLIC: [u8; 59] = m10_set(true);
 pub const M10_POLL: [u8; 48] = m10_poll();
 
+const fn m10_value(i: usize, cyclic: bool) -> u32 {
+    match (i, cyclic) {
+        (0, true) => 2, // PSMCT
+        (1, true) => GPS_CYCLIC_NAV_PERIOD_MS as u32,
+        _ => M10_KEYS[i].1,
+    }
+}
+
 pub const fn m10_set(cyclic: bool) -> [u8; 59] {
     let mut p = [0; 51];
     p[1] = 1; // RAM only: never persist receiver power policy to BBR/flash.
     let mut at = 4;
     let mut i = 0;
     while i < M10_KEYS.len() {
-        let (key, value) = M10_KEYS[i];
+        let (key, _) = M10_KEYS[i];
         let key_bytes = key.to_le_bytes();
         let mut b = 0;
         while b < 4 {
@@ -61,7 +74,7 @@ pub const fn m10_set(cyclic: bool) -> [u8; 59] {
         }
         at += 4;
         let n = width(key);
-        let value = if i == 0 && cyclic { 2 } else { value };
+        let value = m10_value(i, cyclic);
         let value_bytes = value.to_le_bytes();
         b = 0;
         while b < n {
@@ -110,7 +123,7 @@ fn m10_matches(p: &[u8], cyclic: bool) -> bool {
             return false;
         };
         let n = width(key);
-        let value = if i == 0 && cyclic { 2 } else { M10_KEYS[i].1 };
+        let value = m10_value(i, cyclic);
         if seen & (1 << i) != 0 || p.get(at..at + n) != Some(&value.to_le_bytes()[..n]) {
             return false;
         }
@@ -134,7 +147,15 @@ pub fn evidence(receiver: Receiver, cyclic: bool, class: u8, id: u8, p: &[u8]) -
         };
     }
     match id {
-        8 if p == &LEGACY_RATE[6..12] => 1,
+        8 if p
+            == &if cyclic {
+                LEGACY_CYCLIC_RATE
+            } else {
+                LEGACY_RATE
+            }[6..12] =>
+        {
+            1
+        }
         0x11 if p.len() == 2
             && if cyclic {
                 p[1] == 1
@@ -179,7 +200,13 @@ mod tests {
             assert_eq!(evidence(receiver, true, 6, 0x3b, &reserved[6..50]), 0);
             for cyclic in [false, true] {
                 let rxm = if cyclic { LEGACY_CYCLIC } else { LEGACY_FULL };
-                assert_eq!(evidence(receiver, cyclic, 6, 8, &LEGACY_RATE[6..12]), 1);
+                let rate = if cyclic {
+                    LEGACY_CYCLIC_RATE
+                } else {
+                    LEGACY_RATE
+                };
+                assert_eq!(evidence(receiver, cyclic, 6, 8, &rate[6..12]), 1);
+                assert_eq!(evidence(receiver, !cyclic, 6, 8, &rate[6..12]), 0);
                 assert_eq!(evidence(receiver, cyclic, 6, 0x11, &rxm[6..8]), 2);
                 assert_eq!(evidence(receiver, cyclic, 6, 0x3b, &LEGACY_PM[6..50]), 4);
                 assert_eq!(evidence(receiver, !cyclic, 6, 0x11, &rxm[6..8]), 0);
@@ -207,6 +234,7 @@ mod tests {
             LEGACY_FULL.as_slice(),
             LEGACY_CYCLIC.as_slice(),
             &LEGACY_RATE,
+            &LEGACY_CYCLIC_RATE,
             &LEGACY_PM,
             &m10_set(false),
             &m10_set(true),
@@ -221,7 +249,12 @@ mod tests {
             assert!(!matches!(packet[3], 0x31 | 9)); // TP5 / CFG-CFG
         }
         assert_eq!(m10_set(true)[7], 1); // RAM only
-        assert_eq!(&LEGACY_PM[14..18], &1000u32.to_le_bytes());
+        assert_eq!(&LEGACY_RATE[6..12], &[0xe8, 3, 1, 0, 1, 0]);
+        assert_eq!(&LEGACY_CYCLIC_RATE[6..12], &[0x10, 0x27, 1, 0, 1, 0]);
+        assert_eq!(&LEGACY_PM[14..18], &10_000u32.to_le_bytes());
+        // Decode the actual wire fields independently of the readback helper.
+        assert_eq!(&M10_FULL[19..21], &1000u16.to_le_bytes());
+        assert_eq!(&M10_CYCLIC[19..21], &10_000u16.to_le_bytes());
         assert_eq!(PM_FLAGS & (3 << 17), 1 << 17); // PSMCT, never PSMOO
         assert_ne!(PM_FLAGS & (1 << 16), 0); // no inactive fallback after fix loss
     }

@@ -402,7 +402,12 @@ impl Serial {
             if !cyclic {
                 self.send(&gnss_power::LEGACY_FULL).await?;
             }
-            self.send(&gnss_power::LEGACY_RATE).await?;
+            self.send(if cyclic {
+                &gnss_power::LEGACY_CYCLIC_RATE
+            } else {
+                &gnss_power::LEGACY_RATE
+            })
+            .await?;
             self.send(&gnss_power::LEGACY_PM).await?;
             self.send(if cyclic {
                 &gnss_power::LEGACY_CYCLIC
@@ -425,7 +430,7 @@ impl Serial {
             self.power_evidence = 0;
             self.next_power_request = Instant::now();
             diagnostic_log(format_args!(
-                "GNSS PSMCT requested reason=valid_position nav_hz=1 pps=enabled GPS_EN=high uart=enabled"
+                "GNSS PSMCT requested reason=valid_position nav_hz=0.1 pps_hz=1 pps=enabled GPS_EN=high uart=enabled"
             ));
         }
         if Instant::now() >= self.next_power_request {
@@ -574,7 +579,7 @@ impl Serial {
                             {
                                 self.cyclic_active = true;
                                 diagnostic_log(format_args!(
-                                    "GNSS PSMCT verified receiver={} nav_hz=1 pps=enabled GPS_EN=high uart=enabled readback=true",
+                                    "GNSS PSMCT verified receiver={} nav_hz=0.1 pps_hz=1 pps=enabled GPS_EN=high uart=enabled readback=true",
                                     receiver.name()
                                 ));
                             }
@@ -979,7 +984,12 @@ impl Read for Serial {
                         self.send(&gnss_diagnostics::AIDING).await?;
                     }
                 }
-                self.next_poll = Instant::now() + Duration::from_secs(1);
+                self.next_poll = Instant::now()
+                    + if self.cyclic_requested {
+                        Duration::from_millis(u64::from(aardwolf::config::GPS_CYCLIC_NAV_PERIOD_MS))
+                    } else {
+                        Duration::from_secs(1)
+                    };
             }
             // Periodically service the scheduler even if a receiver is silent.
             // Framing/partial reads live in self and survive cancellation.

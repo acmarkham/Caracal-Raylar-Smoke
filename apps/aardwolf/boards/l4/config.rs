@@ -11,6 +11,9 @@ pub const GPS_SLEEP_MODE: GpsSleepMode = if cfg!(feature = "gps-cyclic") {
     GpsSleepMode::HW
 };
 
+/// Navigation period after CYCLIC entry; acquisition and PPS remain at 1 Hz.
+pub const GPS_CYCLIC_NAV_PERIOD_MS: u16 = 10_000;
+
 #[inline]
 pub fn gps(_receiver: crate::gnss_profile::Receiver) -> raylar_drivers::gps::GpsConfig {
     use embassy_time::Duration;

@@ -589,3 +589,592 @@
 108.202568 [WARN ] anchor rejected: residual_us=123291 allowed_us=100100 source=GpsPps
 109.184612 [WARN ] anchor rejected: residual_us=123307 allowed_us=100100 source=GpsPps
 110.189640 [WARN ] anchor rejected: residual_us=123322 allowed_us=100100 source=GpsPps
+0.000645 [1m[[32mINFO [0m[1m][0m configuration source="Defaults" persistence="NotRequested" sd_error="None" flash_error="None"
+0.000702 [1m[[32mINFO [0m[1m][0m L4 configuration rate=16000 channels=4 enabled=true format="Flac"
+0.000860 [1m[[32mINFO [0m[1m][0m L4 BLUE led_on=false audio_open=false
+0.100825 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 boot app=aardwolf uid=450042000150314B43363220 git=f6827e3e82aa8284b8a99bc9807b900ce6f8f20f-dirty codec=flac bits=32 block=256 predictor=Fixed1 gps_off_s=1800
+0.100916 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=2 ccr2=2 expected=2
+0.101102 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=00000007 ccr2=2 live=458904 elapsed_us=150 PASS
+0.101137 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.101329 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=00000007 ccr2=65534 live=524442 elapsed_us=156 PASS
+0.101364 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.101550 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=ffffffff ccr2=65534 live=148 elapsed_us=150 PASS
+0.101606 [1m[[32mINFO [0m[1m][0m L4 TIMING CHAIN PASS low=TIM3_CH2_PB5_AF2 psc=79 arr=65535 cr2=00000020 high=TIM2 smcr=00000027 arr=ffffffff offset_us=101581 uncertainty_us=2 update_irq=false
+0.101655 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 PPS uncertainty_us=2
+0.120057 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS scan sweep=1 baud=38400
+0.126241 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_mount headroom=32768 high_water_upper_bound=24364 unused=8404 guard=ok
+0.127476 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_read headroom=32768 high_water_upper_bound=24364 unused=8404 guard=ok
+0.128157 [1m[[32mINFO [0m[1m][0m configuration source="Defaults" persistence="NotRequested" sd_error="None" flash_error="None"
+0.128214 [1m[[32mINFO [0m[1m][0m L4 configuration rate=16000 channels=4 enabled=true format="Flac"
+0.128487 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_loaded headroom=32768 high_water_upper_bound=25732 unused=7036 guard=ok
+0.261619 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 SD ready serial=283efa57 free_bytes=63778193408 cluster_bytes=131072 old_syslog_bytes=1538055
+0.263521 [1m[[32mINFO [0m[1m][0m L4 stack phase=storage_installed headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+0.330137 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 syslog appended separator after interrupted line
+0.330387 [1m[[32mINFO [0m[1m][0m L4 HARDWARE AUDIO rate=16000 channels=4 pdm=3200000 sinc=4 fosr=200 iosr=1 right_shift=8 software_filter=false
+0.330433 [1m[[32mINFO [0m[1m][0m L4 SD BUFFER bytes_per_stream=2048 streams=3 total_buffer_bytes=6144 source_capacity_scalars=5120
+0.460735 [1m[[32mINFO [0m[1m][0m SCHEDULER event="Disabled"
+0.672066 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+0.672112 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+0.672143 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension PROTVER=34.10
+0.672175 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+0.672206 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension SBAS;QZSS
+0.672238 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS DETECT receiver=M10 baud=38400
+0.840096 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS PROFILE PASS receiver=M10 baud=38400 ram=true bbr=true flash=false
+1.642770 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS UART wake sent reset=false aiding=retained
+1.647188 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306630000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=10 second=12 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+1.647518 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+1.647652 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+1.647780 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+1.647914 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+1.647989 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+1.648050 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+1.648124 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+1.648192 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+1.648309 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=306630000 fix=0 flags=4c fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=693
+1.687175 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+1.687221 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+1.687252 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension PROTVER=34.10
+1.687284 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+1.687321 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension SBAS;QZSS
+2.171346 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306631000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=10 second=13 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+2.211058 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+2.223335 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+2.235613 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+2.247889 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+2.253105 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+2.258328 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+2.263552 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+2.268778 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+2.282614 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=306631000 fix=0 flags=4c fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=1693
+3.185179 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306632000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=10 second=14 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+3.224891 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+3.237167 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+3.249446 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+3.261722 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+3.266938 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+3.272161 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+3.277387 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+3.282610 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+10.479332 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=10 closed=0 gps=Searching pps=2 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=2375
+10.479569 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+11.593505 [1m[[31mERROR[0m[1m][0m AARDWOLF L4 FAULT code=2 reason=Storage latched_until_reset=true
+0.000645 [1m[[32mINFO [0m[1m][0m configuration source="Defaults" persistence="NotRequested" sd_error="None" flash_error="None"
+0.000702 [1m[[32mINFO [0m[1m][0m L4 configuration rate=16000 channels=4 enabled=true format="Flac"
+0.000860 [1m[[32mINFO [0m[1m][0m L4 BLUE led_on=false audio_open=false
+0.100825 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 boot app=aardwolf uid=450042000150314B43363220 git=f6827e3e82aa8284b8a99bc9807b900ce6f8f20f-dirty codec=flac bits=32 block=256 predictor=Fixed1 gps_off_s=1800
+0.100916 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=2 ccr2=2 expected=2
+0.101102 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=00000007 ccr2=2 live=458904 elapsed_us=150 PASS
+0.101137 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.101329 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=00000007 ccr2=65534 live=524442 elapsed_us=156 PASS
+0.101364 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.101550 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=ffffffff ccr2=65534 live=148 elapsed_us=150 PASS
+0.101600 [1m[[32mINFO [0m[1m][0m L4 TIMING CHAIN PASS low=TIM3_CH2_PB5_AF2 psc=79 arr=65535 cr2=00000020 high=TIM2 smcr=00000027 arr=ffffffff offset_us=101581 uncertainty_us=2 update_irq=false
+0.101648 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 PPS uncertainty_us=2
+0.120053 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS scan sweep=1 baud=38400
+0.126252 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_mount headroom=32768 high_water_upper_bound=24364 unused=8404 guard=ok
+0.127475 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_read headroom=32768 high_water_upper_bound=24364 unused=8404 guard=ok
+0.128156 [1m[[32mINFO [0m[1m][0m configuration source="Defaults" persistence="NotRequested" sd_error="None" flash_error="None"
+0.128213 [1m[[32mINFO [0m[1m][0m L4 configuration rate=16000 channels=4 enabled=true format="Flac"
+0.128486 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_loaded headroom=32768 high_water_upper_bound=25732 unused=7036 guard=ok
+0.261546 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 SD ready serial=283efa57 free_bytes=63778193408 cluster_bytes=131072 old_syslog_bytes=1538995
+0.263436 [1m[[32mINFO [0m[1m][0m L4 stack phase=storage_installed headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+0.266116 [1m[[32mINFO [0m[1m][0m L4 HARDWARE AUDIO rate=16000 channels=4 pdm=3200000 sinc=4 fosr=200 iosr=1 right_shift=8 software_filter=false
+0.266162 [1m[[32mINFO [0m[1m][0m L4 SD BUFFER bytes_per_stream=2048 streams=3 total_buffer_bytes=6144 source_capacity_scalars=5120
+0.294891 [1m[[32mINFO [0m[1m][0m SCHEDULER event="Disabled"
+0.672418 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+0.672463 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+0.672494 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension PROTVER=34.10
+0.672526 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+0.672557 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension SBAS;QZSS
+0.672589 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS DETECT receiver=M10 baud=38400
+0.841125 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS PROFILE PASS receiver=M10 baud=38400 ram=true bbr=true flash=false
+1.643792 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS UART wake sent reset=false aiding=retained
+1.648218 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306658000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=10 second=40 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+1.648556 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+1.648688 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+1.648827 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+1.648959 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+1.649041 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+1.649102 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+1.649181 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+1.649242 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+1.649368 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=306658000 fix=0 flags=4c fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=28693
+1.688558 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+1.688603 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+1.688634 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension PROTVER=34.10
+1.688666 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+1.688703 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension SBAS;QZSS
+2.405165 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306659000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=10 second=41 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+2.444877 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+2.457153 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+2.469432 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+2.481708 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+2.486924 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+2.492147 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+2.499466 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,01,55,,,17,1*71
+2.504686 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+2.518524 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=306659000 fix=0 flags=4c fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=29693
+3.408270 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306660000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=10 second=42 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+3.447982 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+3.460259 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+3.472537 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+3.484814 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+3.490027 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+3.495265 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+3.500477 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+3.505702 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+10.295867 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=10 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=2375
+10.296104 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+11.367196 [1m[[31mERROR[0m[1m][0m AARDWOLF L4 FAULT code=2 reason=Storage latched_until_reset=true
+32.454626 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+32.466903 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+32.479181 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+32.491458 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+32.498765 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,28,,,22,1*6F
+32.503986 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+32.509212 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+32.514435 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+33.413253 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306690000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=11 second=12 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+33.452965 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+33.465243 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+33.477520 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+33.489797 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+33.497105 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,28,,,24,1*69
+33.502325 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+33.507551 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+33.512774 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+33.526613 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=306690000 fix=0 flags=4c fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=60693
+34.412524 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=306691000 fix=0 satellites=0 valid=37 flags=00 year=2026 month=12 day=9 hour=13 minute=11 second=13 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+0.000646 [1m[[32mINFO [0m[1m][0m configuration source="Defaults" persistence="NotRequested" sd_error="None" flash_error="None"
+0.000703 [1m[[32mINFO [0m[1m][0m L4 configuration rate=16000 channels=4 enabled=true format="Flac"
+0.000860 [1m[[32mINFO [0m[1m][0m L4 BLUE led_on=false audio_open=false
+0.100825 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 boot app=aardwolf uid=450042000150314B43363220 git=f6827e3e82aa8284b8a99bc9807b900ce6f8f20f-dirty codec=flac bits=32 block=256 predictor=Fixed1 gps_off_s=1800
+0.100916 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=2 ccr2=2 expected=2
+0.101101 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=00000007 ccr2=2 live=458904 elapsed_us=150 PASS
+0.101136 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.101328 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=00000007 ccr2=65534 live=524442 elapsed_us=156 PASS
+0.101363 [1m[[32mINFO [0m[1m][0m L4 TIMING synthetic input ccmr=00000100 ccer=00000010 cnt=65534 ccr2=65534 expected=65534
+0.101549 [1m[[32mINFO [0m[1m][0m L4 TIMING carry selftest high=ffffffff ccr2=65534 live=148 elapsed_us=150 PASS
+0.101599 [1m[[32mINFO [0m[1m][0m L4 TIMING CHAIN PASS low=TIM3_CH2_PB5_AF2 psc=79 arr=65535 cr2=00000020 high=TIM2 smcr=00000027 arr=ffffffff offset_us=101580 uncertainty_us=3 update_irq=false
+0.101647 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 PPS uncertainty_us=3
+0.106237 [1m[[33mWARN [0m[1m][0m Framing error
+0.106527 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS scan sweep=1 baud=38400
+0.110713 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_mount headroom=32768 high_water_upper_bound=24364 unused=8404 guard=ok
+0.111530 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_read headroom=32768 high_water_upper_bound=24364 unused=8404 guard=ok
+0.112232 [1m[[32mINFO [0m[1m][0m configuration source="Defaults" persistence="NotRequested" sd_error="None" flash_error="None"
+0.112289 [1m[[32mINFO [0m[1m][0m L4 configuration rate=16000 channels=4 enabled=true format="Flac"
+0.112564 [1m[[32mINFO [0m[1m][0m L4 stack phase=configuration_loaded headroom=32768 high_water_upper_bound=25888 unused=6880 guard=ok
+0.232535 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 SD ready serial=42f87592 free_bytes=15954804736 cluster_bytes=32768 old_syslog_bytes=64259
+0.234465 [1m[[32mINFO [0m[1m][0m L4 stack phase=storage_installed headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+0.239810 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 syslog appended separator after interrupted line
+0.240060 [1m[[32mINFO [0m[1m][0m L4 HARDWARE AUDIO rate=16000 channels=4 pdm=3200000 sinc=4 fosr=200 iosr=1 right_shift=8 software_filter=false
+0.240105 [1m[[32mINFO [0m[1m][0m L4 SD BUFFER bytes_per_stream=2048 streams=3 total_buffer_bytes=6144 source_capacity_scalars=5120
+0.250220 [1m[[32mINFO [0m[1m][0m SCHEDULER event="Disabled"
+0.658719 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+0.658764 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+0.658796 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension PROTVER=34.10
+0.658828 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+0.658859 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension SBAS;QZSS
+0.658891 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS DETECT receiver=M10 baud=38400
+0.828363 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS PROFILE PASS receiver=M10 baud=38400 ram=true bbr=true flash=false
+1.098875 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=690000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=11 second=30 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+1.631052 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS UART wake sent reset=false aiding=retained
+1.635412 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+1.635544 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+1.635684 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+1.635770 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,06,,,19,1*6B
+1.635853 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+1.635922 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+1.635983 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+1.636091 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=690000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=690020
+1.675457 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS version sw=ROM SPG 5.10 (7b202e) hw=000A0000
+1.675502 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension FWVER=SPG 5.10
+1.675534 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension PROTVER=34.10
+1.675566 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension GPS;GLO;GAL;BDS
+1.675603 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 GNSS extension SBAS;QZSS
+2.092654 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=691000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=11 second=31 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+2.126098 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+2.138374 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+2.150653 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+2.162929 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+2.170237 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,06,,,16,1*64
+2.175458 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+2.180683 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+2.185907 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+2.197394 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=691000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=691020
+3.096562 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=692000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=11 second=32 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+3.130004 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+3.142282 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+3.154559 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+3.166837 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+3.174143 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,06,,,12,1*60
+3.179366 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+3.184589 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+3.189813 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+10.268963 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=10 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=2375
+10.269200 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+20.260303 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=20 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=4094
+20.260539 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+30.250874 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=30 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=5814
+30.251110 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+30.845359 [1m[[33mWARN [0m[1m][0m GNSS warning: UART hardware/checksum/overflow errors; PPS alone cannot label UTC
+32.133323 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+32.144998 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+32.157268 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+32.169544 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+32.174759 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+32.179983 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+32.185209 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+32.190433 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+33.098235 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=722000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=12 second=2 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+33.131677 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+33.143955 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+33.156232 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+33.168510 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+33.173723 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+33.178949 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+33.184173 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+33.189396 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+33.200883 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=722000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=722020
+34.098084 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=723000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=12 second=3 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+40.260795 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=40 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=7668
+40.261031 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+50.251618 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=50 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=9388
+50.251862 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+60.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+60.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=35 active_ms=2147 idle_ms=57852 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=5690
+60.266515 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=60 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=11108
+60.266751 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+63.097652 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=752000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=12 second=32 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+63.131095 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+63.143374 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+63.155650 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+63.167929 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+63.173142 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+63.178366 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+63.183592 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+63.188815 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+63.200302 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=752000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=752020
+64.090985 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=753000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=12 second=33 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+64.124427 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+64.136705 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+64.148982 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+64.161260 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+64.166474 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+64.171699 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+64.176923 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+64.182147 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+70.258701 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=70 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=13219
+70.258937 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+80.268442 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=80 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=14939
+80.268678 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+90.257874 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=90 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=16659
+90.258110 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+93.137802 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+93.150080 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+93.162356 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+93.167572 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+93.172795 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+93.178019 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+93.183244 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+94.092041 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=783000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=13 second=3 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+94.125485 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+94.137763 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+94.150040 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+94.162318 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+94.167531 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+94.172755 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+94.177981 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+94.183204 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+94.194691 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=783000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=783020
+95.091477 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=784000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=13 second=4 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+95.124919 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+100.266208 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=100 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=18379
+100.266444 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+110.254414 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=110 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=20123
+110.254650 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+120.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+120.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=35 active_ms=2135 idle_ms=57864 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=5690
+120.252564 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=120 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=21867
+120.252808 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+124.108881 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=813000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=13 second=33 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+124.142316 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+124.154594 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+124.166871 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+124.179149 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+124.184363 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+124.189589 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+124.194812 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+124.200036 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+124.211523 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=813000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=813020
+125.100482 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=814000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=13 second=34 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+125.133937 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+125.146203 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+125.158479 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+125.170757 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+125.175971 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+125.181195 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+125.186420 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+125.191644 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+130.261388 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=130 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=24005
+130.261624 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+140.253501 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=140 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=25749
+140.253737 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+150.264507 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=150 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=27493
+150.264743 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+154.135683 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+154.147961 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+154.160238 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+154.165451 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+154.170677 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+154.175900 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+154.181126 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+155.092754 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=844000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=14 second=4 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+155.126198 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+155.138474 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+155.150752 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+155.163029 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+155.168243 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+155.173468 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+155.178692 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+155.183928 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+155.195404 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=844000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=844020
+156.093753 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=845000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=14 second=5 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+156.127197 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+160.252814 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=160 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=29237
+160.253050 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+170.262569 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=170 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=30981
+170.262806 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+180.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+180.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=35 active_ms=2133 idle_ms=57866 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=5690
+180.254513 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=180 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=32725
+180.254757 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+185.090053 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=874000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=14 second=34 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+185.123496 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+185.135773 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+185.148051 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+185.160340 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+185.165543 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+185.170766 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+185.175992 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+185.181215 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+185.192702 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=874000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=874020
+186.092111 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=875000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=14 second=35 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+186.125555 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+186.137832 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+186.150110 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+186.162386 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+186.167600 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+186.172825 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+186.178058 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+186.183275 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+190.265651 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=190 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=34863
+190.265887 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+200.256831 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=200 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=36607
+200.257067 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+210.264529 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=210 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=38351
+210.264765 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+215.137839 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+215.150116 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+215.162394 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+215.167608 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+215.172833 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+215.178057 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+215.183282 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+216.091084 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=905000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=15 second=5 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+216.124528 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+216.136806 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+216.149083 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+216.161360 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+216.166575 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+216.171799 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+216.177024 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+216.182248 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+216.193735 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=905000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=905020
+217.090489 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=906000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=15 second=6 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+217.123931 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+220.253799 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=220 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=40095
+220.254036 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+230.264143 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=230 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=41840
+230.264380 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+240.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+240.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=35 active_ms=2137 idle_ms=57862 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=5690
+240.256687 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=240 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=43585
+240.256924 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+246.091170 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=935000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=15 second=35 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+246.124614 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+246.136891 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+246.149169 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+246.161445 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+246.166661 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+246.171884 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+246.177108 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+246.182334 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+246.193820 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=935000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=935020
+247.094173 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=936000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=15 second=36 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+247.127615 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+247.139908 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+247.152170 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+247.164448 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+247.169662 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+247.174886 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+247.180111 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+247.185335 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+250.268390 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=250 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=45724
+250.268627 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+260.256816 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=260 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=47469
+260.257053 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+270.266939 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=270 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=49214
+270.267176 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+276.136091 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+276.148370 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+276.160646 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+276.165860 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+276.171085 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+276.176309 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+276.181534 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+277.099677 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=966000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=16 second=6 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+277.134212 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+277.145397 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+277.157675 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+277.169952 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+277.175165 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+277.180391 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+277.185615 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+277.190840 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+277.202327 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=966000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=966020
+278.091770 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=967000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=16 second=7 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+278.125212 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+280.267278 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=280 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=50959
+280.267515 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+290.257129 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=290 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=52704
+290.257366 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+300.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+300.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=35 active_ms=2146 idle_ms=57853 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=12874
+300.267207 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=300 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=54449
+300.267444 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+307.090441 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=996000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=16 second=36 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+307.123885 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+307.136174 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+307.148440 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+307.160716 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+307.165930 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+307.171155 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+307.176391 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+307.181605 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+307.193091 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=996000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=996020
+308.090879 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=997000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=16 second=37 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+308.124323 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+308.136600 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+308.148878 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+308.161155 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+308.166370 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+308.171594 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+308.176819 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+308.182043 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+310.255478 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=310 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=56588
+310.255715 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+320.263435 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=320 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=58333
+320.263672 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+330.251944 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=330 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=60078
+330.252181 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+337.135898 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+337.148176 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+337.160453 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+337.165678 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+337.170892 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+337.176115 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+337.181341 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+338.089633 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1027000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=17 second=7 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+338.123077 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+338.135353 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+338.147631 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+338.159908 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+338.165123 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+338.170354 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+338.175573 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+338.180796 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+338.192283 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=1027000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=1027020
+339.087640 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1028000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=17 second=8 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+339.121082 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+340.267098 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=340 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=61823
+340.267335 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+350.255260 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=350 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=63568
+350.255497 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+360.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+360.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=35 active_ms=2131 idle_ms=57868 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=12874
+360.265471 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=360 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=65313
+360.265716 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+368.090049 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1057000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=17 second=37 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+368.123491 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+368.135770 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+368.148046 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+368.160324 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+368.165538 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+368.170763 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+368.175987 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+368.181211 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+368.192698 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=1057000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=1057020
+369.086942 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1058000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=17 second=38 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+369.120392 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+369.132658 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+369.144937 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+369.157213 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+369.162427 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+369.167652 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+369.172876 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+369.178101 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+370.253804 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=370 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=67452
+370.254041 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+380.265139 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=380 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=69197
+380.265376 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+390.253168 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=390 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=70942
+390.253405 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+398.131192 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+398.143379 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+398.155673 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+398.162964 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,06,,,09,1*6A
+398.168185 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+398.173409 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+398.178634 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+399.088474 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1088000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=18 second=8 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+399.121916 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+399.134194 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+399.146471 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+399.158749 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+399.166055 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,01,06,,,10,1*62
+399.171278 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+399.176501 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+399.181725 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+399.193212 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=1088000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=1088020
+400.090132 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1089000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=18 second=9 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+400.123575 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+400.262839 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=400 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=72687
+400.263076 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+410.256095 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=410 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=74432
+410.256332 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+420.250456 [1m[[32mINFO [0m[1m][0m L4 QUAD DMA backlog_words=0 irq_jitter_us=0 heap_used=0 heap_free=3072
+420.250487 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 CPU executor_permille=36 active_ms=2176 idle_ms=57823 window_ms=60000 log_dropped=0 log_truncated=0 log_errors=0 codec_max_us=0 poll_max_us=27814
+420.264913 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=420 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=76177
+420.265150 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
+429.088645 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1118000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=18 second=38 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+429.122088 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+429.134365 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+429.146643 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+429.158920 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+429.164135 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+429.169359 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+429.174584 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+429.179808 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+429.191295 [1m[[32mINFO [0m[1m][0m GNSS DIAG STATUS tow_ms=1118000 fix=0 flags=40 fix_stat=00 flags2=08 ttff_ms=0 uptime_ms=1118020
+430.088019 [1m[[32mINFO [0m[1m][0m GNSS DIAG PVT tow_ms=1119000 fix=0 satellites=0 valid=f0 flags=00 year=2021 month=3 day=7 hour=0 minute=18 second=39 qualified=false pdop_centi=9999 horizontal_accuracy_mm=4294967295
+430.121459 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,1*33
+430.133737 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,3*31
+430.146014 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,4*36
+430.158291 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GNGSA,A,1,,,,,,,,,,,,,99.99,99.99,99.99,5*37
+430.163506 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GPGSV,1,1,00,0*65
+430.168729 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GAGSV,1,1,00,0*74
+430.173955 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GBGSV,1,1,00,0*77
+430.179179 [1m[[32mINFO [0m[1m][0m GNSS DIAG NMEA $GQGSV,1,1,00,0*64
+430.263284 [1m[[32mINFO [0m[1m][0m AARDWOLF L4 health seconds=430 closed=0 gps=Searching pps=0 anchors=0 rejected=0 cal_samples=0 locked=false ppb=0 gate=false backlog=0 append_us=0 log_bytes=78316
+430.263521 [1m[[32mINFO [0m[1m][0m L4 stack phase=running headroom=32768 high_water_upper_bound=27524 unused=5244 guard=ok
