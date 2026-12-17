@@ -89,20 +89,56 @@ pub const GNSS_RESET: [u8; 12] = ublox::packet(6, 4, &[0, 0, 2, 0]);
 pub const M8_TIME_OUTPUT: [u8; 16] = ublox::packet(6, 1, &[1, 0x20, 0, 1, 0, 0, 0, 0]);
 pub const M8_TIME_POLL: [u8; 10] = ublox::packet(6, 1, &[1, 0x20]);
 pub const TP5_POLL: [u8; 9] = ublox::packet(6, 0x31, &[0]);
+pub const TIM_TP_POLL: [u8; 8] = ublox::packet(0x0d, 1, &[]);
+
+/// UBX-TIM-TP describes the next pulse, not the preceding captured edge.
+/// M10 SPG 5.10 interface description, UBX-21035062 R03, section 3.18.2.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TimePulse {
+    pub tow_ms: u32,
+    pub sub_ms: u32,
+    pub qerr_ps: i32,
+    pub week: u16,
+    pub flags: u8,
+    pub reference: u8,
+}
+impl TimePulse {
+    pub fn parse(p: &[u8]) -> Option<Self> {
+        if p.len() != 16 {
+            return None;
+        }
+        Some(Self {
+            tow_ms: u32_at(p, 0),
+            sub_ms: u32_at(p, 4),
+            qerr_ps: u32_at(p, 8) as i32,
+            week: u16::from_le_bytes([p[12], p[13]]),
+            flags: p[14],
+            reference: p[15],
+        })
+    }
+
+    pub fn log(self, emit: impl FnOnce(core::fmt::Arguments<'_>)) {
+        emit(format_args!(
+            "gps_tim_tp week={} tow_ms={} sub_ms={} qerr_ps={} flags={:02x} ref={:02x} next_locked={} qerr_valid={}",
+            self.week, self.tow_ms, self.sub_ms, self.qerr_ps, self.flags, self.reference,
+            self.flags & 0x20 == 0, self.flags & 0x10 == 0,
+        ));
+    }
+}
 
 // RAM only. Period in microseconds, pulse length in microseconds, GPS grid.
-// Raw pulse output stays enabled. Host anchor admission waits for valid=07
-// and the independent raw-capture settling window above.
+// Suppress unlocked PPS; select the 100 ms locked pulse once GNSS time is valid.
+// Host anchor admission still waits for valid=07 and raw-capture settling.
 const TP_KEYS: [(u32, u32); 14] = [
     (0x20050023, 0),
     (0x20050030, 1),
     (0x40050002, 1_000_000),
     (0x40050003, 1_000_000),
-    (0x40050004, 100_000),
+    (0x40050004, 0), // LEN_TP1: no unlocked pulse.
     (0x40050005, 100_000),
     (0x10050007, 1),
     (0x10050008, 1),
-    (0x10050009, 0),
+    (0x10050009, 1), // USE_LOCKED_TP1.
     (0x1005000a, 1),
     (0x1005000b, 1),
     (0x2005000c, 1),
@@ -171,10 +207,10 @@ pub fn m8_pulse_set(delays: [u8; 8], enabled: bool) -> [u8; 40] {
     p[4..8].copy_from_slice(&delays[..4]);
     p[8..12].copy_from_slice(&1_000_000u32.to_le_bytes());
     p[12..16].copy_from_slice(&1_000_000u32.to_le_bytes());
-    p[16..20].copy_from_slice(&100_000u32.to_le_bytes());
+    p[16..20].copy_from_slice(&0u32.to_le_bytes());
     p[20..24].copy_from_slice(&100_000u32.to_le_bytes());
     p[24..28].copy_from_slice(&delays[4..]);
-    p[28..32].copy_from_slice(&(0xf2u32 | u32::from(enabled)).to_le_bytes());
+    p[28..32].copy_from_slice(&(0xf6u32 | u32::from(enabled)).to_le_bytes());
     ublox::packet(6, 0x31, &p)
 }
 pub fn m8_pulse_matches(p: &[u8], enabled: bool) -> bool {
@@ -182,9 +218,9 @@ pub fn m8_pulse_matches(p: &[u8], enabled: bool) -> bool {
         && p[0] == 0
         && u32_at(p, 8) == 1_000_000
         && u32_at(p, 12) == 1_000_000
-        && u32_at(p, 16) == 100_000
+        && u32_at(p, 16) == 0
         && u32_at(p, 20) == 100_000
-        && u32_at(p, 28) & 0x7ff == (0xf2 | u32::from(enabled))
+        && u32_at(p, 28) & 0x7ff == (0xf6 | u32::from(enabled))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -661,9 +697,42 @@ mod tests {
     }
 
     #[test]
+    fn timepulse_poll_and_flags_describe_next_pulse_with_bounded_logging() {
+        checksum(&TIM_TP_POLL);
+        assert_eq!(&TIM_TP_POLL[2..6], &[0x0d, 1, 0, 0]);
+        let mut payload = [0xff; 16];
+        payload[8..12].copy_from_slice(&i32::MIN.to_le_bytes());
+        for flags in [0, 0x10, 0x20, 0x30, 0xff] {
+            payload[14] = flags;
+            let pulse = TimePulse::parse(&payload).unwrap();
+            assert_eq!(pulse.qerr_ps, i32::MIN);
+            assert_eq!(pulse.week, u16::MAX);
+            assert_eq!(pulse.reference, 0xff);
+            let mut line = std::string::String::new();
+            pulse.log(|args| line = std::format!("{args}"));
+            assert!(line.contains(if flags & 0x20 == 0 {
+                "next_locked=true"
+            } else {
+                "next_locked=false"
+            }));
+            assert!(line.contains(if flags & 0x10 == 0 {
+                "qerr_valid=true"
+            } else {
+                "qerr_valid=false"
+            }));
+            assert!(line.len() < 192);
+        }
+        for n in 0..16 {
+            assert_eq!(TimePulse::parse(&payload[..n]), None);
+        }
+        assert_eq!(TimePulse::parse(&[0; 17]), None);
+    }
+
+    #[test]
     fn m10_profile_is_volatile_complete_and_requires_readback() {
-        assert!(TP_KEYS.contains(&(0x40050004, 100_000))); // normal length, must never be zero
-        assert!(TP_KEYS.contains(&(0x10050009, 0))); // no internal lock-state pulse gate
+        assert!(TP_KEYS.contains(&(0x40050004, 0))); // suppress unlocked PPS
+        assert!(TP_KEYS.contains(&(0x40050005, 100_000))); // retain locked PPS
+        assert!(TP_KEYS.contains(&(0x10050009, 1))); // select locked parameters
         let set = m10_pulse_set(true);
         checksum(&set);
         assert_eq!(&set[6..10], &[0, 1, 0, 0]);
@@ -689,8 +758,9 @@ mod tests {
         let delays = [1, 2, 3, 4, 5, 6, 7, 8];
         let p = m8_pulse_set(delays, true);
         checksum(&p);
-        assert_eq!(u32_at(&p[6..38], 16), 100_000);
-        assert_eq!(u32_at(&p[6..38], 28), 0xf3);
+        assert_eq!(u32_at(&p[6..38], 16), 0);
+        assert_eq!(u32_at(&p[6..38], 20), 100_000);
+        assert_eq!(u32_at(&p[6..38], 28), 0xf7);
         assert_eq!(&p[10..14], &delays[..4]);
         assert_eq!(&p[30..34], &delays[4..]);
         assert!(m8_pulse_matches(&p[6..38], true));
@@ -698,7 +768,7 @@ mod tests {
         wrong[28] ^= 0x80;
         assert!(!m8_pulse_matches(&wrong, true));
         wrong = p[6..38].to_vec();
-        wrong[16..20].fill(0);
+        wrong[16..20].copy_from_slice(&100_000u32.to_le_bytes());
         assert!(!m8_pulse_matches(&wrong, true));
         checksum(&M8_TIME_OUTPUT);
         checksum(&M8_TIME_POLL);

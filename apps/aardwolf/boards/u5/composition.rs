@@ -437,7 +437,6 @@ async fn led_task(leds: Leds<'static>) -> ! {
     let mut observed_anchors = common::TIME_RESOURCES.time_state().accepted_anchors;
     let mut last_rx = 0u32;
     let mut last_tx = 0u32;
-    let mut last_audio = 0u32;
     loop {
         if aardwolf::safe_removal::REMOVAL.is_ready() {
             let on = (Instant::now().as_millis() / 250) % 2 == 0;
@@ -461,7 +460,6 @@ async fn led_task(leds: Leds<'static>) -> ! {
         let gps = common::GPS_RESOURCES.stats();
         let rx = radio::VALID_RX.load(core::sync::atomic::Ordering::Relaxed);
         let tx = radio::COMPLETED_TX.load(core::sync::atomic::Ordering::Relaxed);
-        let audio = audio::AUDIO_FRAMES_ENCODED.load(core::sync::atomic::Ordering::Relaxed);
         let time = common::TIME_RESOURCES.time_state();
         if policy::gps_green_on(
             gps.powered && gps.operating_state.is_tracking(),
@@ -486,14 +484,16 @@ async fn led_task(leds: Leds<'static>) -> ! {
         } else {
             leds.off(ld::LedName::SysGpsRed);
         }
-        if audio != last_audio {
+        if aardwolf::ui_policy::audio_blue_on(
+            audio::recording_active() && !audio::recording_warning(),
+            Instant::now().as_millis() / 50,
+        ) {
             leds.on(ld::LedName::SysSdBlue);
         } else {
             leds.off(ld::LedName::SysSdBlue);
         }
         last_rx = rx;
         last_tx = tx;
-        last_audio = audio;
         if severe_error() {
             leds.on(ld::LedName::SysMainRed);
         } else {

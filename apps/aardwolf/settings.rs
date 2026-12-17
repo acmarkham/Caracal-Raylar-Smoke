@@ -47,7 +47,11 @@ pub const GPS_OFF_SECONDS: u64 = if cfg!(feature = "bench-gps-cycle") {
 };
 pub fn gps_phase_config() -> raylar_drivers::gps::PhaseQualifiedShutdownConfig {
     raylar_drivers::gps::PhaseQualifiedShutdownConfig {
-        maximum_on_time: embassy_time::Duration::from_secs(180),
+        maximum_on_time: embassy_time::Duration::from_secs(if cfg!(feature = "profile-l4") {
+            300
+        } else {
+            180
+        }),
         minimum_clean_pps_time: embassy_time::Duration::from_secs(120),
         residual_threshold_us: 250,
         uncertainty_threshold_us: 500,

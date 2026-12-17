@@ -108,7 +108,7 @@ mod tests {
         );
         let phase = gps.phase_qualified_shutdown.unwrap();
         assert_eq!(phase.minimum_clean_pps_time, Duration::from_secs(120));
-        assert_eq!(phase.maximum_on_time, Duration::from_secs(180));
+        assert_eq!(phase.maximum_on_time, Duration::from_secs(300));
         assert_eq!(
             (
                 phase.residual_threshold_us,

@@ -119,7 +119,10 @@ pub async fn task(
         } else {
             Level::High
         });
-        blue.set_level(if !failed && streams::AUDIO_OPEN.load(Relaxed) {
+        blue.set_level(if sound::audio_blue_on(
+            !failed && streams::AUDIO_OPEN.load(Relaxed),
+            now.as_millis() / 10,
+        ) {
             Level::Low
         } else {
             Level::High

@@ -508,7 +508,7 @@ impl Serial {
             let _ = with_timeout(Duration::from_millis(500), self.pump()).await;
         }
         diagnostic_log(format_args!(
-            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 raw_pps=always anchor_gate=GPS_valid_07+15s applied_leap_s=18 position_required=false"
+            "GNSS GPS timing profile verified grid=GPS period_us=1000000 pulse_length_us=100000 raw_pps=locked_only anchor_gate=GPS_valid_07+15s applied_leap_s=18 position_required=false"
         ));
         Ok(())
     }
@@ -615,6 +615,15 @@ impl Serial {
                     }
                 }
                 match frame {
+                    Frame::Ubx {
+                        class: 0x0d,
+                        id: 1,
+                        payload,
+                    } => {
+                        if let Some(pulse) = gnss_time::TimePulse::parse(payload) {
+                            pulse.log(diagnostic_log);
+                        }
+                    }
                     Frame::Ubx {
                         class: 6,
                         id: 1,
@@ -991,6 +1000,11 @@ impl Read for Serial {
                 // NAV-TIMEGPS is streamed at the navigation epoch. Polling it
                 // near PPS could return the preceding epoch and mislabel an edge.
                 self.send(&ublox::NAV_PVT).await?;
+                if self.gps_time_mode() {
+                    // Diagnostic only: TIM-TP refers to the next pulse. Never
+                    // use a polled response to label an earlier captured edge.
+                    self.send(&gnss_time::TIM_TP_POLL).await?;
+                }
                 if self.receiver != Some(Receiver::M10)
                     && self.acquisition.active
                     && self.config_poll < gnss_diagnostics::CONFIG_POLLS.len()

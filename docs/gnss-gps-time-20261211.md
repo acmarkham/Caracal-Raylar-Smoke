@@ -36,12 +36,15 @@ At initialization and every hardware wake, the volatile configuration selects:
 
 - TIMEPULSE0 on the GPS time grid, rising edge at the integer GPS second;
 - one-second period, synchronized to GNSS, with GPS time-grid alignment;
-- 100000 microsecond pulse length in both normal and locked parameter sets;
-- locked-parameter switching disabled so internal lock state cannot suppress PPS;
+- zero pulse length while unlocked and 100000 microseconds when locked;
+- locked-parameter switching enabled, suppressing PPS until GNSS time is valid;
 - NAV-TIMEGPS output on UART1 at each navigation epoch.
 
-PPS output stays enabled before GPS time is valid so the raw acquisition phase
-is observable. Every captured rising edge is logged, including during baud
+On L4 M10, `CFG-TP-LEN_TP1=0`, `CFG-TP-LEN_LOCK_TP1=100000`, and
+`CFG-TP-USE_LOCKED_TP1=1` select receiver lock gating. L4 M8 uses the equivalent
+CFG-TP5 settings. The independent host settling gate remains required: receiver
+lock alone does not establish stable captured cadence. Every captured rising edge
+is logged, including during baud
 discovery, profile initialization and recovery. L4 UTC anchor admission requires
 TIMEGPS `valid & 0x07 == 0x07`, the PPS settling window below, verified timing
 configuration and consecutive matching GPS/PPS epochs. `03` can supply aiding
@@ -184,6 +187,15 @@ the existing boot/firmware/time metadata. While GPS_EN is low the log marks
 GPS unavailable and the Time Service continues calibrated holdover; it does
 not claim newly measured GPS time while powered off.
 
+L4 also polls UBX-TIM-TP alongside NAV-PVT while awake (normally once per
+second, including after calibration). Each checksum-validated, 16-byte reply
+emits `gps_tim_tp` with week, ToW, raw fractional milliseconds, signed quantization
+error in picoseconds, raw `flags` and `ref`, decoded `next_locked` (inverse of
+M10 flag bit 5, TpNotLocked), and `qerr_valid` (inverse of bit 4). TIM-TP describes
+the **next** pulse; these diagnostics never label an earlier captured edge or
+replace NAV-TIMEGPS admission. No polls are sent during hardware sleep.
+Flag definitions follow the [M10 SPG 5.10 interface description, section 3.18.2](https://content.u-blox.com/sites/default/files/u-blox-M10-SPG-5.10_InterfaceDescription_UBX-21035062.pdf).
+
 ## L4 receiver power and cold wake
 
 L4 duty cycling drives GPS_EN low to shut down the receiver and high to start
@@ -217,6 +229,10 @@ uses the normal retry schedule. UART polls and automatic hardware recovery
 cannot re-enable a receiver during its scheduled off interval. Calibration,
 recording and the host Time Service continue through receiver power cycles;
 phase qualification still controls shutdown after reacquisition.
+
+L4's maximum on-window for post-acquisition phase tracking is 300 seconds
+(previously 180); U5 retains 180 seconds. This deadline is measured from power-on.
+The initial ten-minute oscillator calibration still waits for frequency lock.
 
 For the shorter L4 test cycle, normal off time is now 300 seconds (U5 remains
 1800 seconds; the explicit `bench-gps-cycle` feature remains 30 seconds).

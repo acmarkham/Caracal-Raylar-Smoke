@@ -21,6 +21,13 @@ defaults:
     trigger: New accepted_anchors with active_time_source GpsPps and an active receiver.
     rejected_pps: No pulse for raw, gated or rejected edges; no pulse for synthetic time.
     refresh: React to receiver state as well as time publications, so standby promptly turns it off.
+  audio_blue:
+    led: SysSdBlue
+    active: Recording; off when inactive or an audio/storage fault suppresses activity.
+    cadence: One illuminated UI refresh frame followed by nine dark frames.
+    duty_percent: 10
+    l4_frame_ms: 10
+    u5_frame_ms: 50
   errors:
     recoverable: Log and count; continue useful work without latching the severe indication.
     severe: Stop affected unsafe/invalid work; independent healthy services may continue.
