@@ -177,7 +177,7 @@ impl DirectoryEntry {
     /// metadata for the file or directory
     pub fn metadata(&self) -> Metadata {
         Metadata {
-            details: self.details.clone(),
+            details: (&self.details).into(),
         }
     }
 }

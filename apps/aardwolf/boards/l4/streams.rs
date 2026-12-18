@@ -12,14 +12,20 @@ use raylar_storage_service::{
 };
 use raylar_time_service::{TimeResources, UtcTimestamp};
 
-pub type Backend = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1, 96>;
+// Hourly audio names (up to i64::MAX UTC seconds) and /syslog.txt fit
+// within 64 bytes. Four backend handle slots save 128 bytes versus 96-byte paths,
+// funding the timed SD wait without reducing any audio or stream buffer.
+pub type Backend = StorageDriver<PartitionedBlockDevice<sd::L4Sd<'static, 'static>>, 512, 1, 64>;
 pub const WRITE_BUFFER_BYTES: usize = if cfg!(feature = "bench-l4-sd4k") {
     4096
 } else if cfg!(feature = "bench-l4-minute") && !cfg!(feature = "bench-l4-sd2k") {
     // Preserve the explicit experiment's original 512-byte baseline.
     512
-} else {
+} else if cfg!(feature = "bench-l4-sd2k") {
     2048
+} else {
+    // Full 8-sector DMA transactions; open files no longer duplicate names.
+    4096
 };
 pub type Service = StorageService<
     Backend,

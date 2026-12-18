@@ -227,6 +227,7 @@ async fn run(spawner: Spawner) -> ! {
     }
     let mut sd_config = SdConfig::default();
     sd_config.data_transfer_timeout = 24_000_000;
+    defmt::info!("L4 SD write wait poll_us=500 timeout_ms=1000");
     let sdmmc = SDMMC.init(Sdmmc::new_4bit(
         p.SDMMC1,
         p.DMA2_CH5,

@@ -171,7 +171,15 @@ where
         first_sector_id: u32,
         blocks: &[Aligned<D::Align, [u8; SIZE]>],
     ) -> ExFatResult<(), D, SIZE> {
-        for offset in 0..blocks.len() {
+        self.invalidate_written_blocks(first_sector_id, blocks.len());
+        io.write(first_sector_id, blocks)
+            .await
+            .map_err(ExFatError::Io)?;
+        Ok(())
+    }
+
+    fn invalidate_written_blocks(&mut self, first_sector_id: u32, count: usize) {
+        for offset in 0..count {
             let sector_id = first_sector_id + offset as u32;
             if let Some(index) = self.cache_hit(sector_id) {
                 let slot = &mut self.cache[index];
@@ -180,9 +188,33 @@ where
             }
         }
 
-        io.write(first_sector_id, blocks)
-            .await
-            .map_err(ExFatError::Io)?;
+    }
+
+    /// Write a complete caller sector through an existing cache slot. This
+    /// supports bytes outside DMA-accessible/aligned memory without allocating
+    /// another sector buffer or reading the sector that will be overwritten.
+    #[cfg(feature = "small-write-batches")]
+    #[bisync]
+    pub async fn write_block_bytes(
+        &mut self,
+        io: &mut D,
+        sector_id: u32,
+        bytes: &[u8; SIZE],
+    ) -> ExFatResult<(), D, SIZE> {
+        let index = match self.cache_hit(sector_id) {
+            Some(index) => index,
+            None => self.choose_victim(io).await?,
+        };
+        let slot = &mut self.cache[index];
+        // Failure or cancellation must not leave an old identity, a partial
+        // successful write, or stale dirty bytes available for later replay.
+        slot.is_valid = false;
+        slot.is_dirty = false;
+        slot.blocks[0].copy_from_slice(bytes);
+        io.write(sector_id, &slot.blocks).await.map_err(ExFatError::Io)?;
+        slot.sector_id = sector_id;
+        slot.is_valid = true;
+        slot.is_used = true;
         Ok(())
     }
 
@@ -192,18 +224,27 @@ where
     pub async fn zero_blocks(
         &mut self,
         io: &mut D,
-        first_sector_id: u32,
-        count: u32,
+        mut first_sector_id: u32,
+        mut count: u32,
     ) -> ExFatResult<(), D, SIZE> {
         const BATCH_BLOCKS: usize = 16;
         let zeros: [Aligned<D::Align, [u8; SIZE]>; BATCH_BLOCKS] =
             array::from_fn(|_| Aligned([0u8; SIZE]));
-        let mut offset = 0;
-        while offset < count {
-            let batch = (count - offset).min(BATCH_BLOCKS as u32);
-            self.write_blocks(io, first_sector_id + offset, &zeros[..batch as usize])
-                .await?;
-            offset += batch;
+        while count >= BATCH_BLOCKS as u32 {
+            // Avoid retaining a second async write_blocks frame alongside the
+            // zero buffer during directory initialization on RAM-limited MCUs.
+            self.invalidate_written_blocks(first_sector_id, BATCH_BLOCKS);
+            io.write(first_sector_id, &zeros)
+                .await
+                .map_err(ExFatError::Io)?;
+            first_sector_id = first_sector_id.wrapping_add(BATCH_BLOCKS as u32);
+            count -= BATCH_BLOCKS as u32;
+        }
+        if count != 0 {
+            self.invalidate_written_blocks(first_sector_id, count as usize);
+            io.write(first_sector_id, &zeros[..count as usize])
+                .await
+                .map_err(ExFatError::Io)?;
         }
         Ok(())
     }
@@ -418,6 +459,34 @@ mod tests {
         slot4.as_mut_slice()[..4].copy_from_slice(&[17, 18, 19, 20]);
 
         assert_eq!(&io.blocks[0][..4], &[1, 2, 3, 4]);
+    }
+
+    #[only_sync]
+    #[test]
+    #[cfg(feature = "small-write-batches")]
+    fn fallback_reuses_cache_without_reads_and_invalidates_failed_overwrite() {
+        let mut io = DummyBlockDevice {
+            blocks: vec![[0x11; BLOCK_SIZE], [0x22; BLOCK_SIZE], [0x55; BLOCK_SIZE]],
+            write_lengths: Vec::new(),
+            read_addresses: Vec::new(),
+            fail_write: false,
+            fail_read: false,
+        };
+        let mut cache = SlotCache::<DummyBlockDevice, BLOCK_SIZE, 1>::new();
+        cache.read_mut(100, &mut io).unwrap().as_mut_slice().fill(0xcc);
+        io.read_addresses.clear();
+        cache.write_block_bytes(&mut io, 101, &[0x33; BLOCK_SIZE]).unwrap();
+        assert!(io.read_addresses.is_empty());
+        assert_eq!(io.blocks[0], [0xcc; BLOCK_SIZE]);
+        assert_eq!(io.blocks[1], [0x33; BLOCK_SIZE]);
+        assert_eq!(io.blocks[2], [0x55; BLOCK_SIZE]);
+        cache.read_mut(101, &mut io).unwrap().as_mut_slice().fill(0xdd);
+        io.fail_write = true;
+        assert!(cache.write_block_bytes(&mut io, 101, &[0x44; BLOCK_SIZE]).is_err());
+        io.fail_write = false;
+        cache.flush(&mut io).unwrap();
+        assert_eq!(cache.read(101, &mut io).unwrap().as_slice(), &[0x44; BLOCK_SIZE]);
+        assert_eq!(io.read_addresses, [101]);
     }
 
     #[only_sync]

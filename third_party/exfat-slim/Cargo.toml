@@ -18,7 +18,7 @@ path = "src/lib.rs"
 aligned = "0.4.2"
 bisync = { version = "0.3.0", default-features = false }
 bitflags = { version = "2.10.0", default-features = false }
-block-device-driver = { version = "0.2.0", default-features = false }
+block-device-driver = { version = "0.2.0", path = "../block-device-driver", default-features = false }
 byteorder = { version = "1.5.0", default-features = false }
 defmt = { version = "1", default-features = false, optional = true }
 embassy-sync = { version = "0.7.2", default-features = false, optional = true }
@@ -32,6 +32,6 @@ default = []
 defmt = ["dep:defmt"]
 embassy = ["dep:embassy-sync", "dep:static_cell"]
 log = ["dep:log"]
-small-write-batches = [] # Opt-in 2 KiB staging for RAM-limited targets; default stays 64 KiB.
+small-write-batches = [] # Reuse a cache slot for fallback; DMA-safe aligned buffers bypass staging.
 
 [workspace]

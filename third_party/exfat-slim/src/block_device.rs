@@ -9,6 +9,13 @@ pub trait BlockDevice<const SIZE: usize> {
     /// The alignment requirements of the block buffers.
     type Align: Alignment;
 
+    /// Whether caller-owned bytes are in memory this device can read directly.
+    /// Alignment is checked separately by the filesystem. The conservative
+    /// default retains staging for devices with unknown DMA/address constraints.
+    fn supports_direct_write(&self, _data: &[u8]) -> bool {
+        false
+    }
+
     /// Read one or more blocks at the given block address.
     fn read(
         &mut self,

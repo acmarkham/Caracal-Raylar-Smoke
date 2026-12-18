@@ -12,11 +12,17 @@ const CLUSTERS: usize = 24;
 struct MemoryDevice {
     sectors: Vec<[u8; SECTOR]>,
     bitmap_writes: usize,
+    direct_writes: bool,
+    writes: Vec<(u32, usize, usize)>,
 }
 
 impl BlockDevice<SECTOR> for MemoryDevice {
     type Error = ();
     type Align = aligned::A4;
+
+    fn supports_direct_write(&self, _data: &[u8]) -> bool {
+        self.direct_writes
+    }
 
     fn read(
         &mut self,
@@ -34,6 +40,7 @@ impl BlockDevice<SECTOR> for MemoryDevice {
         address: u32,
         blocks: &[Aligned<Self::Align, [u8; SECTOR]>],
     ) -> Result<(), Self::Error> {
+        self.writes.push((address, blocks.len(), blocks.as_ptr() as usize));
         if address as usize <= BITMAP_SECTOR && address as usize + blocks.len() > BITMAP_SECTOR {
             self.bitmap_writes += 1;
         }
@@ -53,6 +60,8 @@ type Fs = FileSystem<MemoryDevice, SECTOR, 4>;
 fn filesystem(free: &[u32]) -> Fs {
     let mut fs = mounted(MemoryDevice {
         bitmap_writes: 0,
+        direct_writes: true,
+        writes: Vec::new(),
         sectors: vec![[0; SECTOR]; HEAP_SECTOR + CLUSTERS * CLUSTER / SECTOR],
     });
     // Reserved clusters include neighbouring files; only explicitly freed
@@ -63,6 +72,94 @@ fn filesystem(free: &[u32]) -> Fs {
         fs.dev.sectors[BITMAP_SECTOR][bit / 8] &= !(1 << (bit % 8));
     }
     fs
+}
+
+#[test]
+fn aligned_payload_reaches_device_without_copying_or_two_kib_splitting() {
+    let mut fs = filesystem(&[]);
+    let mut f = file(&mut fs, &[5], 8 * SECTOR, false);
+    let payload = Aligned::<aligned::A4, _>([0x37; 8 * SECTOR]);
+    f.write(&mut fs, &payload[..]).unwrap();
+    assert_eq!(fs.dev.writes.len(), 1);
+    assert_eq!(fs.dev.writes[0].1, 8);
+    assert_eq!(fs.dev.writes[0].2, payload.as_ptr() as usize);
+    assert_eq!(read_back(&mut fs, &mut f), payload[..]);
+}
+
+#[test]
+fn compact_open_file_metadata_preserves_long_unicode_names_and_file_operations() {
+    let mut fs = filesystem(&[5, 6, 7, 8]);
+    // Maximum exFAT name length in UTF-16 units, well beyond any logger path.
+    let name = "界".repeat(255);
+    let options = OpenOptions::new().create_new(true).read(true).write(true);
+    let mut f = fs.open(&name, options).unwrap();
+    let empty = f.metadata();
+    let mut expected = vec![0x37; 4096 + 37];
+    f.write(&mut fs, &expected).unwrap();
+    assert_eq!(empty.len(), 0);
+    assert!(empty.is_file());
+    assert!(!empty.is_dir());
+    assert_eq!(f.metadata().len(), expected.len() as u64);
+    f.seek(&mut fs, 8).unwrap();
+    f.write(&mut fs, &[0x49; 34]).unwrap();
+    expected[8..42].fill(0x49);
+    f.close(&mut fs).unwrap();
+
+    let mut fs = mounted(fs.dev);
+    let mut entries = fs.read_dir("/").unwrap();
+    let entry = entries.next_entry(&mut fs).unwrap().unwrap();
+    assert_eq!(entry.file_name(), name);
+    assert_eq!(entry.metadata().len(), expected.len() as u64);
+    assert!(entry.metadata().is_file());
+    assert!(!entry.metadata().is_dir());
+    let mut f = fs.open(&name, OpenOptions::new().write(true).append(true)).unwrap();
+    f.write(&mut fs, &[0x51; 13]).unwrap();
+    f.close(&mut fs).unwrap();
+    expected.extend_from_slice(&[0x51; 13]);
+    let mut fs = mounted(fs.dev);
+    assert_eq!(fs.read(&name).unwrap(), expected);
+}
+
+#[test]
+fn unaligned_or_device_inaccessible_payload_uses_fallback_and_preserves_bytes() {
+    for unaligned in [false, true] {
+        for accessible in [false, true] {
+            let mut fs = filesystem(&[]);
+            fs.dev.direct_writes = accessible;
+            let mut f = file(&mut fs, &[5], 8 * SECTOR, false);
+            let mut storage = Aligned::<aligned::A4, _>([0; 8 * SECTOR + 4]);
+            for (i, byte) in storage.iter_mut().enumerate() { *byte = (i % 251) as u8; }
+            let start = usize::from(unaligned);
+            let payload = &storage[start..start + 8 * SECTOR];
+            f.write(&mut fs, payload).unwrap();
+            if unaligned || !accessible {
+                let range = storage.as_ptr() as usize..storage.as_ptr() as usize + storage.len();
+                assert!(fs.dev.writes.iter().all(|&(_, _, pointer)| !range.contains(&pointer)));
+                #[cfg(feature = "small-write-batches")]
+                assert_eq!(fs.dev.writes.iter().map(|&(_, n, _)| n).collect::<Vec<_>>(), [1; 8]);
+            }
+            assert_eq!(read_back(&mut fs, &mut f), payload);
+        }
+    }
+}
+
+#[test]
+fn direct_writes_split_at_fragmented_clusters_without_touching_neighbours() {
+    let mut fs = filesystem(&[]);
+    let mut f = file(&mut fs, &[5, 9], 2 * CLUSTER, true);
+    f.seek(&mut fs, (CLUSTER - 2 * SECTOR) as u64).unwrap();
+    let payload = Aligned::<aligned::A4, _>([0x73; 8 * SECTOR]);
+    f.write(&mut fs, &payload[..]).unwrap();
+    let first = (HEAP_SECTOR + (5 - 2) * CLUSTER / SECTOR + CLUSTER / SECTOR - 2) as u32;
+    let second = (HEAP_SECTOR + (9 - 2) * CLUSTER / SECTOR) as u32;
+    assert_eq!(fs.dev.writes, [
+        (first, 2, payload.as_ptr() as usize),
+        (second, 6, payload.as_ptr() as usize + 2 * SECTOR),
+    ]);
+    let mut expected = vec![0x5a; 2 * CLUSTER];
+    expected[CLUSTER - 2 * SECTOR..CLUSTER + 6 * SECTOR].copy_from_slice(&payload[..]);
+    assert_eq!(read_back(&mut fs, &mut f), expected);
+    assert!(fs.dev.sectors[first as usize + 2..second as usize].iter().all(|b| b == &[0; SECTOR]));
 }
 
 #[test]

@@ -96,6 +96,26 @@ mod tests {
     use super::*;
 
     #[test]
+    fn generated_paths_fit_l4_backend_capacity_at_numeric_limits() {
+        for kind in [StreamKind::Log, StreamKind::Audio, StreamKind::GpsTiming] {
+            for layout in [
+                StorageLayout::Flat,
+                StorageLayout::DailyFolders,
+                StorageLayout::HourlyFolders,
+                StorageLayout::MissionFolders,
+                StorageLayout::IntervalFolders { interval_seconds: 1 },
+            ] {
+                for timestamp in [0, i64::MAX] {
+                    let path = stream_path_with_suffix::<()>(
+                        kind, layout, Some(timestamp), u32::MAX, "abcdefgh",
+                    ).unwrap();
+                    assert!(path.len() <= 64, "L4 path capacity exceeded: {path}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn daily_audio_layout_keeps_naming_inside_storage() {
         let path = stream_path::<()>(
             StreamKind::Audio,

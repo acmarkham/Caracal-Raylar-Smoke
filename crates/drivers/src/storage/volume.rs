@@ -103,6 +103,10 @@ where
     type Error = PartitionedDeviceError<D::Error>;
     type Align = D::Align;
 
+    fn supports_direct_write(&self, data: &[u8]) -> bool {
+        self.inner.supports_direct_write(data)
+    }
+
     async fn read(
         &mut self,
         block_address: u32,

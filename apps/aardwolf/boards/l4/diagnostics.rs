@@ -5,6 +5,10 @@ use embassy_time::{Duration, Ticker};
 #[embassy_executor::task]
 pub async fn cpu_task() -> ! {
     let mut previous = aardwolf::cpu::reset();
+    let mut previous_sd = (
+        crate::sd::WRITES.load(Ordering::Relaxed),
+        crate::sd::WRITE_BLOCKS.load(Ordering::Relaxed),
+    );
     let mut windows = 0u32;
     let mut ticker = Ticker::every(Duration::from_secs(if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute", feature = "test-l4-32k-quad")) { 1 } else { 60 }));
     loop {
@@ -34,6 +38,20 @@ pub async fn cpu_task() -> ! {
         if cfg!(any(feature = "bench-l4-32k", feature = "bench-l4-minute", feature = "test-l4-32k-quad")) && windows % 60 != 0 {
             continue;
         }
+        let sd_now = (
+            crate::sd::WRITES.load(Ordering::Relaxed),
+            crate::sd::WRITE_BLOCKS.load(Ordering::Relaxed),
+        );
+        let writes = sd_now.0.wrapping_sub(previous_sd.0);
+        let blocks = sd_now.1.wrapping_sub(previous_sd.1);
+        previous_sd = sd_now;
+        let dma_silence = crate::audio::DMA_SILENCE_FRAMES.load(Ordering::Relaxed);
+        let retention_silence = crate::RETENTION_SILENCE_FRAMES.load(Ordering::Relaxed);
+        defmt::info!("L4 SD IO writes_delta={} blocks_delta={} batch_bytes={} dma_silence_frames={} retention_silence_frames={}",
+            writes, blocks, crate::streams::WRITE_BUFFER_BYTES, dma_silence, retention_silence);
+        crate::streams::log(format_args!(
+            "sd_io writes={} blocks={} batch={} dma_silence={} retention_silence={}",
+            writes, blocks, crate::streams::WRITE_BUFFER_BYTES, dma_silence, retention_silence));
         let log = crate::LOGGING.stats();
         crate::streams::log(format_args!(
             "health log_dropped={} log_truncated={} log_errors={} queue_max={} append_us={} copy_us={} codec_max_us={}",

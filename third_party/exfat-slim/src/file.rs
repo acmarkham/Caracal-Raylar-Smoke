@@ -17,10 +17,10 @@ use super::{
 };
 use crate::timestamp::Timestamp;
 
-// Match the storage service's default 64 KiB aggregation window. A full,
-// physically contiguous run is handed to the block device in one call so an
-// SDMMC implementation can use one multi-block DMA transaction.
-const WRITE_BATCH_BLOCKS: usize = if cfg!(feature = "small-write-batches") { 4 } else { 128 };
+// Aligned caller buffers need no staging. Keep the existing default fallback
+// for other targets; RAM-limited targets reuse one existing cache slot.
+const WRITE_BATCH_BLOCKS: usize = if cfg!(feature = "small-write-batches") { 1 } else { 128 };
+const DIRECT_WRITE_BLOCKS: usize = 128;
 
 #[derive(Clone, Debug, Default)]
 pub struct OpenOptions {
@@ -121,6 +121,33 @@ pub(crate) struct FileDetails {
     pub secondary_count: u8,
 }
 
+/// State needed by an open file. Names belong to directory entries: none of
+/// the file I/O or public Metadata accessors uses their 1 KiB UTF-8 copy.
+#[derive(Debug, Clone)]
+pub(crate) struct FileMetadata {
+    pub first_cluster: u32,
+    pub data_length: u64,
+    pub valid_data_length: u64,
+    pub attributes: FileAttributes,
+    pub location: Location,
+    pub flags: GeneralSecondaryFlags,
+    pub secondary_count: u8,
+}
+
+impl From<&FileDetails> for FileMetadata {
+    fn from(details: &FileDetails) -> Self {
+        Self {
+            first_cluster: details.first_cluster,
+            data_length: details.data_length,
+            valid_data_length: details.valid_data_length,
+            attributes: details.attributes,
+            location: details.location,
+            flags: details.flags,
+            secondary_count: details.secondary_count,
+        }
+    }
+}
+
 #[cfg(feature = "defmt")]
 impl defmt::Format for FileDetails {
     fn format(&self, f: defmt::Formatter) {
@@ -140,7 +167,7 @@ impl defmt::Format for FileDetails {
 
 #[derive(Debug)]
 pub struct Metadata {
-    pub(crate) details: FileDetails,
+    pub(crate) details: FileMetadata,
 }
 
 #[allow(async_fn_in_trait)]
@@ -276,7 +303,7 @@ impl Metadata {
 }
 
 pub struct File {
-    pub(crate) details: FileDetails,
+    pub(crate) details: FileMetadata,
     current_cluster: u32,
     remaining_bytes_in_cluster: u32,
     cursor: u64,
@@ -307,7 +334,7 @@ impl File {
         };
 
         Self {
-            details: file_details.clone(),
+            details: file_details.into(),
             current_cluster: cluster_id,
             remaining_bytes_in_cluster,
             cursor,
@@ -808,15 +835,20 @@ impl File {
             let start_index = len;
             let (blocks, remainder) = buf[start_index..].as_chunks::<SIZE>();
 
-            // Stage adjacent full sectors in aligned storage and submit each
-            // physically contiguous run as one block-device transaction.
-            let mut staging: [Aligned<D::Align, [u8; SIZE]>; WRITE_BATCH_BLOCKS] =
-                core::array::from_fn(|_| Aligned([0u8; SIZE]));
+            // DMA directly from caller-owned bytes only when both their layout
+            // and the device's address constraints permit it. In particular,
+            // word alignment alone does not make flash or a CPU stack DMA-safe.
+            let alignment = core::mem::align_of::<Aligned<D::Align, [u8; SIZE]>>();
+            let direct = core::mem::size_of::<Aligned<D::Align, [u8; SIZE]>>() == SIZE
+                && blocks.as_ptr().align_offset(alignment) == 0
+                && fs.dev.supports_direct_write(blocks.as_flattened());
             let mut block_index = 0;
             while block_index < blocks.len() {
                 let mut batch_len = 0;
                 let mut first_sector_id = 0;
-                while block_index < blocks.len() && batch_len < WRITE_BATCH_BLOCKS {
+                while block_index < blocks.len()
+                    && batch_len < if direct { DIRECT_WRITE_BLOCKS } else { WRITE_BATCH_BLOCKS }
+                {
                     self.next_cluster_if_required(fs).await?;
                     let sector_id = self.get_current_sector_id(fs)?;
                     if batch_len != 0 && sector_id != first_sector_id + batch_len as u32 {
@@ -825,14 +857,36 @@ impl File {
                     if batch_len == 0 {
                         first_sector_id = sector_id;
                     }
-                    staging[batch_len].copy_from_slice(&blocks[block_index]);
                     self.move_file_cursor::<D, SIZE>(SIZE).await?;
                     batch_len += 1;
                     block_index += 1;
                 }
-                fs.data_blocks
-                    .write_blocks(&mut fs.dev, first_sector_id, &staging[..batch_len])
-                    .await?;
+                if direct {
+                    // The checked conversion borrows the original buffer until
+                    // I/O completes; no aligned copy or ownership transfer.
+                    let run = block_device_driver::slice_to_blocks::<D::Align, SIZE>(
+                        blocks[block_index - batch_len..block_index].as_flattened(),
+                    );
+                    fs.data_blocks
+                        .write_blocks(&mut fs.dev, first_sector_id, run)
+                        .await?;
+                } else {
+                    #[cfg(feature = "small-write-batches")]
+                    fs.data_blocks
+                        .write_block_bytes(&mut fs.dev, first_sector_id, &blocks[block_index - batch_len])
+                        .await?;
+                    #[cfg(not(feature = "small-write-batches"))]
+                    {
+                        let mut staging: [Aligned<D::Align, [u8; SIZE]>; WRITE_BATCH_BLOCKS] =
+                            core::array::from_fn(|_| Aligned([0u8; SIZE]));
+                        for (target, source) in staging.iter_mut().zip(&blocks[block_index - batch_len..block_index]) {
+                            target.copy_from_slice(source);
+                        }
+                        fs.data_blocks
+                            .write_blocks(&mut fs.dev, first_sector_id, &staging[..batch_len])
+                            .await?;
+                    }
+                }
             }
 
             // A preceding partial or full-sector write may have ended exactly
@@ -1211,18 +1265,14 @@ mod io_tests {
 
 #[cfg(test)]
 mod tests {
-    use super::{WRITE_BATCH_BLOCKS, remaining_bytes_at_cursor};
+    use super::remaining_bytes_at_cursor;
+    #[cfg(not(feature = "small-write-batches"))]
+    use super::WRITE_BATCH_BLOCKS;
 
     #[test]
     #[cfg(not(feature = "small-write-batches"))]
     fn write_batch_matches_64_kib_storage_window() {
         assert_eq!(WRITE_BATCH_BLOCKS * 512, 64 * 1024);
-    }
-
-    #[test]
-    #[cfg(feature = "small-write-batches")]
-    fn small_write_batch_preserves_multiblock_io_with_two_kib_staging() {
-        assert_eq!(WRITE_BATCH_BLOCKS * 512, 2048);
     }
 
     #[test]

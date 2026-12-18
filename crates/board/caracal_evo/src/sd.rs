@@ -1,4 +1,4 @@
-//! L4 SDMMC v1 adapter. Filesystem and partition behavior stays upstream.
+//! L4 SDMMC v1 adapter with DMA range checks and idle card-clock saving.
 use aligned::{Aligned, A4};
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use embassy_stm32::sdmmc::sd::{Card, DataBlock, StorageDevice};
@@ -49,6 +49,12 @@ pub struct L4Sd<'a, 'b> {
 
 impl<'a, 'b> L4Sd<'a, 'b> {
     pub fn new(card: StorageDevice<'a, 'b, Card>) -> Self {
+        // Card acquisition is complete. Let the hardware stop CK only when
+        // both command and data paths are idle; retain clocks throughout DMA.
+        embassy_stm32::pac::SDMMC1
+            .clkcr()
+            .modify(|w| w.set_pwrsav(true));
+        defmt::info!("L4 SD power idle_clock_save=true");
         Self { card }
     }
 
@@ -70,6 +76,10 @@ impl<'a, 'b> L4Sd<'a, 'b> {
 impl StorageBlockDevice<512> for L4Sd<'_, '_> {
     type Error = Error;
     type Align = A4;
+
+    fn supports_direct_write(&self, data: &[u8]) -> bool {
+        Self::check_buffer(data.as_ptr() as usize, data.len()).is_ok()
+    }
 
     async fn read(&mut self, lba: u32, data: &mut [Aligned<A4, [u8; 512]>]) -> Result<(), Error> {
         self.check_range(lba, data.len())?;

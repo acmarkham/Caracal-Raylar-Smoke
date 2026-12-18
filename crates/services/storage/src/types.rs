@@ -1,3 +1,4 @@
+use aligned::{Aligned, A4};
 use raylar_drivers::storage::FileHandle;
 
 pub(crate) const PATH_CAPACITY: usize = 128;
@@ -70,7 +71,7 @@ pub(crate) struct StreamSlot<const WRITE_BUFFER_BYTES: usize> {
     pub last_checkpoint_second: Option<i64>,
     pub generation: u8,
     pub file: Option<FileHandle>,
-    pub pending: [u8; WRITE_BUFFER_BYTES],
+    pub pending: Aligned<A4, [u8; WRITE_BUFFER_BYTES]>,
     pub pending_len: usize,
 }
 
@@ -97,7 +98,7 @@ impl<const WRITE_BUFFER_BYTES: usize> StreamSlot<WRITE_BUFFER_BYTES> {
             last_checkpoint_second: None,
             generation,
             file: None,
-            pending: [0; WRITE_BUFFER_BYTES],
+            pending: Aligned([0; WRITE_BUFFER_BYTES]),
             pending_len: 0,
         }
     }
